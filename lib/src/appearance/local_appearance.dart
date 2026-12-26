@@ -23,6 +23,9 @@ final class LocalAppearance implements AppearanceRepository {
             AppearanceMode.system,
         compact: data['compact'] == true,
         animate: data['animate'] != false,
+        sidebarExpanded: data['sidebarExpanded'] is bool
+            ? data['sidebarExpanded'] as bool
+            : null,
       );
     } on FormatException {
       return const Appearance();
@@ -37,6 +40,8 @@ final class LocalAppearance implements AppearanceRepository {
       'mode': value.mode.name,
       'compact': value.compact,
       'animate': value.animate,
+      if (value.sidebarExpanded != null)
+        'sidebarExpanded': value.sidebarExpanded,
     }),
   );
 }

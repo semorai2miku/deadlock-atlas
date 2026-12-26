@@ -8,6 +8,7 @@ import 'package:luma/src/app/steam_account.dart';
 import 'package:luma/src/appearance/appearance.dart';
 import 'package:luma/src/atlas/library.dart';
 import 'package:luma/src/deadlock/api.dart';
+import 'package:luma/src/desk/motion.dart';
 import 'package:luma/src/desk/shell.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:luma/storage.dart';
@@ -26,6 +27,7 @@ final atlasProvider = Provider<AtlasState>((ref) {
 
 class AtlasApp extends ConsumerWidget {
   const AtlasApp({super.key});
+  static final _themes = <(Brightness, bool), ThemeData>{};
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -34,12 +36,15 @@ class AtlasApp extends ConsumerWidget {
     final appearance = preferences?.value ?? const Appearance();
     final animate =
         appearance.animate && !MediaQuery.disableAnimationsOf(context);
-    ThemeData theme(Brightness brightness) => LumaTheme.build(
-      seed: const Color(0xFF186BD5),
-      brightness: brightness,
-      density: appearance.compact
-          ? LumaDensity.compact
-          : LumaDensity.comfortable,
+    ThemeData theme(Brightness brightness) => _themes.putIfAbsent(
+      (brightness, appearance.compact),
+      () => LumaTheme.build(
+        seed: const Color(0xFF186BD5),
+        brightness: brightness,
+        density: appearance.compact
+            ? LumaDensity.compact
+            : LumaDensity.comfortable,
+      ),
     );
     return MaterialApp(
       title: '异锁图鉴 · Deadlock Atlas',
@@ -59,7 +64,11 @@ class AtlasApp extends ConsumerWidget {
         state: desk,
         child: MediaQuery(
           data: MediaQuery.of(context).copyWith(disableAnimations: !animate),
-          child: child!,
+          child: AtlasWindowMotion(
+            ready: preferences != null,
+            enabled: animate,
+            child: child!,
+          ),
         ),
       ),
       home: AtlasShell(

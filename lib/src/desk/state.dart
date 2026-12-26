@@ -25,7 +25,10 @@ class AtlasState extends ChangeNotifier {
   bool _closed = false;
   Future<void> _writes = Future.value();
   int? current;
-  Section section = Section.matches;
+
+  /// 独立导航通知。单纯切页不让战绩行、已有图鉴和头像一起重建。
+  final navigation = ValueNotifier(Section.matches);
+  Section get section => navigation.value;
   int selectedHero = 1;
   int guideRequest = 0;
   final _playerVersions = <int, int>{};
@@ -79,9 +82,8 @@ class AtlasState extends ChangeNotifier {
   String heroName(int id) => heroes[id]?.name ?? (id == 0 ? '未知英雄' : '英雄 #$id');
 
   void select(Section next) {
-    section = next;
     mountedPages.add(next);
-    notifyListeners();
+    navigation.value = next;
     if (next != Section.settings &&
         heroes.isEmpty &&
         !loadingHeroes &&
@@ -94,7 +96,10 @@ class AtlasState extends ChangeNotifier {
     if (current != id && current != library.linkedAccount) {
       _playerVersions.remove(current);
     }
-    current = id;
+    if (current != id) {
+      current = id;
+      notifyListeners();
+    }
     select(Section.matches);
   }
 
@@ -108,6 +113,7 @@ class AtlasState extends ChangeNotifier {
   void showBuilds(int hero) {
     guideRequest++;
     selectedHero = hero;
+    notifyListeners();
     select(Section.guides);
   }
 
@@ -162,6 +168,7 @@ class AtlasState extends ChangeNotifier {
   void dispose() {
     _closed = true;
     queryFocus.dispose();
+    navigation.dispose();
     super.dispose();
   }
 }

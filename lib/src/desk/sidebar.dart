@@ -1,0 +1,267 @@
+import 'package:luma/luma_ui.dart';
+import 'package:luma/src/desk/state.dart';
+import 'package:material_ui/material_ui.dart';
+
+extension SectionLabel on Section {
+  String get nameZh => switch (this) {
+    Section.matches => '战绩',
+    Section.profile => '我的角色',
+    Section.catalog => '英雄图鉴',
+    Section.guides => '出装',
+    Section.settings => '设置',
+  };
+  IconData get icon => switch (this) {
+    Section.matches => Icons.stacked_line_chart_rounded,
+    Section.profile => Icons.person_outline_rounded,
+    Section.catalog => Icons.menu_book_rounded,
+    Section.guides => Icons.layers_outlined,
+    Section.settings => Icons.settings_outlined,
+  };
+}
+
+/// 导航图标始终位于同一列。文字使用固定宽度、渐隐和裁切，收展时不会重新换行。
+class AtlasSidebar extends StatelessWidget {
+  const AtlasSidebar({
+    required this.expanded,
+    required this.section,
+    required this.onToggle,
+    required this.onTheme,
+    required this.select,
+    super.key,
+  });
+
+  final bool expanded;
+  final Section section;
+  final VoidCallback onToggle;
+  final VoidCallback onTheme;
+  final ValueChanged<Section> select;
+  static const rail = 60.0;
+  static const full = 222.0;
+  static const accent = Color(0xFF2595FF);
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = context.colors.brightness == Brightness.dark;
+    final panel = dark ? const Color(0xFF1C1C1F) : context.luma.panel;
+    final selected = dark ? const Color(0xFF2D2D31) : context.luma.selection;
+    final slide = context.reduceMotion
+        ? Duration.zero
+        : const Duration(milliseconds: 205);
+
+    Widget item(Section s) {
+      final active = section == s;
+      final tint = active
+          ? context.colors.onSurface
+          : context.colors.onSurfaceVariant;
+      return _RailRow(
+        label: s.nameZh,
+        expanded: expanded,
+        color: tint,
+        icon: s.icon,
+        active: active,
+        background: active ? selected : Colors.transparent,
+        onTap: () => select(s),
+      );
+    }
+
+    final content = LayoutBuilder(
+      builder: (context, bounds) {
+        return SingleChildScrollView(
+          primary: false,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: bounds.maxHeight),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8, bottom: 12),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: SizedBox(
+                          width: rail,
+                          height: 48,
+                          child: Center(
+                            child: IconButton(
+                              key: const Key('sidebar-toggle'),
+                              tooltip: expanded ? '收起侧边栏' : '展开侧边栏',
+                              onPressed: onToggle,
+                              icon: Icon(
+                                Icons.view_sidebar_outlined,
+                                size: 22,
+                                color: context.colors.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    for (final s in Section.values)
+                      if (s != Section.settings) item(s),
+                  ],
+                ),
+                Column(
+                  children: [
+                    const SizedBox(height: 22),
+                    if (expanded)
+                      SizedBox(
+                        height: 58,
+                        child: ClipRect(
+                          child: OverflowBox(
+                            alignment: Alignment.centerLeft,
+                            minWidth: full,
+                            maxWidth: full,
+                            child: Padding(
+                              padding: const EdgeInsets.only(left: 18),
+                              child: Align(
+                                alignment: Alignment.centerLeft,
+                                child: Image.asset(
+                                  'assets/brand/atlas-logo-${dark ? 'dark' : 'light'}.png',
+                                  width: 134,
+                                  semanticLabel: '异锁图鉴 Deadlock Atlas',
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    item(Section.settings),
+                    _RailRow(
+                      expanded: expanded,
+                      label: dark ? '切换到浅色' : '切换到深色',
+                      color: context.colors.onSurfaceVariant,
+                      icon: dark
+                          ? Icons.light_mode_outlined
+                          : Icons.dark_mode_outlined,
+                      onTap: onTheme,
+                      showTooltip: true,
+                    ),
+                    const SizedBox(height: 14),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+
+    return TweenAnimationBuilder<double>(
+      tween: Tween(end: expanded ? full : rail),
+      duration: slide,
+      curve: Curves.easeOutCubic,
+      builder: (context, width, child) => SizedBox(
+        key: const Key('sidebar'),
+        width: width,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: panel,
+            border: Border(right: BorderSide(color: context.luma.line)),
+          ),
+          child: ClipRect(child: child),
+        ),
+      ),
+      child: content,
+    );
+  }
+}
+
+class _RailRow extends StatelessWidget {
+  const _RailRow({
+    required this.expanded,
+    required this.icon,
+    required this.label,
+    required this.color,
+    required this.onTap,
+    this.active = false,
+    this.showTooltip = false,
+    this.background = Colors.transparent,
+  });
+  final bool expanded;
+  final String label;
+  final Color color;
+  final IconData icon;
+  final VoidCallback onTap;
+  final bool active;
+  final bool showTooltip;
+  final Color background;
+
+  @override
+  Widget build(BuildContext context) {
+    const radius = BorderRadius.all(Radius.circular(11));
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+      child: Semantics(
+        label: expanded && !showTooltip ? label : null,
+        button: true,
+        selected: active,
+        child: Tooltip(
+          message: !expanded || showTooltip ? label : '',
+          child: Material(
+            color: background,
+            animationDuration: context.reduceMotion
+                ? Duration.zero
+                : const Duration(milliseconds: 115),
+            borderRadius: radius,
+            child: InkWell(
+              onTap: onTap,
+              borderRadius: radius,
+              child: SizedBox(
+                height: context.luma.gap < 16 ? 44 : 50,
+                child: Stack(
+                  alignment: Alignment.centerLeft,
+                  children: [
+                    if (active)
+                      const Positioned(
+                        left: 0,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: AtlasSidebar.accent,
+                            borderRadius: BorderRadius.all(Radius.circular(3)),
+                          ),
+                          child: SizedBox(width: 4, height: 20),
+                        ),
+                      ),
+                    Positioned(
+                      left: 0,
+                      width: 50,
+                      child: Icon(icon, size: 23, color: color),
+                    ),
+                    Positioned(
+                      left: 55,
+                      width: 149,
+                      child: AnimatedSwitcher(
+                        duration: context.reduceMotion
+                            ? Duration.zero
+                            : const Duration(milliseconds: 120),
+                        child: expanded
+                            ? Align(
+                                alignment: Alignment.centerLeft,
+                                child: ExcludeSemantics(
+                                  child: Text(
+                                    label,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: context.type.bodyLarge?.copyWith(
+                                      color: color,
+                                      fontWeight: active
+                                          ? FontWeight.w600
+                                          : FontWeight.w400,
+                                    ),
+                                  ),
+                                ),
+                              )
+                            : const SizedBox.shrink(),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

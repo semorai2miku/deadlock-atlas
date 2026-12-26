@@ -150,11 +150,13 @@ class LumaSwitchTile extends StatelessWidget {
     required this.title,
     required this.value,
     required this.onChanged,
+    this.subtitle,
     super.key,
   });
 
   final IconData icon;
   final String title;
+  final String? subtitle;
   final bool value;
   final ValueChanged<bool> onChanged;
 
@@ -163,6 +165,7 @@ class LumaSwitchTile extends StatelessWidget {
     child: LumaTile(
       icon: icon,
       title: title,
+      subtitle: subtitle,
       onTap: () => onChanged(!value),
       trailing: Switch(value: value, onChanged: onChanged),
     ),

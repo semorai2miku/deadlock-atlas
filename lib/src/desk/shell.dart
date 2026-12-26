@@ -6,27 +6,12 @@ import 'package:luma/src/appearance/appearance.dart';
 import 'package:luma/src/desk/catalog_page.dart';
 import 'package:luma/src/desk/guides_page.dart';
 import 'package:luma/src/desk/matches_page.dart';
+import 'package:luma/src/desk/motion.dart';
 import 'package:luma/src/desk/profile.dart';
+import 'package:luma/src/desk/sidebar.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/desk/widgets.dart';
 import 'package:material_ui/material_ui.dart';
-
-extension on Section {
-  String get nameZh => switch (this) {
-    Section.matches => '战绩',
-    Section.profile => '我的角色',
-    Section.catalog => '英雄图鉴',
-    Section.guides => '出装',
-    Section.settings => '设置',
-  };
-  IconData get icon => switch (this) {
-    Section.matches => Icons.stacked_line_chart_rounded,
-    Section.profile => Icons.person_outline_rounded,
-    Section.catalog => Icons.auto_stories_outlined,
-    Section.guides => Icons.layers_outlined,
-    Section.settings => Icons.settings_outlined,
-  };
-}
 
 class AtlasShell extends StatelessWidget {
   const AtlasShell({
@@ -46,257 +31,130 @@ class AtlasShell extends StatelessWidget {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
     final dark = context.colors.brightness == Brightness.dark;
+    final width = MediaQuery.sizeOf(context).width;
+    final bottom = width < 660;
+    final expanded =
+        appearance.sidebarExpanded ??
+        (width >= 990 && MediaQuery.textScalerOf(context).scale(14) < 21);
+    final gap = bottom
+        ? 14.0
+        : width >= 1100
+        ? 28.0
+        : 21.0;
+    void toggle() =>
+        onAppearance(appearance.copyWith(sidebarExpanded: !expanded));
+    final views = <Section, Widget>{
+      Section.matches: const MatchesPage(),
+      Section.profile: const ProfilePage(),
+      Section.catalog: const CatalogPage(),
+      Section.guides: const GuidesPage(),
+      Section.settings: _Settings(
+        appearance: appearance,
+        onChange: onAppearance,
+        issue: appearanceIssue,
+      ),
+    };
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.keyK, control: true):
             desk.openSearch,
+        if (!bottom)
+          const SingleActivator(LogicalKeyboardKey.keyB, control: true): toggle,
       },
       child: Focus(
         autofocus: true,
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final width = constraints.maxWidth;
-            final showLabels =
-                width >= 990 && MediaQuery.textScalerOf(context).scale(14) < 21;
-            final compact = width < 660;
-            final gap = compact
-                ? 14.0
-                : width >= 1100
-                ? 30.0
-                : 22.0;
-            final views = <Section, Widget>{
-              Section.matches: const MatchesPage(),
-              Section.profile: const ProfilePage(),
-              Section.catalog: const CatalogPage(),
-              Section.guides: const GuidesPage(),
-              Section.settings: _Settings(
-                appearance: appearance,
-                onChange: onAppearance,
-                issue: appearanceIssue,
-              ),
-            };
-            return Scaffold(
-              bottomNavigationBar: compact
-                  ? NavigationBar(
-                      height: 64,
-                      selectedIndex: desk.section.index,
-                      labelBehavior:
-                          NavigationDestinationLabelBehavior.onlyShowSelected,
-                      onDestinationSelected: (i) =>
-                          desk.select(Section.values[i]),
-                      destinations: [
-                        for (final s in Section.values)
-                          NavigationDestination(
-                            icon: Icon(s.icon),
-                            label: s.nameZh,
-                          ),
-                      ],
-                    )
-                  : null,
-              body: SafeArea(
-                child: Row(
-                  children: [
-                    if (!compact)
-                      _SideBar(
-                        labels: showLabels,
-                        dark: dark,
-                        switchTheme: () => onAppearance(
-                          appearance.copyWith(
-                            mode: dark
-                                ? AppearanceMode.light
-                                : AppearanceMode.dark,
-                          ),
+        child: ValueListenableBuilder<Section>(
+          valueListenable: desk.navigation,
+          builder: (context, active, _) => Scaffold(
+            bottomNavigationBar: bottom
+                ? NavigationBar(
+                    height: 64,
+                    selectedIndex: active.index,
+                    animationDuration: context.reduceMotion
+                        ? Duration.zero
+                        : null,
+                    labelBehavior:
+                        NavigationDestinationLabelBehavior.onlyShowSelected,
+                    onDestinationSelected: (i) =>
+                        desk.select(Section.values[i]),
+                    destinations: [
+                      for (final s in Section.values)
+                        NavigationDestination(
+                          icon: Icon(s.icon),
+                          label: s.nameZh,
+                        ),
+                    ],
+                  )
+                : null,
+            body: SafeArea(
+              child: Row(
+                children: [
+                  if (!bottom)
+                    AtlasSidebar(
+                      expanded: expanded,
+                      section: active,
+                      select: desk.select,
+                      onToggle: toggle,
+                      onTheme: () => onAppearance(
+                        appearance.copyWith(
+                          mode: dark
+                              ? AppearanceMode.light
+                              : AppearanceMode.dark,
                         ),
                       ),
-                    Expanded(
-                      child: Center(
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 1400),
-                          child: Padding(
-                            padding: EdgeInsets.fromLTRB(gap, gap, gap, 0),
-                            child: Column(
-                              children: [
-                                if (desk.libraryError)
-                                  LumaTile(
-                                    icon: Icons.warning_amber_rounded,
-                                    title: '本机资料读取失败，暂时不能保存',
-                                    trailing: TextButton(
-                                      onPressed: () => unawaited(desk.start()),
-                                      child: const Text('重试'),
-                                    ),
+                    ),
+                  Expanded(
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 1400),
+                        child: Padding(
+                          padding: EdgeInsets.fromLTRB(gap, gap, gap, 0),
+                          child: Column(
+                            children: [
+                              if (desk.libraryError)
+                                LumaTile(
+                                  icon: Icons.warning_amber_rounded,
+                                  title: '本机资料读取失败，暂时不能保存',
+                                  trailing: TextButton(
+                                    onPressed: () => unawaited(desk.start()),
+                                    child: const Text('重试'),
                                   ),
-                                Expanded(
+                                ),
+                              Expanded(
+                                child: SectionTransition(
+                                  selection: active,
                                   child: IndexedStack(
                                     key: ValueKey(desk.revision),
-                                    index: desk.section.index,
+                                    index: active.index,
                                     sizing: StackFit.expand,
                                     children: [
                                       for (final view in views.entries)
-                                        desk.mountedPages.contains(view.key)
-                                            ? view.value
-                                            : const SizedBox.shrink(),
+                                        if (desk.mountedPages.contains(
+                                          view.key,
+                                        ))
+                                          TickerMode(
+                                            enabled: view.key == active,
+                                            child: ExcludeFocus(
+                                              excluding: view.key != active,
+                                              child: RepaintBoundary(
+                                                child: view.value,
+                                              ),
+                                            ),
+                                          )
+                                        else
+                                          const SizedBox.shrink(),
                                     ],
                                   ),
                                 ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        ),
-      ),
-    );
-  }
-}
-
-class _SideBar extends StatelessWidget {
-  const _SideBar({
-    required this.labels,
-    required this.dark,
-    required this.switchTheme,
-  });
-  final bool labels;
-  final bool dark;
-  final VoidCallback switchTheme;
-
-  @override
-  Widget build(BuildContext context) {
-    final desk = AtlasScope.of(context);
-    final asset = labels
-        ? (dark ? 'atlas-logo-dark' : 'atlas-logo-light')
-        : 'atlas-icon';
-    Widget row(Section s) {
-      final selected = desk.section == s;
-      final color = selected
-          ? context.colors.primary
-          : context.colors.onSurfaceVariant;
-      return Semantics(
-        selected: selected,
-        button: true,
-        child: Tooltip(
-          message: labels ? '' : s.nameZh,
-          child: Material(
-            color: selected ? context.luma.selection : Colors.transparent,
-            borderRadius: BorderRadius.circular(15),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(15),
-              onTap: () => desk.select(s),
-              child: Padding(
-                padding: EdgeInsets.symmetric(
-                  vertical: 14,
-                  horizontal: labels ? 17 : 0,
-                ),
-                child: Row(
-                  mainAxisAlignment: labels
-                      ? MainAxisAlignment.start
-                      : MainAxisAlignment.center,
-                  children: [
-                    Icon(s.icon, color: color, size: 22),
-                    if (labels) ...[
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Text(
-                          s.nameZh,
-                          style: context.type.bodyLarge?.copyWith(
-                            fontWeight: selected
-                                ? FontWeight.w700
-                                : FontWeight.w500,
-                            color: color,
-                          ),
-                        ),
-                      ),
-                    ],
-                    if (s == Section.profile &&
-                        labels &&
-                        desk.library.linkedAccount != null)
-                      Icon(Icons.link_rounded, size: 17, color: color),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
-    return Container(
-      width: labels ? 210 : 78,
-      decoration: BoxDecoration(
-        color: context.luma.panel,
-        border: Border(right: BorderSide(color: context.luma.line)),
-      ),
-      padding: EdgeInsets.symmetric(horizontal: labels ? 16 : 11),
-      child: LayoutBuilder(
-        builder: (context, bounds) => SingleChildScrollView(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: bounds.maxHeight),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Column(
-                  children: [
-                    const SizedBox(height: 27),
-                    Image.asset(
-                      'assets/brand/$asset.png',
-                      width: labels ? 164 : 42,
-                      semanticLabel: '异锁图鉴 Deadlock Atlas',
-                    ),
-                    const SizedBox(height: 32),
-                    for (final s in [
-                      Section.matches,
-                      Section.profile,
-                      Section.catalog,
-                      Section.guides,
-                    ])
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 6),
-                        child: row(s),
-                      ),
-                  ],
-                ),
-                Column(
-                  children: [
-                    const SizedBox(height: 24),
-                    const Divider(),
-                    const SizedBox(height: 10),
-                    row(Section.settings),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      child: Row(
-                        mainAxisAlignment: labels
-                            ? MainAxisAlignment.spaceBetween
-                            : MainAxisAlignment.center,
-                        children: [
-                          if (labels)
-                            Padding(
-                              padding: const EdgeInsets.only(left: 18),
-                              child: Text(
-                                'v0.2.0',
-                                style: context.type.bodySmall,
                               ),
-                            ),
-                          IconButton(
-                            tooltip: dark ? '切换到浅色' : '切换到深色',
-                            onPressed: switchTheme,
-                            icon: Icon(
-                              dark
-                                  ? Icons.light_mode_outlined
-                                  : Icons.dark_mode_outlined,
-                              size: 21,
-                            ),
+                            ],
                           ),
-                        ],
+                        ),
                       ),
                     ),
-                  ],
-                ),
-              ],
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -358,7 +216,8 @@ class _Settings extends StatelessWidget {
               ),
               LumaSwitchTile(
                 icon: Icons.animation_rounded,
-                title: '界面动效',
+                title: '过渡动画',
+                subtitle: '应用打开与关闭、页面切换和侧边栏收展',
                 value: appearance.animate,
                 onChanged: (v) => onChange(appearance.copyWith(animate: v)),
               ),
@@ -428,7 +287,7 @@ class _Settings extends StatelessWidget {
         const LumaPanel(
           title: '关于异锁图鉴',
           child: SelectableText(
-            'Deadlock Atlas  0.2.0  ·  Windows 预览版\n\n非官方玩家数据工具。战绩和游戏资料来自 Deadlock API，仅展示已收录的数据，最近结束的对局可能延迟出现。\n\n应用只在你主动识别时读取本机 Steam 当前账号的数字 ID。查询玩家时会把该 ID 发送给 api.deadlock-api.com。关联和出装副本仅保存在本机。',
+            'Deadlock Atlas  0.3.0  ·  Windows 预览版\n\n非官方玩家数据工具。战绩和游戏资料来自 Deadlock API，仅展示已收录的数据，最近结束的对局可能延迟出现。\n\n应用只在你主动识别时读取本机 Steam 当前账号的数字 ID。查询玩家时会把该 ID 发送给 api.deadlock-api.com。关联和出装副本仅保存在本机。',
           ),
         ),
       ],

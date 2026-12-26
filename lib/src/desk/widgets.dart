@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:luma/foundation.dart';
 import 'package:luma/luma_ui.dart';
 import 'package:luma/src/deadlock/query.dart';
+import 'package:luma/src/desk/motion.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -372,11 +373,8 @@ class PageRouteFrame extends StatelessWidget {
   );
 }
 
-void pushPage(BuildContext context, Widget screen) {
-  unawaited(
-    Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => screen)),
-  );
-}
+void pushPage(BuildContext context, Widget screen) =>
+    openDetail(context, screen);
 
 Future<bool> ask(
   BuildContext context,

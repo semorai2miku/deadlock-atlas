@@ -39,9 +39,11 @@ void main() {
         mode: AppearanceMode.dark,
         compact: true,
         animate: false,
+        sidebarExpanded: false,
       ),
     );
     final stored = await LocalAppearance(DriftPreferences(db)).load();
+    expect(stored.sidebarExpanded, isFalse);
     expect(stored.accent, Accent.rose);
     expect(stored.mode, AppearanceMode.dark);
     expect(stored.compact, isTrue);
@@ -51,6 +53,7 @@ void main() {
       '{"accent": "unknown", "mode": "light", "extra": true}',
     );
     final recovered = await repository.load();
+    expect(recovered.sidebarExpanded, isNull);
     expect(recovered.accent, Accent.jade);
     expect(recovered.mode, AppearanceMode.light);
     for (final text in ['{broken', 'null', '42', '{"compact": "true"}']) {

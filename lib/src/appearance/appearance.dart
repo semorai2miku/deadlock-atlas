@@ -9,6 +9,7 @@ final class Appearance {
     this.mode = AppearanceMode.system,
     this.compact = false,
     this.animate = true,
+    this.sidebarExpanded,
   });
 
   final Accent accent;
@@ -16,16 +17,21 @@ final class Appearance {
   final bool compact;
   final bool animate;
 
+  /// 未手动选择时按窗口宽度自动折叠。
+  final bool? sidebarExpanded;
+
   Appearance copyWith({
     Accent? accent,
     AppearanceMode? mode,
     bool? compact,
     bool? animate,
+    bool? sidebarExpanded,
   }) => Appearance(
     accent: accent ?? this.accent,
     mode: mode ?? this.mode,
     compact: compact ?? this.compact,
     animate: animate ?? this.animate,
+    sidebarExpanded: sidebarExpanded ?? this.sidebarExpanded,
   );
 }
 
