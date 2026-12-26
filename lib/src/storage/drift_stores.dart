@@ -32,8 +32,18 @@ final class DriftPreferences implements PreferenceStore {
 }
 
 final class DriftDocuments implements DocumentStore {
-  const DriftDocuments(this._db);
+  const DriftDocuments(
+    this._db, {
+    this.maxEntries = 512,
+    this.maxBodyBytes = 32 * 1024 * 1024,
+  }) : assert(maxEntries >= 0),
+       assert(maxBodyBytes >= 0);
+
   final LumaDatabase _db;
+  final int maxEntries;
+
+  /// 仅限制可重新下载的正文总量，不含 SQLite 的索引、页面和用户偏好。
+  final int maxBodyBytes;
 
   Selectable<CachedDocument> _query(String key) {
     return (_db.select(
@@ -60,20 +70,50 @@ final class DriftDocuments implements DocumentStore {
   Stream<CachedDocument?> watch(String key) => _query(key).watchSingleOrNull();
 
   @override
-  Future<void> write(String key, CachedDocument document) async {
-    await _db
-        .into(_db.resourceEntries)
-        .insertOnConflictUpdate(
-          ResourceRow(
-            resourceKey: key,
-            body: document.body,
-            etag: document.etag,
-            checkedMs: document.checkedAt.millisecondsSinceEpoch,
-            expiresMs: document.expiresAt.millisecondsSinceEpoch,
-            lifetimeMs: document.lifetime.inMilliseconds,
-            staleUntilMs: document.staleUntil?.millisecondsSinceEpoch,
-          ),
-        );
+  Future<void> write(String key, CachedDocument document) {
+    // 单个字符至少占一个字节，超大响应可直接跳过。精确字节数交给 SQLite。
+    if (maxEntries == 0 || document.body.length > maxBodyBytes) {
+      return remove(key);
+    }
+    return _db.transaction(() async {
+      await _db
+          .into(_db.resourceEntries)
+          .insertOnConflictUpdate(
+            ResourceRow(
+              resourceKey: key,
+              body: document.body,
+              etag: document.etag,
+              checkedMs: document.checkedAt.millisecondsSinceEpoch,
+              expiresMs: document.expiresAt.millisecondsSinceEpoch,
+              lifetimeMs: document.lifetime.inMilliseconds,
+              staleUntilMs: document.staleUntil?.millisecondsSinceEpoch,
+            ),
+          );
+      await _trim();
+    });
+  }
+
+  /// 按最近校验时间保留，读取不产生额外写入。超出总预算的单条记录
+  /// 先排除，避免它挤掉所有小记录。与写入处在同一个事务里。
+  Future<void> _trim() async {
+    await _db.customUpdate(
+      '''
+      WITH sizes AS (
+        SELECT rowid AS id, checked_ms, octet_length(body) AS bytes
+        FROM resource_entries
+      ), ranked AS (
+        SELECT id, row_number() OVER recent AS position,
+               sum(bytes) OVER recent AS used
+        FROM sizes WHERE bytes <= ?1
+        WINDOW recent AS (ORDER BY checked_ms DESC, id DESC)
+      )
+      DELETE FROM resource_entries WHERE rowid NOT IN (
+        SELECT id FROM ranked WHERE used <= ?1 AND position <= ?2
+      )
+      ''',
+      variables: [Variable.withInt(maxBodyBytes), Variable.withInt(maxEntries)],
+      updates: {_db.resourceEntries},
+    );
   }
 
   @override

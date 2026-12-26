@@ -24,8 +24,13 @@ final class ResourceCache {
 
   DateTime get _now => _clock().toUtc();
 
+  /// 保留校验时间，供宿主标记过期状态。订阅本身不会触发刷新。
+  Stream<CachedDocument?> watchDocument(PublicResource resource) =>
+      _store.watch(resource.key);
+
+  /// 只关心正文时，304 重新校验不会导致内容重绘。
   Stream<String?> watch(PublicResource resource) =>
-      _store.watch(resource.key).map((value) => value?.body).distinct();
+      watchDocument(resource).map((value) => value?.body).distinct();
 
   Future<ResourceResult> load(PublicResource resource, {bool force = false}) {
     final key = resource.key;
