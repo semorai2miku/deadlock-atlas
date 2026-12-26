@@ -1,10 +1,12 @@
 # 异锁图鉴 · Deadlock Atlas
 
-**Windows x64 预览版 0.4.0**。在一个 Flutter 客户端里查看赛后战绩、复盘、按补丁和段位统计英雄表现，查图鉴与社区出装。应用直接访问 [Deadlock API](https://api.deadlock-api.com/docs)，通过本机 SQLite 复用公开数据，无需自建服务器。
+**Windows x64 预览版 0.5.0**。在一个 Flutter 客户端里查看赛后战绩、复盘、按补丁和段位统计英雄表现，查图鉴与社区出装。应用直接访问 [Deadlock API](https://api.deadlock-api.com/docs)，通过本机 SQLite 复用公开数据，无需自建服务器。
 
 ![异锁图鉴的个人战绩](docs/previews/atlas-dark.png)
 
-[首页](docs/previews/atlas-home.png) · [组件吸附](docs/previews/atlas-snap.png) · [出装选英雄](docs/previews/atlas-guide-menu.png) · [更新日志](docs/previews/atlas-updates.png) · [收起侧栏](docs/previews/atlas-collapsed.png) · [浅色战绩](docs/previews/atlas-profile.png) · [整场记分板](docs/previews/atlas-match.png) · [经济走势](docs/previews/atlas-trend.png) · [英雄榜](docs/previews/atlas-stats.png) · [段位滑块](docs/previews/atlas-ranks.png)
+[首页](docs/previews/atlas-home.png) · [组件吸附](docs/previews/atlas-snap.png) · [出装选英雄](docs/previews/atlas-guide-menu.png) · [更新日志](docs/previews/atlas-updates.png) · [收起侧栏](docs/previews/atlas-collapsed.png) · [浅色战绩](docs/previews/atlas-profile.png) · [整场记分板](docs/previews/atlas-match.png) · [经济走势](docs/previews/atlas-trend.png) · [英雄榜](docs/previews/atlas-stats.png) · [筛选段位](docs/previews/atlas-stats-range.png)
+
+[物品图鉴](docs/previews/atlas-items.png) · [宽屏](docs/previews/atlas-items-wide.png) · [浅色](docs/previews/atlas-items-light.png) · [窄窗](docs/previews/atlas-items-narrow.png) · [被动效果](docs/previews/atlas-item-detail.png) · [主动效果](docs/previews/atlas-item-active.png) · [合成材料](docs/previews/atlas-item-components.png)
 
 以上截图由 Windows 上的 Flutter 界面渲染。玩家、比赛、统计和公告为示例，配合公开图鉴素材和 Steam 通用头像。发行包不预填账号。
 
@@ -20,7 +22,7 @@
 | 我的 | 查看头像、段位和近期变化，常用英雄默认统计全部收录记录，战绩可按英雄和天梯、匹配、乱斗模式筛选，每页 10、20 或 50 场 |
 | 搜索 | 通过昵称选择同名用户，或按数字 ID 查看玩家。按比赛号打开与战绩行相同的对局详情 |
 | 数据 | 按补丁、平均段位和模式查询英雄榜。选择英雄查看装备使用率、胜率、场次与购买时间 |
-| 图鉴 | 查看英雄武器、成长和技能升级，查找普通、传说、圣诞特供、异化和增强物品及合成关系 |
+| 图鉴 | 查看英雄武器、成长和技能升级。按价格对照武器、元灵、活力装备，搜索属性和效果，在详情内查看合成关系 |
 | 出装 | 按头像、名称或拼音选择英雄，结合近期修改、收藏和实战样本查看社区方案。保存副本后可独立调整顺序和备注 |
 | 更新 | 启动时检查[官方公告](https://api.deadlock-api.com/v2/patches)，按需同步[中文专栏](https://www.bilibili.com/read/readlist/rl881299)，本地检索、离线阅读并对照原文 |
 
@@ -70,6 +72,8 @@ flutter test --no-pub
 修改表定义时运行 `dart run build_runner build --build-filter=lib/src/storage/database.g.dart`，提交生成文件和迁移测试。常规开发不需要常驻代码生成进程。
 
 另可单独运行 `flutter test --no-pub tool/verify_public_api.dart` 验证公开接口。该命令会联网，使用公开比赛和内存数据库，不读取本机 Steam 账号。运行 `flutter test --no-pub tool/render_atlas.dart` 可在 Windows 生成界面截图。截图工具默认离线，缺少预览图标时显示文字占位。需要匹配真实图标时，先执行 `flutter test --no-pub --dart-define=ATLAS_PREVIEW_IMAGES=true tool/verify_public_api.dart`。公开素材写入忽略的 `build/preview-icons.json`，不含真实玩家资料。
+
+只看图鉴时，运行 `flutter test --no-pub --dart-define=ATLAS_PREVIEW_ITEMS=true tool/render_atlas.dart`。包含真实物品图标的预览需要先按上文准备公开素材。
 
 用 `flutter test --no-pub --dart-define=ATLAS_PREVIEW_MOTION=true tool/render_atlas.dart` 同时录制拖动预览。输出的 `build/atlas-previews/dashboard-motion.png` 是一段循环播放的 APNG，展示两次跨列拖动和放手吸附。该工具使用 Flutter 测试时钟，真实性能见 [Windows 帧耗时复测](docs/architecture.md#windows-帧耗时复测)。
 
