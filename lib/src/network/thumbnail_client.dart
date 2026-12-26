@@ -23,6 +23,10 @@ final class ThumbnailClient implements DocumentClient {
   final http.Client _images;
   final bool _nativeAvatars;
   http.Client? _steam;
+  static const _version = String.fromEnvironment(
+    'FLUTTER_BUILD_NAME',
+    defaultValue: 'dev',
+  );
   static const _max = 1024 * 1024;
 
   void close() {
@@ -33,7 +37,7 @@ final class ThumbnailClient implements DocumentClient {
   /// Steam 头像优先使用 Windows 系统网络设置。其他平台共用常规图片连接池。
   http.Client _avatarClient() => _steam ??= WinHttpClient.fromConfiguration(
     const WinHttpClientConfiguration(
-      userAgent: 'DeadlockAtlas/0.3.0',
+      userAgent: 'DeadlockAtlas/$_version',
       resolveTimeout: Duration(seconds: 5),
       connectTimeout: Duration(seconds: 6),
       sendTimeout: Duration(seconds: 6),
