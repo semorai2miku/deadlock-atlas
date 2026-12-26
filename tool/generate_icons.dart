@@ -9,14 +9,7 @@ import 'package:luma/luma_ui.dart';
 import 'package:luma/src/gallery/identity.dart';
 
 void main() {
-  test('从同一个矢量标记生成三端应用图标', () async {
-    final windows = <image.Image>[];
-    for (final pixels in [16, 24, 32, 48, 64, 128, 256]) {
-      windows.add(await _render(pixels));
-    }
-    File('windows/runner/resources/app_icon.ico')
-        .writeAsBytesSync(image.IcoEncoder().encodeImages(windows));
-
+  test('只生成移动端组件画廊图标，保留 Windows 专用多尺寸图标', () async {
     const android = {
       'mdpi': 48,
       'hdpi': 72,

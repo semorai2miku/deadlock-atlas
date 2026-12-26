@@ -11,7 +11,7 @@ DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
-UninstallDisplayIcon={app}\luma.exe
+UninstallDisplayIcon={app}\DeadlockAtlas.exe
 SetupIconFile=..\windows\runner\resources\app_icon.ico
 OutputDir=..\build\installer
 OutputBaseFilename=Deadlock-Atlas-Setup-x64
@@ -27,7 +27,7 @@ Name: "en"; MessagesFile: "compiler:Default.isl"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [Files]
-Source: "{#ReleaseDir}\luma.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#ReleaseDir}\DeadlockAtlas.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#ReleaseDir}\flutter_windows.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#ReleaseDir}\dartjni.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#ReleaseDir}\sqlite3.dll"; DestDir: "{app}"; Flags: ignoreversion
@@ -37,5 +37,5 @@ Source: "{#RuntimeDir}\vcruntime140.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#RuntimeDir}\vcruntime140_1.dll"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{userprograms}\Deadlock Atlas"; Filename: "{app}\luma.exe"; WorkingDir: "{app}"
-Name: "{userdesktop}\Deadlock Atlas"; Filename: "{app}\luma.exe"; WorkingDir: "{app}"; Tasks: desktopicon
+Name: "{userprograms}\Deadlock Atlas"; Filename: "{app}\DeadlockAtlas.exe"; WorkingDir: "{app}"
+Name: "{userdesktop}\Deadlock Atlas"; Filename: "{app}\DeadlockAtlas.exe"; WorkingDir: "{app}"; Tasks: desktopicon

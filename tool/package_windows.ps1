@@ -10,7 +10,7 @@ $ErrorActionPreference = 'Stop'
 $project = Split-Path -Parent $PSScriptRoot
 $release = Join-Path $project 'build\windows\x64\runner\Release'
 $definition = Join-Path $PSScriptRoot 'windows_setup.iss'
-$exe = Get-Item -LiteralPath (Join-Path $release 'luma.exe')
+$exe = Get-Item -LiteralPath (Join-Path $release 'DeadlockAtlas.exe')
 $version = $exe.VersionInfo
 $numeric = '{0}.{1}.{2}.{3}' -f $version.FileMajorPart, $version.FileMinorPart,
     $version.FileBuildPart, $version.FilePrivatePart
@@ -31,7 +31,7 @@ function Assert-PackageFile([string] $Path) {
 }
 
 Assert-PackageFile (Join-Path $project 'windows\runner\resources\app_icon.ico')
-foreach ($file in 'luma.exe', 'flutter_windows.dll', 'dartjni.dll', 'sqlite3.dll',
+foreach ($file in 'DeadlockAtlas.exe', 'flutter_windows.dll', 'dartjni.dll', 'sqlite3.dll',
     'data\app.so', 'data\icudtl.dat', 'data\flutter_assets\AssetManifest.bin') {
     Assert-PackageFile (Join-Path $release $file)
 }

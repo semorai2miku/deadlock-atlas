@@ -4,6 +4,32 @@
 
 #include "flutter/generated_plugin_registrant.h"
 
+namespace {
+using Value = flutter::EncodableValue;
+
+// A user-initiated hint, never proof of identity. Zero means signed out.
+void ReadActiveAccount(const flutter::MethodCall<Value>& call,
+                       std::unique_ptr<flutter::MethodResult<Value>> result) {
+  if (call.method_name() != "activeAccount") {
+    result->NotImplemented();
+    return;
+  }
+  DWORD account = 0;
+  DWORD bytes = sizeof(account);
+  const LSTATUS status = RegGetValueW(
+      HKEY_CURRENT_USER, L"Software\\Valve\\Steam\\ActiveProcess", L"ActiveUser",
+      RRF_RT_REG_DWORD, nullptr, &account, &bytes);
+  if (status == ERROR_FILE_NOT_FOUND || status == ERROR_PATH_NOT_FOUND ||
+      (status == ERROR_SUCCESS && account == 0)) {
+    result->Success();
+  } else if (status == ERROR_SUCCESS) {
+    result->Success(Value(static_cast<int64_t>(account)));
+  } else {
+    result->Error("unavailable", "Steam account not available");
+  }
+}
+}  // namespace
+
 FlutterWindow::FlutterWindow(const flutter::DartProject& project)
     : project_(project) {}
 
@@ -25,6 +51,10 @@ bool FlutterWindow::OnCreate() {
     return false;
   }
   RegisterPlugins(flutter_controller_->engine());
+  steam_channel_ = std::make_unique<flutter::MethodChannel<Value>>(
+      flutter_controller_->engine()->messenger(), "dev.semorai.luma/steam",
+      &flutter::StandardMethodCodec::GetInstance());
+  steam_channel_->SetMethodCallHandler(ReadActiveAccount);
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
@@ -40,6 +70,7 @@ bool FlutterWindow::OnCreate() {
 }
 
 void FlutterWindow::OnDestroy() {
+  steam_channel_.reset();
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
   }

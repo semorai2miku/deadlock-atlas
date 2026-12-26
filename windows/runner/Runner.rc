@@ -90,12 +90,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "dev.semorai" "\0"
-            VALUE "FileDescription", "Luma UI" "\0"
+            VALUE "FileDescription", "异锁图鉴 · Deadlock Atlas" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "luma" "\0"
+            VALUE "InternalName", "DeadlockAtlas" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 dev.semorai. All rights reserved." "\0"
-            VALUE "OriginalFilename", "luma.exe" "\0"
-            VALUE "ProductName", "Luma UI" "\0"
+            VALUE "OriginalFilename", "DeadlockAtlas.exe" "\0"
+            VALUE "ProductName", "Deadlock Atlas" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END
