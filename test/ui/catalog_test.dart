@@ -25,7 +25,8 @@ void main() {
     await tap('暖手宝');
     expect(find.textContaining('中文暂译'), findsOneWidget);
     expect(find.text('预热后射速'), findsOneWidget);
-    await tap('关闭');
+    await tester.tap(find.byKey(const Key('close-item')));
+    await tester.pumpAndSettle();
     await tap('增强物品');
     await tap('扩容弹匣');
     expect(find.text('30% → 60%'), findsOneWidget);
@@ -33,6 +34,20 @@ void main() {
     expect(find.text('30% → 100%'), findsOneWidget);
     await tap('快手连发');
     expect(find.text('合成材料'), findsOneWidget);
+    expect(find.byKey(const Key('item-detail')), findsOneWidget);
+    await tester.tap(find.byTooltip('上一件物品'));
+    await tester.pumpAndSettle();
+    expect(find.text('30% → 100%'), findsOneWidget);
+    expect(find.text('可升级为'), findsOneWidget);
+    expect(find.text('常用英雄'), findsNothing);
+    expect(find.textContaining('模拟出装'), findsNothing);
+    expect(find.textContaining('资料来自'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('related-3')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('related-2')));
+    await tester.pumpAndSettle();
+    expect(find.text('30% → 100%'), findsOneWidget);
+    expect(find.byTooltip('上一件物品'), findsNothing);
     expect(tester.takeException(), isNull);
   });
   testWidgets('小窗口的物品筛选避免高度溢出，技能说明可以滚动', (tester) async {

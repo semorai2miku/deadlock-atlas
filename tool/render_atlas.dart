@@ -160,92 +160,123 @@ void main() {
       expect(tester.takeException(), isNull, reason: name);
     }
 
-    await shot('welcome');
-    desk.select(Section.matches);
-    await shot('search');
-    desk.select(Section.profile);
-    await shot('connect');
-    await desk.change((l) => l.link(42));
-    await shot('profile');
-    desk.select(Section.home);
-    await shot('home');
-    await tester.tap(find.byKey(const Key('edit-home')));
-    await shot('customize');
-    await tester.tap(find.text('取消'));
-    await tester.pumpAndSettle();
-    desk.viewPlayer(42);
-    await shot('matches');
-    await tester.tap(find.byKey(const Key('match-100024')));
-    tester.view.physicalSize = const Size(1340, 980);
-    await shot('match');
-    await tester.tap(find.text('装备与技能'));
-    await shot('loadout');
-    await tester.tap(find.text('经济与伤害'));
-    await shot('trend');
-    await tester.tap(find.text('时间线'));
-    await shot('timeline');
-    tester.view.physicalSize = const Size(1180, 800);
-    await tester.tap(find.byTooltip('返回'));
-    await tester.pumpAndSettle();
-    desk.select(Section.profile);
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('深色'));
-    await shot('dark');
-    desk.select(Section.home);
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('edit-home')));
-    await shot('edit-dark');
-    if (const bool.fromEnvironment('ATLAS_PREVIEW_MOTION')) {
-      await recordDashboard(tester, key);
+    if (const bool.fromEnvironment('ATLAS_PREVIEW_ITEMS')) {
+      await tester.tap(find.byTooltip('深色'));
+      await tester.pumpAndSettle();
+    } else {
+      await shot('welcome');
+      desk.select(Section.matches);
+      await shot('search');
+      desk.select(Section.profile);
+      await shot('connect');
+      await desk.change((l) => l.link(42));
+      await shot('profile');
+      desk.select(Section.home);
+      await shot('home');
+      await tester.tap(find.byKey(const Key('edit-home')));
+      await shot('customize');
+      await tester.tap(find.text('取消'));
+      await tester.pumpAndSettle();
+      desk.viewPlayer(42);
+      await shot('matches');
+      await tester.tap(find.byKey(const Key('match-100024')));
+      tester.view.physicalSize = const Size(1340, 980);
+      await shot('match');
+      await tester.tap(find.text('装备与技能'));
+      await shot('loadout');
+      await tester.tap(find.text('经济与伤害'));
+      await shot('trend');
+      await tester.tap(find.text('时间线'));
+      await shot('timeline');
+      tester.view.physicalSize = const Size(1180, 800);
+      await tester.tap(find.byTooltip('返回'));
+      await tester.pumpAndSettle();
+      desk.select(Section.profile);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('深色'));
+      await shot('dark');
+      desk.select(Section.home);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('edit-home')));
+      await shot('edit-dark');
+      if (const bool.fromEnvironment('ATLAS_PREVIEW_MOTION')) {
+        await recordDashboard(tester, key);
+      }
+      final origin = tester.getCenter(
+        find.byKey(const ValueKey('enabled-recent')),
+      );
+      final destination = tester.getCenter(
+        find.byKey(const ValueKey('enabled-leaders')),
+      );
+      final drag = await tester.startGesture(origin);
+      await drag.moveBy(const Offset(24, 0));
+      await tester.pump();
+      await drag.moveTo(
+        Offset.lerp(origin, destination, .60)! + const Offset(0, -36),
+      );
+      await shot('snap');
+      await drag.up();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('取消'));
+      await tester.pumpAndSettle();
+      desk.select(Section.profile);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('sidebar-toggle')));
+      await shot('collapsed');
+      await tester.tap(find.byKey(const Key('filter-mode')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('天梯').hitTestable().first);
+      await shot('filtered');
+      await tester.tap(find.byKey(const Key('sidebar-toggle')));
+      await tester.pumpAndSettle();
+      desk.select(Section.stats);
+      await shot('stats');
+      await tester.tap(find.byKey(const Key('meta-rank')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('幽虚影及以上'));
+      await shot('ranks');
+      await tester.tap(find.byKey(const Key('apply-ranks')));
+      await shot('stats-range');
+      await tester.pumpAndSettle();
+      desk.select(Section.guides);
+      await shot('guides');
+      await tester.tap(find.byKey(const Key('guide-hero')));
+      await shot('guide-menu');
+      await tester.tapAt(const Offset(3, 3));
+      await tester.pumpAndSettle();
+      desk.select(Section.updates);
+      await shot('updates');
     }
-    final origin = tester.getCenter(
-      find.byKey(const ValueKey('enabled-recent')),
-    );
-    final destination = tester.getCenter(
-      find.byKey(const ValueKey('enabled-leaders')),
-    );
-    final drag = await tester.startGesture(origin);
-    await drag.moveBy(const Offset(24, 0));
-    await tester.pump();
-    await drag.moveTo(
-      Offset.lerp(origin, destination, .60)! + const Offset(0, -36),
-    );
-    await shot('snap');
-    await drag.up();
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('取消'));
-    await tester.pumpAndSettle();
-    desk.select(Section.profile);
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('sidebar-toggle')));
-    await shot('collapsed');
-    await tester.tap(find.byKey(const Key('filter-mode')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('天梯').hitTestable().first);
-    await shot('filtered');
-    await tester.tap(find.byKey(const Key('sidebar-toggle')));
-    await tester.pumpAndSettle();
-    desk.select(Section.stats);
-    await shot('stats');
-    await tester.tap(find.byKey(const Key('meta-rank')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('幽虚影及以上'));
-    await shot('ranks');
-    await tester.tap(find.byKey(const Key('apply-ranks')));
-    await shot('stats-range');
-    await tester.pumpAndSettle();
-    desk.select(Section.guides);
-    await shot('guides');
-    await tester.tap(find.byKey(const Key('guide-hero')));
-    await shot('guide-menu');
-    await tester.tapAt(const Offset(3, 3));
-    await tester.pumpAndSettle();
-    desk.select(Section.updates);
-    await shot('updates');
     desk.select(Section.catalog);
     await shot('catalog');
     await tester.tap(find.text('物品'));
     await shot('items');
+    Future<void> itemPreview(String item, String name) async {
+      final tile = find
+          .byWidgetPredicate((w) => w is Text && w.data == item)
+          .hitTestable();
+      if (tile.evaluate().isEmpty) return;
+      await tester.tap(tile.first);
+      await shot(name);
+      await tester.tap(find.byKey(const Key('close-item')));
+      await tester.pumpAndSettle();
+    }
+
+    await itemPreview('火力渐升', 'item-detail');
+    await itemPreview('先发强袭', 'item-components');
+    await tester.tap(find.byTooltip('浅色'));
+    await shot('items-light');
+    await tester.enterText(find.byKey(const Key('item-search')), '英雄光环');
+    await tester.pumpAndSettle();
+    await itemPreview('英雄光环', 'item-active');
+    await tester.enterText(find.byKey(const Key('item-search')), '');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('深色'));
+    await tester.pumpAndSettle();
+    tester.view.physicalSize = const Size(406, 720);
+    await shot('items-narrow');
+    tester.view.physicalSize = const Size(1180, 800);
+    await tester.pumpAndSettle();
     desk.select(Section.settings);
     await shot('settings');
   }, skip: !Platform.isWindows);

@@ -94,7 +94,7 @@ void main() {
     expect(find.text('平均购买 05:21'), findsOneWidget);
     await _tap(tester, find.text('扩容弹匣'));
     expect(find.text('物品描述'), findsOneWidget);
-    await _tap(tester, find.text('关闭'));
+    await _tap(tester, find.byKey(const Key('close-item')));
     await tester.pumpAndSettle();
     final current = feeds.requests.lastWhere(
       (r) => r.path.endsWith('hero-stats'),

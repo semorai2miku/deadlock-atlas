@@ -49,7 +49,7 @@ void main() {
     expect(find.byKey(const ValueKey('inventory-2')), findsNothing);
     await _tap(tester, find.byKey(const ValueKey('inventory-3')));
     expect(find.text('物品描述'), findsOneWidget);
-    await _tap(tester, find.text('关闭'));
+    await _tap(tester, find.byKey(const Key('close-item')));
     await _tap(tester, find.text('只看技能'));
     expect(find.text('燃烧弹'), findsNWidgets(2));
     expect(find.text('扩容弹匣'), findsNothing);
