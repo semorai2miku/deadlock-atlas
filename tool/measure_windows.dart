@@ -21,6 +21,7 @@ import 'package:luma/src/desk/state.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../test/support/sample_feeds.dart';
+import 'windows/hidden_probe.dart';
 
 final _frames = <FrameTiming>[];
 final _measurements = <String, Object>{};
@@ -81,13 +82,64 @@ T _widget<T extends Widget>([Key? key]) =>
             .widget
         as T;
 
+String _clientSize() {
+  final scaffold = _element((w) => w is Scaffold);
+  final view = View.of(scaffold);
+  final physical = scaffold.size! * view.devicePixelRatio;
+  return '${physical.width.round()}x${physical.height.round()}';
+}
+
+Future<void> _initial(String mode) async {
+  final binding = WidgetsBinding.instance;
+  keepProbeHidden();
+  final viewport = _element((w) => w is Scaffold);
+  final dpr = View.of(viewport).devicePixelRatio;
+  final sizes = <String>[_clientSize()];
+  var recording = true;
+  binding.addPersistentFrameCallback((_) {
+    if (!recording || !viewport.mounted) return;
+    final size = viewport.size! * dpr;
+    final pixels = '${size.width.round()}x${size.height.round()}';
+    if (sizes.last != pixels) sizes.add(pixels);
+  });
+  await _sample('firstFrames', () async {
+    final result = await Process.run('powershell.exe', [
+      '-NoProfile',
+      '-NonInteractive',
+      '-File',
+      'tool/windows/resize_sample.ps1',
+      '-RunnerId',
+      '$pid',
+      '-First',
+      if (mode == 'drag') '-DragFirst',
+    ]);
+    recording = false;
+    if (result.exitCode != 0) throw StateError(result.stderr.toString());
+    final steps = (jsonDecode(result.stdout.toString()) as List)
+        .cast<Map<String, dynamic>>();
+    _measurements['initial'] = steps;
+    _measurements['visible'] = sizes;
+    final expected = [sizes.first];
+    for (final action in steps) {
+      final client = action['client'] as String;
+      if (expected.last != client) expected.add(client);
+    }
+    if (sizes.join(',') != expected.join(',')) {
+      throw StateError('Flutter viewport $sizes differs from native $expected');
+    }
+    if (_clientSize() != sizes.first) {
+      throw StateError('Initial client size not restored');
+    }
+  });
+}
+
 Future<void> main() async {
   final binding = WidgetsFlutterBinding.ensureInitialized();
   binding.addTimingsCallback(_frames.addAll);
   FlutterError.onError = (error) {
     if (_errors.length < 3) _errors.add(error.exceptionAsString());
   };
-  final timer = Timer(const Duration(seconds: 82), () {
+  final timer = Timer(const Duration(seconds: 129), () {
     _errors.add('Timed out waiting for desktop frames');
     _write();
     exit(2);
@@ -135,10 +187,18 @@ Future<void> main() async {
       UncontrolledProviderScope(container: container, child: const AtlasApp()),
     );
     await _wait(1700);
-    final size = binding.platformDispatcher.views.first.physicalSize;
-    _measurements['window'] = '${size.width} x ${size.height}';
+    final size = _clientSize();
+    _measurements['window'] = size;
     _measurements['games'] = feeds.games;
     _measurements['fixtures'] = previews.existsSync();
+    final mode = Platform.environment['ATLAS_WINDOW_PROBE'] ?? 'all';
+    await _initial(mode);
+    if (mode != 'all') {
+      _measurements['complete'] = true;
+      _write();
+      timer.cancel();
+      exit(_errors.isEmpty ? 0 : 1);
+    }
     for (final section in [...Section.values, Section.profile]) {
       state.select(section);
       await _wait(265);
@@ -200,7 +260,7 @@ Future<void> main() async {
         };
       });
       await _wait(160);
-      if (size != binding.platformDispatcher.views.first.physicalSize) {
+      if (size != _clientSize()) {
         throw StateError('Viewport not restored');
       }
     }
