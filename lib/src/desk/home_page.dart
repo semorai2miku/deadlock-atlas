@@ -1,6 +1,7 @@
 import 'package:luma/luma_ui.dart';
 import 'package:luma/src/atlas/dashboard.dart';
 import 'package:luma/src/atlas/matches.dart';
+import 'package:luma/src/atlas/reports.dart';
 import 'package:luma/src/atlas/statistics.dart';
 import 'package:luma/src/atlas/updates.dart';
 import 'package:luma/src/desk/dashboard_editor.dart';

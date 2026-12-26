@@ -47,6 +47,8 @@ void main() {
     final match = (await read(api.match(matches.first.id))).single;
     expect(match.players, isNotEmpty);
     expect(match.players.any((p) => p.damage != null), isTrue);
+    expect(match.players.any((p) => p.items.isNotEmpty), isTrue);
+    expect(match.players.any((p) => p.samples.isNotEmpty), isTrue);
     final player = match.players.firstWhere((p) => p.account != null);
     final account = player.account!;
     final people = await read(

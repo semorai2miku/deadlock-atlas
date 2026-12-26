@@ -1,6 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:luma/luma_ui.dart';
-import 'package:luma/src/atlas/matches.dart';
+import 'package:luma/src/atlas/reports.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/desk/widgets.dart';
 import 'package:material_ui/material_ui.dart';
@@ -59,9 +59,7 @@ class _ReportPage extends StatelessWidget {
                   ),
                 ],
               ),
-              if (match.players.length != 12 ||
-                  match.players.any((p) => p.team < 0))
-                const Text('这场对局的参赛人数或资料不完整，以下显示可用记录。'),
+              if (!match.complete) const Text('这场对局的参赛人数或资料不完整，以下显示可用记录。'),
               for (final side in [0, 1]) ...[
                 SizedBox(height: context.luma.gap),
                 _ScoreTable(match, side, account ?? desk.library.linkedAccount),

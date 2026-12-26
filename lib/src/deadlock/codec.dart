@@ -6,6 +6,7 @@ import 'package:luma/src/atlas/matches.dart';
 
 import 'package:luma/src/deadlock/catalog_codec.dart';
 import 'package:luma/src/deadlock/json_fields.dart';
+import 'package:luma/src/deadlock/report_codec.dart';
 import 'package:luma/src/deadlock/statistics_codec.dart';
 import 'package:luma/src/deadlock/updates_codec.dart';
 
@@ -13,33 +14,7 @@ export 'package:luma/src/deadlock/catalog_codec.dart'
     show heroesFrom, itemsFrom, picture;
 export 'package:luma/src/deadlock/json_fields.dart' show plain;
 
-DateTime _time(Object? value) =>
-    instant(value) ?? (throw const FormatException('对局时间无效'));
-int? _team(Object? value) => switch (value) {
-  'Team0' || 0 => 0,
-  'Team1' || 1 => 1,
-  _ => null,
-};
-
-/// 乱斗和匹配可能具有同一 match_mode，必须先区分 game_mode。
-MatchKind kindFrom(Object? match, Object? game) {
-  if (game == 4 ||
-      game == 'StreetBrawl' ||
-      game == 'Street_Brawl' ||
-      game == 'street_brawl') {
-    return MatchKind.brawl;
-  }
-  if (game != null && game != 1 && game != 'Normal' && game != 'normal') {
-    return MatchKind.other;
-  }
-  return switch (match) {
-    4 || 'Ranked' || 'ranked' => MatchKind.ranked,
-    1 || 'Unranked' || 'unranked' => MatchKind.casual,
-    2 || 'PrivateLobby' || 'private_lobby' => MatchKind.custom,
-    3 || 'CoopBot' || 'coop_bot' => MatchKind.bots,
-    _ => MatchKind.other,
-  };
-}
+export 'package:luma/src/deadlock/report_codec.dart' show kindFrom, reportsFrom;
 
 MatchHistory historyFrom(Object? data, int account) {
   final list = rows(data);
@@ -48,7 +23,7 @@ MatchHistory historyFrom(Object? data, int account) {
       if (row['account_id'] != account) throw const FormatException('玩家不匹配');
       return PlayedGame(
         id: positive(row['match_id']),
-        time: _time(row['start_time']),
+        time: matchTime(row['start_time']),
         hero: number(row['hero_id']) ?? 0,
         seconds: number(row['match_duration_s']),
         outcome: Outcome.fromCode(number(row['player_match_outcome'])),
@@ -133,15 +108,7 @@ List<Json> _publicProfiles(Object? value, {Set<String>? requested}) => [
 ];
 
 Map<int, CombatStats> combatFrom(Object? data) => {
-  for (final row in rows(data))
-    positive(row['match_id']): CombatStats(
-      damage: number(row['player_damage']),
-      objective: number(row['boss_damage']),
-      hit: number(row['shots_hit']),
-      missed: number(row['shots_missed']),
-      heroHits: number(row['hero_bullets_hit']),
-      criticalHits: number(row['hero_bullets_hit_crit']),
-    ),
+  for (final row in rows(data)) positive(row['match_id']): combatStats(row),
 };
 
 List<Json> _combatRows(Object? data, int account) {
@@ -153,52 +120,12 @@ List<Json> _combatRows(Object? data, int account) {
       if (stats.isEmpty) continue;
       output.add({
         'match_id': positive(match['match_id']),
-        ...pick(stats, const [
-          'player_damage',
-          'boss_damage',
-          'shots_hit',
-          'shots_missed',
-          'hero_bullets_hit',
-          'hero_bullets_hit_crit',
-        ]),
+        ...pick(stats, combatFields),
       });
     }
   }
   return output;
 }
-
-Participant _participant(Json player) {
-  final finalStats = fields(player['final_stats']);
-  final account = number(player['account_id']);
-  return Participant(
-    account: PlayerId.valid(account) ? account : null,
-    hero: number(player['hero_id']) ?? 0,
-    team: _team(player['team']) ?? -1,
-    performance: Performance(
-      kills: number(player['kills']),
-      deaths: number(player['deaths']),
-      assists: number(player['assists']),
-      souls: number(player['net_worth']),
-    ),
-    damage: number(finalStats['player_damage']),
-    taken: number(finalStats['player_damage_taken']),
-    healing: number(finalStats['player_healing']),
-  );
-}
-
-List<MatchReport> reportsFrom(Object? data) => [
-  for (final m in rows(data))
-    MatchReport(
-      id: positive(m['match_id']),
-      time: _time(m['start_time']),
-      seconds: number(m['duration_s']),
-      mode: kindFrom(m['match_mode'], m['game_mode']).label,
-      winner: m['not_scored'] == true ? null : _team(m['winning_team']),
-      players: rows(m['players'] ?? [])
-          .map(_participant)
-          .toList(growable: false),
-    ),
-];
 
 List<Guide> guidesFrom(Object? data, int hero) {
   final guides = <Guide>[];
@@ -274,7 +201,7 @@ String compactResponse(
     for (final row in rows(json)) {
       if (row['account_id'] != account) throw const FormatException('账号不匹配');
       positive(row['match_id']);
-      _time(row['start_time']);
+      matchTime(row['start_time']);
     }
     return body;
   }
@@ -305,8 +232,9 @@ String compactResponse(
     return jsonEncode(_combatRows(json, positive(int.tryParse(accountIds))));
   }
   if (path.endsWith('/metadata')) {
-    reportsFrom(json);
-    return body;
+    final reduced = compactReports(json);
+    reportsFrom(reduced);
+    return jsonEncode(reduced);
   }
   if (path.endsWith('/builds')) {
     return jsonEncode([for (final row in rows(json)) _compactBuild(row)]);

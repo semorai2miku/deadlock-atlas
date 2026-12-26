@@ -4,6 +4,7 @@ import 'package:luma/foundation.dart';
 import 'package:luma/src/atlas/battle_log.dart';
 import 'package:luma/src/atlas/catalog.dart';
 import 'package:luma/src/atlas/matches.dart';
+import 'package:luma/src/atlas/reports.dart';
 import 'package:luma/src/atlas/statistics.dart';
 import 'package:luma/src/atlas/updates.dart';
 import 'package:luma/src/deadlock/codec.dart';
@@ -232,6 +233,13 @@ final class DeadlockApi {
       'include_player_info': 'true',
       'include_player_final_stats': 'true',
       'include_player_kda': 'true',
+      'include_more_info': 'true',
+      'include_objectives': 'true',
+      'include_mid_boss': 'true',
+      'include_player_items': 'true',
+      'include_player_death_details': 'true',
+      'extra_player_columns':
+          'stats.net_worth,stats.time_stamp_s,stats.player_damage',
       'limit': '1',
     },
   );

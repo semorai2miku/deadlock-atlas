@@ -1,6 +1,7 @@
 import 'package:luma/luma_ui.dart';
 import 'package:luma/src/atlas/battle_log.dart';
 import 'package:luma/src/atlas/matches.dart';
+import 'package:luma/src/atlas/reports.dart';
 import 'package:luma/src/desk/battle_history.dart';
 import 'package:luma/src/desk/player_widgets.dart';
 import 'package:luma/src/desk/profile.dart';
