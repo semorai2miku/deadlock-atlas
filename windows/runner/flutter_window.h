@@ -17,6 +17,9 @@ class FlutterWindow : public Win32Window {
   explicit FlutterWindow(const flutter::DartProject& project);
   virtual ~FlutterWindow();
 
+  // Only messages already dispatched to this application's message loop.
+  void NoteInput(const MSG& message);
+
  protected:
   // Win32Window:
   bool OnCreate() override;
@@ -25,13 +28,18 @@ class FlutterWindow : public Win32Window {
                          LPARAM const lparam) noexcept override;
 
  private:
-  // Keep the engine surface stable during an interactive window resize.
-  void ResizeViewport();
-  void FinishResize();
+  // The parent clips the Flutter view to the visible client rectangle.
+  enum class Surface { kKeep, kRest, kDrag, kPrime };
+  void SyncViewport(Surface plan = Surface::kKeep);
+  void PrepareResize(Surface plan);
+  void SettleLater();
 
   bool viewport_enabled_ = false;
+  SIZE last_client_{};
+  Surface preparing_ = Surface::kKeep;
   bool sizing_ = false;
-  bool viewport_active_ = false;
+  ULONGLONG last_input_ = 0;
+  unsigned int settle_deferrals_ = 0;
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> viewport_channel_;
 
   // The project to run.

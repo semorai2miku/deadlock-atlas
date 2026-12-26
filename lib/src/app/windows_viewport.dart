@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
-/// 拖动时宿主保留略大的绘制区域。导航层、弹窗和命中测试都使用真实客户区。
+/// Windows 宿主复用绘制区域。导航层、弹窗和命中测试始终使用真实客户区。
 class WindowsViewport extends StatefulWidget {
   const WindowsViewport({
     required this.child,
@@ -63,6 +63,7 @@ class _WindowsViewportState extends State<WindowsViewport> {
         ? media.size
         : BoxConstraints.loose(media.size)
               .constrain(physical / media.devicePixelRatio);
+    // 扩大父窗口到下一帧布局期间，刚露出的预留区域保持当前主题的底色。
     return ColoredBox(
       color: widget.background,
       child: Align(

@@ -11,7 +11,7 @@ import '../support/atlas_host.dart';
 import '../support/gallery_host.dart';
 
 void main() {
-  testWidgets('客户区缩放按物理像素换算，松开时恢复，战绩和筛选状态不丢失', (tester) async {
+  testWidgets('客户区缩放按物理像素换算，解除托管后战绩和筛选状态不丢失', (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.windows;
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
     final feeds = SampleFeeds();
@@ -62,6 +62,58 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
     expect(registrations, [true, false]);
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets('复用工作区时最大化、还原和首次拖动保持弹窗居中，按钮仍能命中', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    const channel = OptionalMethodChannel('dev.semorai.luma/viewport');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (_) async => null);
+    final desk = await openAtlas(tester);
+    desk.select(Section.stats);
+    await tester.pumpAndSettle();
+
+    Future<void> resize(int width, int height) async {
+      await messenger.handlePlatformMessage(
+        channel.name,
+        channel.codec.encodeMethodCall(MethodCall('size', [width, height])),
+        (_) {},
+      );
+      await tester.pumpAndSettle();
+      final bounds = tester.getRect(find.byType(Scaffold).first);
+      expect(bounds.topLeft, Offset.zero);
+      expect(bounds.size, Size(width / 1.25, height / 1.25));
+      if (find.byType(Dialog).evaluate().isNotEmpty) {
+        final dialog = find
+            .descendant(
+              of: find.byType(Dialog),
+              matching: find.byType(Material),
+            )
+            .first;
+        final center = tester.getCenter(dialog);
+        expect((center - bounds.center).distance, lessThan(1));
+      }
+    }
+
+    tester.view.devicePixelRatio = 1.25;
+    tester.view.physicalSize = const Size(2560, 1392);
+    await resize(1457, 953);
+    await tester.tap(find.byKey(const Key('meta-rank')));
+    await tester.pumpAndSettle();
+    expect(find.byType(Dialog), findsOneWidget);
+    await resize(2560, 1351);
+    await resize(1457, 953);
+    await resize(1469, 961);
+    await tester.tap(find.byKey(const ValueKey('rank-tier-9')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('apply-ranks')));
+    await tester.pumpAndSettle();
+    expect(desk.statistics.ranks.low, 91);
+    expect(desk.statistics.ranks.high, 96);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
     debugDefaultTargetPlatformOverride = null;
   });
 
