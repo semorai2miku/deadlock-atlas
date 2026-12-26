@@ -3,12 +3,14 @@ import 'dart:isolate';
 import 'package:luma/foundation.dart';
 import 'package:luma/src/atlas/battle_log.dart';
 import 'package:luma/src/atlas/catalog.dart';
+import 'package:luma/src/atlas/leaderboard.dart';
 import 'package:luma/src/atlas/matches.dart';
 import 'package:luma/src/atlas/meta.dart';
 import 'package:luma/src/atlas/reports.dart';
 import 'package:luma/src/atlas/statistics.dart';
 import 'package:luma/src/atlas/updates.dart';
 import 'package:luma/src/deadlock/codec.dart';
+import 'package:luma/src/deadlock/leaderboard_codec.dart';
 import 'package:luma/src/deadlock/query.dart';
 import 'package:luma/src/deadlock/statistics_codec.dart';
 import 'package:luma/src/deadlock/update_feed.dart';
@@ -101,8 +103,20 @@ final class DeadlockApi {
 
   /// 双方一批读取，隐私账号没有返回资料时依然可以查看英雄和战斗数据。
   Query<Map<int, PublicProfile>> participants(Iterable<int> accounts) {
+    final ids = _accounts(accounts, limit: 24);
+    return _profiles(ids);
+  }
+
+  List<int> _accounts(
+    Iterable<int> accounts, {
+    int limit = LadderFilter.limit,
+  }) {
     final ids = accounts.where(PlayerId.valid).toSet().toList()..sort();
-    if (ids.isEmpty || ids.length > 24) throw ArgumentError('对局账号数量无效');
+    if (ids.isEmpty || ids.length > limit) throw ArgumentError('账号数量无效');
+    return ids;
+  }
+
+  Query<Map<int, PublicProfile>> _profiles(List<int> ids) {
     return _get(
       'players/steam',
       (json) => ids.length == 1
@@ -111,6 +125,42 @@ final class DeadlockApi {
       {'account_ids': ids.join(',')},
     );
   }
+
+  Query<List<LadderPeriod>> rankedSeasons() =>
+      _get('assets/ranked-seasons', periodsFrom, {'language': 'schinese'});
+
+  Map<String, String> _rankedPeriod(LadderPeriod period) => {
+    'game_mode': 'normal',
+    'match_mode': 'ranked',
+    'min_unix_timestamp': '${period.start}',
+    if (period.end case final int end) 'max_unix_timestamp': '${end - 1}',
+  };
+
+  Query<List<LadderEntry>> leaderboard(LadderFilter filter) =>
+      _get('analytics/scoreboards/players', ladderFrom, {
+        'sort_by': 'rank',
+        ..._rankedPeriod(filter.period),
+        'min_matches': '${LadderFilter.minimum}',
+        if (filter.hero case final int hero) 'hero_id': '$hero',
+        'limit': '${LadderFilter.limit}',
+      });
+
+  Query<Map<int, PublicProfile>> ladderProfiles(Iterable<int> accounts) =>
+      _profiles(_accounts(accounts));
+
+  Query<Map<int, LadderRegion>> ladderRegions(Iterable<int> accounts) => _get(
+    'players/region',
+    ladderRegionsFrom,
+    {'account_ids': _accounts(accounts).join(',')},
+  );
+
+  Query<Map<int, LadderForm>> ladderForms(
+    Iterable<int> accounts,
+    LadderPeriod period,
+  ) => _get('players/hero-stats', ladderFormsFrom, {
+    'account_ids': _accounts(accounts).join(','),
+    ..._rankedPeriod(period),
+  });
 
   Query<RankDistribution> distribution() =>
       _get('players/rank/distribution', distributionFrom);

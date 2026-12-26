@@ -77,6 +77,62 @@ class SampleFeeds implements DocumentClient {
   Object sample(Uri uri) {
     final id = int.tryParse(uri.pathSegments.elementAtOrNull(2) ?? '') ?? 1;
     final auto = uri.queryParameters['match_ids'];
+    if (uri.path == '/v1/assets/ranked-seasons') {
+      return [
+        for (var i = 0; i < 2; i++)
+          {
+            'name': '测试赛季 ${i + 1}',
+            'ranked_type': 'normal',
+            'intervals': [
+              {
+                'start_timestamp': i == 0 ? 1700000000 : 1750000000,
+                'end_timestamp': i == 0 ? 1750000000 : 2050000000,
+              },
+            ],
+          },
+      ];
+    }
+    if (uri.path == '/v1/analytics/scoreboards/players') {
+      final hero = uri.queryParameters['hero_id'] != null;
+      return [
+        for (var i = 0; i < 36; i++)
+          {
+            'account_id': 42 + i,
+            'rank': i + 1,
+            'value': 103470 - i * 1070.0,
+            'badge': 116 - i ~/ 10,
+            'badge_progress': 38470 - i * 1070,
+            'matches': (hero ? 18 : 31) + (i % 9) * 3,
+          },
+      ];
+    }
+    if (uri.path == '/v1/players/region') {
+      return [
+        for (final account
+            in uri.queryParameters['account_ids']!.split(',').reversed)
+          {
+            'account_id': int.parse(account),
+            'region': [
+              'asia',
+              'us_north_central',
+              'eu_west',
+              'australia',
+              'japan',
+              'south_america',
+            ][int.parse(account) % 6],
+            'history': [
+              {'private': 'unused'},
+            ],
+          },
+      ];
+    }
+    if (uri.path == '/v1/players/hero-stats') {
+      return [
+        for (final value
+            in uri.queryParameters['account_ids']!.split(',').reversed)
+          ..._ladderStats(int.parse(value)),
+      ];
+    }
     if (uri.path == '/events/ajaxgetpartnereventspageable/') {
       return {
         'events': [
@@ -506,6 +562,23 @@ class SampleFeeds implements DocumentClient {
         ];
     }
     throw StateError('unexpected endpoint');
+  }
+
+  Iterable<Map<String, int>> _ladderStats(int account) sync* {
+    final offset = account - 42;
+    final first = 18 + offset % 9 * 3;
+    for (final (hero, total) in [
+      (1, first),
+      (ids[1 + offset % 5], 8),
+      (ids[6 + offset % 6], 5),
+    ]) {
+      yield {
+        'account_id': account,
+        'hero_id': hero,
+        'matches_played': total,
+        'wins': (total * (0.78 - (offset % 6) * .06)).round(),
+      };
+    }
   }
 
   @override

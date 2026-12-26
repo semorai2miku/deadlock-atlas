@@ -8,6 +8,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:luma/foundation.dart';
 import 'package:luma/network.dart';
 import 'package:luma/src/atlas/catalog.dart';
+import 'package:luma/src/atlas/leaderboard.dart';
+import 'package:luma/src/atlas/loadout.dart';
 import 'package:luma/src/atlas/matches.dart';
 import 'package:luma/src/atlas/meta.dart';
 import 'package:luma/src/atlas/statistics.dart';
@@ -62,6 +64,49 @@ void main() {
       '本地存档 ${log.official.length} 条 · Steam 官方中文 ${translated.length} 条 · 可中英对照 ${pairs.length} 条',
     );
   });
+
+  test('天梯排行的全局、英雄和账号批量资料可用于战绩与出装复盘', () async {
+    final period = LadderFilter.recent(7);
+    final seasons = await read(api.rankedSeasons());
+    expect(seasons, isNotEmpty);
+    final world = await read(api.leaderboard(LadderFilter(period)));
+    expect(world, isNotEmpty);
+    final heroBoard = await read(
+      api.leaderboard(LadderFilter(period, hero: 1)),
+    );
+    expect(heroBoard, isNotEmpty);
+    final ids = world.map((e) => e.account);
+    final profiles = await read(api.ladderProfiles(ids));
+    final regions = await read(api.ladderRegions(ids));
+    final forms = await read(api.ladderForms(ids, period));
+    expect(profiles, isNotEmpty);
+    expect(regions, isNotEmpty);
+    expect(forms, isNotEmpty);
+    final matched = world
+        .where((e) => e.results(forms[e.account], null) != null)
+        .length;
+    expect(matched, greaterThan(0));
+    debugPrint(
+      '全局 ${world.length} · 英雄 ${heroBoard.length} · 资料 ${profiles.length} · 地区 ${regions.length} · 胜负口径一致 $matched',
+    );
+    final top = heroBoard.first;
+    final history = await read(api.history(top.account));
+    final game = history.games
+        .where((e) => e.kind == MatchKind.ranked && e.hero == 1)
+        .first;
+    final match = (await read(api.match(game.id))).single;
+    final player = match.players.firstWhere((p) => p.account == top.account);
+    final catalog = await read(api.items());
+    final log = Loadout(player.items, catalog);
+    expect(log.skills, isNotEmpty);
+    final duration = match.seconds!;
+    expect(log.at(duration).inventory, isNotEmpty);
+    expect(
+      log.at(duration ~/ 2).eventIndex,
+      lessThan(log.at(duration).eventIndex),
+    );
+    debugPrint('已验证英雄玩家的天梯战绩、对局、装备和 ${log.skills.length} 次技能变动');
+  }, timeout: const Timeout(Duration(minutes: 3)));
 
   test('公开对局、战绩、玩家和头像', () async {
     final matches = await read(api.latest());

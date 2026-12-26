@@ -6,6 +6,7 @@ import 'package:luma/src/atlas/matches.dart';
 
 import 'package:luma/src/deadlock/catalog_codec.dart';
 import 'package:luma/src/deadlock/json_fields.dart';
+import 'package:luma/src/deadlock/leaderboard_codec.dart';
 import 'package:luma/src/deadlock/report_codec.dart';
 import 'package:luma/src/deadlock/statistics_codec.dart';
 import 'package:luma/src/deadlock/updates_codec.dart';
@@ -186,6 +187,17 @@ String compactResponse(String body, String path, String? accountIds) {
     return jsonEncode(compactSteamNews(json));
   }
   if (path == '/v2/patches') return jsonEncode(compactUpdates(json));
+  if (path == '/v1/assets/ranked-seasons') {
+    return jsonEncode(compactSeasons(json));
+  }
+  if (path == '/v1/analytics/scoreboards/players') {
+    return jsonEncode(compactLadder(json));
+  }
+  if (path == '/v1/players/hero-stats' || path == '/v1/players/region') {
+    return jsonEncode(
+      compactLadderDetails(json, accountIds, regions: path.endsWith('/region')),
+    );
+  }
   if (path.startsWith('/v1/analytics/')) {
     return jsonEncode(compactSamples(json, path));
   }
