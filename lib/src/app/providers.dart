@@ -1,0 +1,35 @@
+import 'dart:async';
+
+import 'package:drift_flutter/drift_flutter.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:luma/foundation.dart';
+import 'package:luma/network.dart';
+import 'package:luma/src/appearance/appearance.dart';
+import 'package:luma/src/appearance/local_appearance.dart';
+import 'package:luma/storage.dart';
+import 'package:path_provider/path_provider.dart';
+
+/// 组合根拥有连接生命周期，单元测试可替换任意边界。
+final databaseProvider = Provider<LumaDatabase>((ref) {
+  final db = LumaDatabase(
+    driftDatabase(
+      name: 'luma',
+      native: DriftNativeOptions(
+        databaseDirectory: getApplicationSupportDirectory,
+      ),
+    ),
+  );
+  ref.onDispose(() => unawaited(db.close()));
+  return db;
+});
+
+final appearanceRepositoryProvider = Provider<AppearanceRepository>((ref) {
+  return LocalAppearance(DriftPreferences(ref.watch(databaseProvider)));
+});
+
+/// 延迟创建。组件画廊不读取该 provider，因此启动时没有网络请求。
+final resourceCacheProvider = Provider<ResourceCache>((ref) {
+  final client = DioDocumentClient();
+  ref.onDispose(client.close);
+  return ResourceCache(DriftDocuments(ref.watch(databaseProvider)), client);
+});

@@ -1,0 +1,83 @@
+import 'dart:async';
+
+import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:luma/src/app/appearance_controller.dart';
+import 'package:luma/src/app/providers.dart';
+import 'package:luma/src/appearance/appearance.dart';
+import 'package:luma/src/appearance/local_appearance.dart';
+import 'package:luma/storage.dart';
+
+class _DelayedRepository implements AppearanceRepository {
+  final firstWrite = Completer<void>();
+  final writes = <Appearance>[];
+
+  @override
+  Future<Appearance> load() async => const Appearance();
+
+  @override
+  Future<void> save(Appearance value) async {
+    writes.add(value);
+    if (writes.length == 1) {
+      await firstWrite.future;
+      throw Exception('第一份设置保存失败');
+    }
+  }
+}
+
+void main() {
+  test('SQLite 中的外观可重新读取，未知字段与损坏数据不会阻止启动', () async {
+    final db = LumaDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final preferences = DriftPreferences(db);
+    final repository = LocalAppearance(preferences);
+    expect((await repository.load()).mode, AppearanceMode.system);
+    await repository.save(
+      const Appearance(
+        accent: Accent.rose,
+        mode: AppearanceMode.dark,
+        compact: true,
+        animate: false,
+      ),
+    );
+    final stored = await LocalAppearance(DriftPreferences(db)).load();
+    expect(stored.accent, Accent.rose);
+    expect(stored.mode, AppearanceMode.dark);
+    expect(stored.compact, isTrue);
+    expect(stored.animate, isFalse);
+    await preferences.write(
+      LocalAppearance.key,
+      '{"accent": "unknown", "mode": "light", "extra": true}',
+    );
+    final recovered = await repository.load();
+    expect(recovered.accent, Accent.jade);
+    expect(recovered.mode, AppearanceMode.light);
+    for (final text in ['{broken', 'null', '42', '{"compact": "true"}']) {
+      await preferences.write(LocalAppearance.key, text);
+      expect((await repository.load()).compact, isFalse);
+    }
+  });
+
+  test('连续修改先显示最后一次，旧的失败不会覆盖新状态或中断写入队列', () async {
+    final repository = _DelayedRepository();
+    final container = ProviderContainer.test(
+      overrides: [appearanceRepositoryProvider.overrideWithValue(repository)],
+    );
+    await container.read(appearanceProvider.future);
+    final controller = container.read(appearanceProvider.notifier);
+    const first = Appearance(accent: Accent.blue);
+    const last = Appearance(accent: Accent.violet);
+    final pending = [controller.apply(first), controller.apply(last)];
+    await Future<void>.delayed(Duration.zero);
+    expect(repository.writes, [first]);
+    expect(container.read(appearanceProvider).requireValue.value, same(last));
+    repository.firstWrite.complete();
+    await Future.wait(pending);
+    expect(repository.writes, [first, last]);
+    expect(
+      container.read(appearanceProvider).requireValue.storageFailed,
+      isFalse,
+    );
+  });
+}
