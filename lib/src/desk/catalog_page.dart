@@ -1,9 +1,8 @@
 import 'dart:async';
 
 import 'package:luma/luma_ui.dart';
-import 'package:luma/src/atlas/catalog.dart';
 import 'package:luma/src/desk/hero_details.dart';
-import 'package:luma/src/desk/item_details.dart';
+import 'package:luma/src/desk/item_browser.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/desk/widgets.dart';
 import 'package:material_ui/material_ui.dart';
@@ -17,9 +16,6 @@ class CatalogPage extends StatefulWidget {
 class _CatalogPageState extends State<CatalogPage> {
   bool _items = false;
   String _filter = '';
-  String _type = '全部';
-  ItemKind _kind = ItemKind.standard;
-  int _tier = 0;
   final _text = TextEditingController();
   @override
   void dispose() {
@@ -50,150 +46,29 @@ class _CatalogPageState extends State<CatalogPage> {
             }),
           ),
         ),
-        TextField(
-          controller: _text,
-          onChanged: (value) => setState(() => _filter = value.trim()),
-          decoration: InputDecoration(
-            hintText: _items ? '搜索物品、属性或内部名' : '搜索英雄名称或拼音',
-            prefixIcon: const Icon(Icons.search_rounded),
-            suffixIcon: _text.text.isEmpty
-                ? null
-                : IconButton(
-                    tooltip: '清空',
-                    icon: const Icon(Icons.close_rounded),
-                    onPressed: () => setState(() {
-                      _text.clear();
-                      _filter = '';
-                    }),
-                  ),
-          ),
-        ),
-        SizedBox(height: context.luma.gap),
-        if (_items)
-          Expanded(
-            child: QueryView<ItemCatalog>(
-              query: desk.api.items(),
-              builder: (context, snapshot, refresh) {
-                final catalog = snapshot.value;
-                final list = catalog
-                    .ofKind(_kind)
-                    .where(
-                      (item) =>
-                          item.matches(_filter) &&
-                          (_type == '全部' || item.category == _type) &&
-                          (_tier == 0 || item.tier == _tier),
-                    )
-                    .toList();
-                void choose(ItemKind value) => setState(() {
-                  _kind = value;
-                  _tier = 0;
-                });
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    LumaResponsive(
-                      select: (width) => width >= 730,
-                      builder: (wide) => Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (wide)
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 4,
-                              children: [
-                                for (final kind in ItemKind.values)
-                                  ChoiceChip(
-                                    label: Text(kind.title),
-                                    showCheckmark: false,
-                                    selected: _kind == kind,
-                                    onSelected: (_) => choose(kind),
-                                  ),
-                              ],
-                            ),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: SingleChildScrollView(
-                                  scrollDirection: Axis.horizontal,
-                                  child: Row(
-                                    children: [
-                                      if (!wide) ...[
-                                        LumaSelect<ItemKind>(
-                                          key: const Key('item-kind'),
-                                          value: _kind,
-                                          width: 128,
-                                          options: ItemKind.values,
-                                          label: (kind) => kind.title,
-                                          onChanged: choose,
-                                        ),
-                                        const SizedBox(width: 12),
-                                      ],
-                                      LumaSelect<String>(
-                                        value: _type,
-                                        options: const ['全部', '武器', '活力', '元灵'],
-                                        label: (type) =>
-                                            type == '全部' ? '全部类型' : type,
-                                        onChanged: (type) =>
-                                            setState(() => _type = type),
-                                      ),
-                                      const SizedBox(width: 12),
-                                      if (_kind != ItemKind.legendary)
-                                        LumaSelect<int>(
-                                          value: _tier,
-                                          options: [
-                                            0,
-                                            1,
-                                            2,
-                                            3,
-                                            4,
-                                            if (_kind == ItemKind.enhanced) 5,
-                                          ],
-                                          label: (tier) =>
-                                              tier == 0 ? '全部阶级' : 'T$tier',
-                                          onChanged: (tier) =>
-                                              setState(() => _tier = tier),
-                                        ),
-                                      const SizedBox(width: 16),
-                                      Text(
-                                        '${list.length} 件',
-                                        style: context.type.bodySmall,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                              if (wide) SyncLine(snapshot),
-                              IconButton(
-                                onPressed: snapshot.refreshing ? null : refresh,
-                                tooltip: '刷新物品',
-                                icon: const Icon(
-                                  Icons.refresh_rounded,
-                                  size: 20,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
+        if (!_items) ...[
+          TextField(
+            controller: _text,
+            onChanged: (value) => setState(() => _filter = value.trim()),
+            decoration: InputDecoration(
+              hintText: '搜索英雄名称或拼音',
+              prefixIcon: const Icon(Icons.search_rounded),
+              suffixIcon: _text.text.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: '清空',
+                      icon: const Icon(Icons.close_rounded),
+                      onPressed: () => setState(() {
+                        _text.clear();
+                        _filter = '';
+                      }),
                     ),
-                    Expanded(
-                      child: list.isEmpty
-                          ? const Center(child: Text('没有匹配的物品'))
-                          : _CatalogGrid(
-                              key: ValueKey((_filter, _kind, _tier, _type)),
-                              count: list.length,
-                              buildTile: (context, index) => ItemTile(
-                                list[index],
-                                catalog: catalog,
-                                kind: _kind,
-                              ),
-                            ),
-                    ),
-                  ],
-                );
-              },
             ),
-          )
+          ),
+          SizedBox(height: context.luma.gap),
+        ],
+        if (_items)
+          const Expanded(child: ItemBrowser())
         else if (desk.heroes.isEmpty)
           Expanded(
             child: Center(
@@ -242,7 +117,7 @@ class _CatalogPageState extends State<CatalogPage> {
 }
 
 class _CatalogGrid extends StatelessWidget {
-  const _CatalogGrid({required this.count, required this.buildTile, super.key});
+  const _CatalogGrid({required this.count, required this.buildTile});
   final int count;
   final IndexedWidgetBuilder buildTile;
   @override
@@ -315,28 +190,5 @@ class _GridButton extends StatelessWidget {
         ),
       ),
     ),
-  );
-}
-
-class ItemTile extends StatelessWidget {
-  const ItemTile(
-    this.item, {
-    required this.catalog,
-    required this.kind,
-    super.key,
-  });
-  final ItemEntry item;
-  final ItemCatalog catalog;
-  final ItemKind kind;
-  @override
-  Widget build(BuildContext context) => _GridButton(
-    leading: ItemIcon(item, size: 51, radius: 12),
-    title: item.name,
-    subtitle: switch (kind) {
-      ItemKind.enhanced => '${item.category}  ·  ${item.enhanced.length} 项增强',
-      ItemKind.corrupted => '${item.category}  ·  ${item.corrupted.length} 项异化',
-      _ => itemSubtitle(item),
-    },
-    onTap: () => showItem(context, item, catalog: catalog, kind: kind),
   );
 }

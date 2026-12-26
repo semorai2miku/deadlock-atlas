@@ -1,0 +1,179 @@
+import 'package:luma/luma_ui.dart';
+import 'package:luma/src/atlas/catalog.dart';
+import 'package:luma/src/atlas/item_shelf.dart';
+import 'package:luma/src/deadlock/query.dart';
+import 'package:luma/src/desk/item_board.dart';
+import 'package:luma/src/desk/state.dart';
+import 'package:luma/src/desk/widgets.dart';
+import 'package:material_ui/material_ui.dart';
+
+class ItemBrowser extends StatelessWidget {
+  const ItemBrowser({super.key});
+
+  @override
+  Widget build(BuildContext context) => QueryView<ItemCatalog>(
+    query: AtlasScope.of(context).api.items(),
+    builder: (context, snapshot, refresh) => _Browser(snapshot, refresh),
+  );
+}
+
+class _Browser extends StatefulWidget {
+  const _Browser(this.data, this.refresh);
+  final Snapshot<ItemCatalog> data;
+  final VoidCallback refresh;
+  @override
+  State<_Browser> createState() => _BrowserState();
+}
+
+class _BrowserState extends State<_Browser> {
+  final _text = TextEditingController();
+  ItemKind _kind = ItemKind.standard;
+  int _tier = 0;
+  String? _category;
+  bool _searching = false;
+  String get _search => _text.text.trim();
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  void _selectKind(ItemKind kind) => setState(() {
+    _kind = kind;
+    _tier = 0;
+    _category = null;
+  });
+
+  Widget _searchBox({bool small = false}) => TextField(
+    key: const Key('item-search'),
+    controller: _text,
+    autofocus: small,
+    onChanged: (_) => setState(() {}),
+    decoration: InputDecoration(
+      hintText: '物品、属性、效果',
+      prefixIcon: const Icon(Icons.search_rounded, size: 19),
+      suffixIcon: !small && _text.text.isEmpty
+          ? null
+          : IconButton(
+              tooltip: '清空',
+              icon: const Icon(Icons.close_rounded, size: 18),
+              onPressed: () => setState(() {
+                _text.clear();
+                _searching = false;
+              }),
+            ),
+    ),
+  );
+
+  Widget _toolbar(int count, List<int> tiers) {
+    final data = widget.data;
+    final sync = dateText(data.checkedAt);
+    final refresh = IconButton(
+      tooltip: data.failure == null
+          ? '刷新物品 · 上次同步 $sync'
+          : '${messageFor(data.failure)}，点击重试',
+      icon: Icon(
+        data.failure == null ? Icons.refresh_rounded : Icons.cloud_off_outlined,
+        size: 20,
+      ),
+      onPressed: data.refreshing ? null : widget.refresh,
+    );
+    return LumaResponsive(
+      select: (width) =>
+          (tabs: width >= 875, small: width < 548, tiny: width < 325),
+      builder: (layout) {
+        if (layout.small && (_searching || _text.text.isNotEmpty)) {
+          return _searchBox(small: true);
+        }
+        return Row(
+          children: [
+            if (layout.small)
+              IconButton(
+                tooltip: '搜索物品',
+                icon: const Icon(Icons.search_rounded, size: 20),
+                onPressed: () => setState(() => _searching = true),
+              )
+            else ...[
+              Expanded(child: _searchBox()),
+              const SizedBox(width: 12),
+            ],
+            if (layout.tabs)
+              for (final kind in ItemKind.values)
+                Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: ChoiceChip(
+                    label: Text(kind.title),
+                    selected: _kind == kind,
+                    showCheckmark: false,
+                    onSelected: (_) => _selectKind(kind),
+                  ),
+                )
+            else
+              Flexible(
+                flex: layout.small ? 1 : 0,
+                child: LumaSelect<ItemKind>(
+                  key: const Key('item-kind'),
+                  value: _kind,
+                  options: ItemKind.values,
+                  label: (kind) => kind.title,
+                  onChanged: _selectKind,
+                  width: 128,
+                ),
+              ),
+            if (tiers.length > 1) ...[
+              const SizedBox(width: 8),
+              Flexible(
+                flex: layout.small ? 1 : 0,
+                child: LumaSelect<int>(
+                  key: const Key('item-tier'),
+                  value: _tier,
+                  options: [0, ...tiers],
+                  label: (tier) => tier == 0 ? '全部阶级' : 'T$tier',
+                  onChanged: (tier) => setState(() => _tier = tier),
+                  width: 112,
+                  accent: _tier != 0,
+                ),
+              ),
+            ],
+            if (layout.small)
+              const SizedBox(width: 2)
+            else ...[
+              const SizedBox(width: 12),
+              Text('$count 件', style: context.type.bodySmall),
+            ],
+            if (!layout.tiny || data.failure != null) refresh,
+          ],
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final catalog = widget.data.value;
+    final items = catalog.ofKind(_kind);
+    final tiers = items.map((v) => v.tier).whereType<int>().toSet().toList()
+      ..sort();
+    final shelf = ItemShelf(items, search: _search, tier: _tier);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _toolbar(shelf.count(_category), tiers),
+        SizedBox(height: context.luma.gap),
+        Expanded(
+          child: ItemBoard(
+            shelf: shelf,
+            catalog: catalog,
+            kind: _kind,
+            category: _category,
+            scrollKey: ValueKey((_kind, _tier, _category, _search)),
+            onCategory: (category) => setState(() {
+              _category = _category == category ? null : category;
+            }),
+          ),
+        ),
+      ],
+    );
+  }
+}
