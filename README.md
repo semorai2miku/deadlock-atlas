@@ -1,6 +1,6 @@
-# Luma UI
+# 异锁图鉴 · Deadlock Atlas
 
-一个 Flutter 工程包含可独立复用的 Dart 基础能力、基于官方 Material 的组件库和中文组件画廊。运行画廊只读写本机外观偏好，无需账号、网络或常驻服务。当前没有接入任何游戏业务。
+面向 Deadlock 玩家的非官方数据工具，计划支持战绩查询、英雄统计与出装攻略。当前可运行版本是 **Luma UI** 中文组件画廊，提供可复用的 Dart 基础能力和基于 Flutter Material 的组件库。画廊只读写本机外观偏好，无需账号、网络或常驻服务。游戏业务尚未接入。
 
 ![Windows 浅色总览](docs/previews/overview.png)
 
