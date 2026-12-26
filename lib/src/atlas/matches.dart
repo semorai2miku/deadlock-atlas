@@ -204,6 +204,23 @@ final class PlayerRank {
   final int subrank;
   final DateTime? lastPlayed;
 
+  // 徽章编码从 16 跳到 21。折线和区间滑块共用连续的 0 到 65 档。
+  static const divisions = 6;
+  static int get count => (tiers.length - 1) * divisions;
+  static int indexOf(int badge) {
+    if (!validBadge(badge)) throw ArgumentError.value(badge, 'badge');
+    return (badge ~/ 10 - 1) * divisions + badge % 10 - 1;
+  }
+
+  static int badgeAt(int step) {
+    if (step < 0 || step >= count)
+      throw RangeError.range(step, 0, count - 1, 'step');
+    return (step ~/ divisions + 1) * 10 + step % divisions + 1;
+  }
+
+  static String badgeName(int badge) =>
+      PlayerRank(badge ~/ 10, badge % 10, null).name;
+
   static bool validBadge(int badge) =>
       badge >= 11 && badge <= 116 && badge % 10 >= 1 && badge % 10 <= 6;
   int? get badge => subrank >= 1 && subrank <= 6 && tier >= 1 && tier <= 11

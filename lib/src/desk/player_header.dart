@@ -266,7 +266,7 @@ class _RankGraph extends StatelessWidget {
   final List<int> badges;
   @override
   Widget build(BuildContext context) {
-    String name(int badge) => PlayerRank(badge ~/ 10, badge % 10, null).name;
+    const name = PlayerRank.badgeName;
     final desc =
         '最近 ${badges.length} 场有段位记录的天梯对局\n${name(badges.first)} → ${name(badges.last)}';
     return Tooltip(
@@ -290,7 +290,7 @@ class _Trend extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     // 段位从 VI 跨到下一大段 I 时相邻，不能把十进位编码的差当成实际升幅。
-    final steps = [for (final badge in badges) badge ~/ 10 * 6 + badge % 10];
+    final steps = badges.map(PlayerRank.indexOf).toList();
     final lo = steps.reduce((a, b) => a < b ? a : b);
     final hi = steps.reduce((a, b) => a > b ? a : b);
     final span = (hi - lo).clamp(3, 66);

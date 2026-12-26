@@ -1,8 +1,20 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:luma/src/atlas/matches.dart';
 import 'package:luma/src/atlas/meta.dart';
 import 'package:luma/src/atlas/updates.dart';
 
 void main() {
+  test('双端选择的 66 档连续映射到有效徽章，跨级跳过不存在的编号', () {
+    expect(PlayerRank.count, 66);
+    expect(PlayerRank.badgeAt(5), 16);
+    expect(PlayerRank.badgeAt(6), 21);
+    for (var i = 0; i < PlayerRank.count; i++) {
+      expect(PlayerRank.indexOf(PlayerRank.badgeAt(i)), i);
+    }
+    expect(() => PlayerRank.badgeAt(-1), throwsRangeError);
+    expect(() => PlayerRank.badgeAt(66), throwsRangeError);
+    expect(() => PlayerRank.indexOf(17), throwsArgumentError);
+  });
   final today = DateTime.utc(2026, 12, 27);
   GameUpdate note(DateTime at, {bool translation = false}) => GameUpdate(
     source: translation ? UpdateSource.bilibili : UpdateSource.steam,

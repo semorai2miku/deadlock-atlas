@@ -67,42 +67,10 @@ class _RankDialogState extends State<_RankDialog> {
     _high = value.high ?? 116;
   });
 
-  Widget _endpoint({required bool lower}) => DropdownButton<int>(
-    key: Key(lower ? 'rank-min' : 'rank-max'),
-    value: lower ? _low : _high,
-    isExpanded: true,
-    menuMaxHeight: 340,
-    borderRadius: BorderRadius.circular(14),
-    items: [
-      for (var tier = 1; tier <= 11; tier++)
-        for (var sub = 1; sub <= 6; sub++)
-          DropdownMenuItem(
-            value: tier * 10 + sub,
-            child: Text(
-              PlayerRank(tier, sub, null).name,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-    ],
-    onChanged: (v) {
-      if (v == null) return;
-      setState(() {
-        _all = false;
-        if (lower) {
-          _low = v;
-          if (_high < v) _high = v;
-        } else {
-          _high = v;
-          if (_low > v) _low = v;
-        }
-      });
-    },
-  );
-
   @override
   Widget build(BuildContext context) => LumaDetailDialog(
     title: const Text('对局段位'),
-    maxWidth: 550,
+    maxWidth: 600,
     content: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -142,18 +110,34 @@ class _RankDialogState extends State<_RankDialog> {
           ],
         ),
         const SizedBox(height: 18),
-        Text('自选区间', style: context.type.titleSmall),
-        Row(
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          runSpacing: 4,
+          spacing: 12,
           children: [
-            Expanded(child: _endpoint(lower: true)),
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 12),
-              child: Text('至'),
+            Text('自选区间', style: context.type.titleSmall),
+            Text(
+              _value.label,
+              style: context.type.titleSmall?.copyWith(
+                color: context.colors.primary,
+              ),
             ),
-            Expanded(child: _endpoint(lower: false)),
           ],
         ),
-        Text('已选  ${_value.label}', style: context.type.bodySmall),
+        const SizedBox(height: 10),
+        LumaRangePicker(
+          key: const Key('rank-range'),
+          count: PlayerRank.count,
+          start: PlayerRank.indexOf(_low),
+          end: PlayerRank.indexOf(_high),
+          startLabel: '最低段位',
+          endLabel: '最高段位',
+          label: (index) => PlayerRank.badgeName(PlayerRank.badgeAt(index)),
+          icon: (index) => _Badge(PlayerRank.badgeAt(index) ~/ 10),
+          onChanged: (a, b) =>
+              _choose(RankSpan(PlayerRank.badgeAt(a), PlayerRank.badgeAt(b))),
+        ),
+        Text('拖动两端选择范围。两端重合时只统计该小段。', style: context.type.bodySmall),
       ],
     ),
     actions: [

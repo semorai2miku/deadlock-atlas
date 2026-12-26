@@ -123,6 +123,59 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('双端滑块可分别拖动、取消和精调到同一小段，应用前不发送请求', (tester) async {
+    final sample = SampleFeeds();
+    final desk = await openAtlas(tester, sample: sample);
+    desk.select(Section.stats);
+    await tester.pumpAndSettle();
+    final button = find.byKey(const Key('meta-rank'));
+    await _tap(tester, button);
+    final bar = find.byType(RangeSlider);
+    RangeValues values() => tester.widget<RangeSlider>(bar).values;
+    final initialRequests = sample.paths
+        .where((p) => p.endsWith('hero-stats'))
+        .length;
+    expect(tester.widget<RangeSlider>(bar).divisions, 65);
+    expect(values(), const RangeValues(0, 65));
+    final box = tester.getRect(bar);
+    await tester.dragFrom(
+      box.centerLeft + const Offset(24, 0),
+      const Offset(107, 0),
+    );
+    await tester.pumpAndSettle();
+    final left = values().start;
+    expect(left, greaterThan(0));
+    expect(values().end, 65);
+    await tester.dragFrom(
+      box.centerRight - const Offset(24, 0),
+      const Offset(-97, 0),
+    );
+    await tester.pumpAndSettle();
+    expect(values().start, left);
+    expect(values().end, inExclusiveRange(left, 65));
+    await _tap(tester, find.text('取消'));
+    expect(desk.statistics.ranks.all, isTrue);
+    await _tap(tester, button);
+    await _tap(tester, find.byKey(const ValueKey('rank-tier-9')));
+    await _tap(tester, find.byTooltip('提高最低段位'));
+    for (var i = 0; i < 4; i++) {
+      await _tap(tester, find.byTooltip('降低最高段位'));
+    }
+    expect(values(), const RangeValues(49, 49));
+    expect(
+      sample.paths.where((p) => p.endsWith('hero-stats')),
+      hasLength(initialRequests),
+    );
+    await _tap(tester, find.byKey(const Key('apply-ranks')));
+    final applied = sample.requests.lastWhere(
+      (u) => u.path.endsWith('hero-stats'),
+    );
+    expect(applied.queryParameters['min_average_badge'], '92');
+    expect(applied.queryParameters['max_average_badge'], '92');
+    expect(desk.statistics.ranks.label, '幽虚影 II');
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('小窗口通过紧凑筛选切换版本和自选段位', (tester) async {
     final desk = await openAtlas(tester, size: const Size(340, 360));
     desk.select(Section.stats);
@@ -134,8 +187,7 @@ void main() {
     await _tap(tester, filters);
     await _tap(tester, find.text('段位  ·  全部段位').hitTestable());
     await _tap(tester, find.byKey(const ValueKey('rank-tier-9')));
-    await _tap(tester, find.byKey(const Key('rank-min')));
-    await _tap(tester, find.text('幽虚影 II').hitTestable());
+    await _tap(tester, find.byTooltip('提高最低段位'));
     await _tap(tester, find.byKey(const Key('apply-ranks')));
     expect(desk.statistics.ranks.low, 92);
     expect(desk.statistics.ranks.high, 96);

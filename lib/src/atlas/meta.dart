@@ -64,7 +64,7 @@ final class RankSpan {
   String get label {
     if (all) return '全部段位';
     final from = low!, to = high!;
-    String badge(int v) => PlayerRank(v ~/ 10, v % 10, null).name;
+    const badge = PlayerRank.badgeName;
     if (from == to) return badge(from);
     if (covers(from ~/ 10)) return PlayerRank.tiers[from ~/ 10];
     if (to == 116 && from % 10 == 1) {
