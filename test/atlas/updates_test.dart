@@ -56,6 +56,8 @@ void main() {
       event('1')..['appid'] = 570,
       event('2')..['gid'] = '3',
       event('../4'),
+      event('../view/4'),
+      event('9/../4'),
       event('5', language: 7),
       for (final key in ['banned', 'hidden', 'clanid'])
         event('9')..['announcement_body'][key] = 1,
@@ -97,7 +99,7 @@ void main() {
     expect(data.text, isNot(contains('[url')));
     expect(NoteLine.parse(data.text).first.style, NoteStyle.heading);
     final english = event('11', body: 'No translation');
-    english['announcement_body']['headline'] = 'Hotfix';
+    english['announcement_body']['headline'] = '仅翻译标题';
     expect(
       updatesFrom(
         compactSteamNews({

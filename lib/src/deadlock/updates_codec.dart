@@ -60,6 +60,8 @@ String _steamText(String body) => _reading(
 List<Json> compactSteamNews(Object? json) {
   final events = rows(fields(json)['events']);
   final output = <Json>[];
+  final validId = RegExp(r'^[1-9]\d{0,19}$');
+  final hasChinese = RegExp(r'[\u3400-\u9fff]');
   for (final event in events) {
     final body = fields(event['announcement_body']);
     final id = event['gid'];
@@ -67,6 +69,7 @@ List<Json> compactSteamNews(Object? json) {
     if (event['appid'] != 1422450 ||
         body['clanid'] != '45164767' ||
         id is! String ||
+        !validId.hasMatch(id) ||
         body['event_gid'] != id ||
         body['hidden'] != 0 ||
         body['banned'] != 0 ||
@@ -78,8 +81,8 @@ List<Json> compactSteamNews(Object? json) {
     final content = body['body'];
     if (title.isEmpty || content is! String || time == null) continue;
     final text = _steamText(content);
-    final zh =
-        language == 6 && RegExp(r'[\u3400-\u9fff]').hasMatch('$title$text');
+    // 有的条目只翻译了标题，阅读器应按正文实际语言标注。
+    final zh = language == 6 && hasChinese.hasMatch(text);
     final link = Uri.https(
       'store.steampowered.com',
       '/news/app/1422450/view/$id',
