@@ -36,6 +36,47 @@ void main() {
       ChangeType.purchase,
     ]);
   });
+  test('按秒回放购买、合成、旧物重购和加点，反向移动不会污染先前状态', () {
+    final raw = SampleFeeds().sample(
+      Uri.https('api.deadlock-api.com', '/v1/assets/items'),
+    );
+    final catalog = itemsFrom(
+      jsonDecode(compactResponse(jsonEncode(raw), '/v1/assets/items', null)),
+    );
+    final log = Loadout(const [
+      ItemChange(id: 3, time: 50, removed: 78),
+      ItemChange(id: 1, time: 0, upgrade: 0),
+      ItemChange(id: 2, time: 17, removed: 50),
+      ItemChange(id: 1, time: 50, upgrade: 111),
+      ItemChange(id: 1, time: 50, upgrade: 222),
+      ItemChange(id: 2, time: 70),
+      ItemChange(id: 3, time: 78),
+      ItemChange(id: 1, time: 90, upgrade: 333),
+      ItemChange(id: 999, time: 119),
+    ], catalog);
+    Iterable<int> items(int time) => log.at(time).inventory.map((e) => e.id);
+    expect(log.at(-1), same(LoadoutFrame.empty));
+    expect(log.at(0).levels[1], 0);
+    expect(items(16), isEmpty);
+    expect(items(17), [2]);
+    expect(items(49), [2]);
+    expect(items(50), [3]);
+    expect(log.at(50).levels[1], 2);
+    expect(log.at(50), same(log.at(69)));
+    expect(items(70), [3, 2]);
+    expect(items(78), [2, 3]);
+    expect(log.at(90).levels[1], 3);
+    expect(log.skills.map((e) => e.time), [0, 50, 50, 90]);
+    expect(log.at(150).inventory, log.inventory);
+    expect(log.at(1).levels[1], 0);
+    expect(items(49), [2]);
+    expect(log.history[log.at(50).eventIndex].time, 50);
+    expect(log.history[log.at(50).eventIndex + 1].time, 70);
+    expect(() => log.at(78).inventory.clear(), throwsUnsupportedError);
+    expect(() => log.at(50).levels.clear(), throwsUnsupportedError);
+    expect(Loadout([], catalog).at(0), same(LoadoutFrame.empty));
+  });
+
   Map<String, Object?> brawl() => {
     'match_id': 893,
     'start_time': 1720000000,

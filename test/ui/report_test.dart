@@ -51,10 +51,14 @@ void main() {
     expect(find.text('物品描述'), findsOneWidget);
     await _tap(tester, find.byKey(const Key('close-item')));
     await _tap(tester, find.text('只看技能'));
-    expect(find.text('燃烧弹'), findsNWidgets(2));
-    expect(find.text('扩容弹匣'), findsNothing);
+    Finder log(String text) => find.descendant(
+      of: find.byKey(const Key('purchase-log')),
+      matching: find.text(text),
+    );
+    expect(log('燃烧弹'), findsNWidgets(2));
+    expect(log('扩容弹匣'), findsNothing);
     await _tap(tester, find.text('只看装备'));
-    expect(find.text('移除'), findsOneWidget);
+    expect(log('移除'), findsOneWidget);
     await _tap(tester, find.byKey(const ValueKey('pick-player-0')));
     expect(find.text('参赛者42'), findsOneWidget);
     await _tap(tester, find.text('经济与伤害'));
@@ -124,6 +128,65 @@ void main() {
     expect(find.text('好友代码  77'), findsOneWidget);
     expect(desk.current, 77);
     expect(desk.library.recent, [77]);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('拖动回放、点加点和相邻事件，切换玩家与返回后保留时刻', (tester) async {
+    final feeds = SampleFeeds();
+    await openAtlas(tester, sample: feeds, size: const Size(1340, 980));
+    openReport(tester.element(find.byType(HomePage)), 12345, account: 42);
+    await tester.pumpAndSettle();
+    await _tap(tester, find.byKey(const ValueKey('report-inspect-0')));
+    final slider = find.byKey(const Key('loadout-slider'));
+    final first = find.byKey(const ValueKey('inventory-2'));
+    final later = find.byKey(const ValueKey('inventory-3'));
+    String? level() => tester
+        .widget<Text>(find.byKey(const ValueKey('skill-progress-1')))
+        .data;
+    int second() => tester.widget<Slider>(slider).value.round();
+    expect(second(), 1694);
+    expect(first, findsNothing);
+    expect(later, findsOneWidget);
+    expect(level(), '+1');
+    final requests = feeds.requests.length;
+    final gesture = await tester.startGesture(tester.getCenter(slider));
+    await tester.pump();
+    for (var i = 0; i < 30; i++) {
+      final fraction = i.isEven ? 0.7 : 0.1;
+      await gesture.moveTo(
+        tester.getTopLeft(slider) +
+            Offset(tester.getSize(slider).width * fraction, 12),
+      );
+      await tester.pump(const Duration(milliseconds: 10));
+    }
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(second(), inInclusiveRange(94, 186));
+    expect(first, findsOneWidget);
+    expect(later, findsNothing);
+    expect(level(), '解锁');
+    await _tap(tester, find.byKey(const ValueKey('skill-step-1')));
+    expect(second(), 187);
+    expect(level(), '+1');
+    await _tap(tester, find.byTooltip('下个变动'));
+    expect(second(), 536);
+    expect(first, findsNothing);
+    expect(later, findsOneWidget);
+    await _tap(tester, find.byTooltip('上个变动'));
+    expect(second(), 187);
+    await _tap(tester, find.byKey(const ValueKey('change--1')));
+    expect(second(), 94);
+    expect(feeds.requests.length, requests);
+    await _tap(tester, find.byKey(const ValueKey('pick-player-1')));
+    expect(second(), 94);
+    await _tap(tester, find.text('玩家战绩'));
+    await _tap(tester, find.byTooltip('返回'));
+    expect(second(), 94);
+    expect(first, findsOneWidget);
+    await _tap(tester, find.text('战绩总览'));
+    await _tap(tester, find.text('装备与技能'));
+    expect(second(), 94);
+    expect(find.text('参赛者43'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

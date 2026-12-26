@@ -4,6 +4,7 @@ import 'package:luma/src/atlas/loadout.dart';
 import 'package:luma/src/atlas/reports.dart';
 import 'package:luma/src/desk/attribute_grid.dart';
 import 'package:luma/src/desk/item_details.dart';
+import 'package:luma/src/desk/loadout_playback.dart';
 import 'package:luma/src/desk/profile.dart';
 import 'package:luma/src/desk/report_widgets.dart';
 import 'package:luma/src/desk/state.dart';
@@ -12,50 +13,79 @@ import 'package:material_ui/material_ui.dart';
 
 /// 个人结算来自同一份比赛记录，在图鉴下载前也可使用。
 class ReportEquipment extends StatelessWidget {
-  const ReportEquipment(this.data, this.player, this.select, {super.key});
+  const ReportEquipment(
+    this.data,
+    this.player,
+    this.select,
+    this.playhead, {
+    super.key,
+  });
   final ReportData data;
   final Participant player;
   final ValueChanged<Participant> select;
+  final ValueNotifier<int?> playhead;
 
   @override
   Widget build(BuildContext context) {
-    final gap = context.luma.gap;
-    return ListView(
-      children: [
-        ReportPlayerPicker(data, player, select),
-        SizedBox(height: gap),
-        _PlayerTotals(data, player),
-        SizedBox(height: gap),
-        if (player.items.isEmpty)
-          const LumaPanel(child: Text('本场没有公开这位玩家的装备或加点记录。'))
-        else
-          QueryView<ItemCatalog>(
-            query: AtlasScope.of(context).api.items(),
-            builder: (context, snapshot, _) => _ItemHistory(
-              key: ValueKey(player),
-              record: player,
-              catalog: snapshot.value,
-            ),
-            fallback: (context, error, retry) => LumaPanel(
-              title: '购买与加点记录',
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (error == null)
-                    const LinearProgressIndicator()
-                  else
-                    TextButton(
-                      onPressed: retry,
-                      child: Text('${messageFor(error)}，重试图鉴'),
-                    ),
-                  for (final change in player.items)
-                    Text('${durationText(change.time)}    资源 #${change.id}'),
-                ],
-              ),
+    final gap = context.luma.gap * .7;
+    final picker = Padding(
+      padding: EdgeInsets.only(bottom: gap),
+      child: ReportPlayerPicker(data, player, select),
+    );
+    final details = <Widget>[
+      _PlayerTotals(data, player),
+      SizedBox(height: gap),
+      if (player.items.isEmpty)
+        const LumaPanel(child: Text('本场没有公开这位玩家的装备或加点记录。'))
+      else
+        QueryView<ItemCatalog>(
+          query: AtlasScope.of(context).api.items(),
+          builder: (context, snapshot, _) => _ItemHistory(
+            key: ValueKey(player),
+            record: player,
+            catalog: snapshot.value,
+            duration: data.match.seconds,
+            playhead: playhead,
+          ),
+          fallback: (context, error, retry) => LumaPanel(
+            title: '购买与加点记录',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (error == null)
+                  const LinearProgressIndicator()
+                else
+                  TextButton(
+                    onPressed: retry,
+                    child: Text('${messageFor(error)}，重试图鉴'),
+                  ),
+                for (final change in player.items)
+                  Text('${durationText(change.time)}    资源 #${change.id}'),
+              ],
             ),
           ),
-        SizedBox(height: gap),
-      ],
+        ),
+      SizedBox(height: gap),
+    ];
+    return LayoutBuilder(
+      builder: (context, bounds) {
+        final pinned = bounds.maxWidth >= 684 && bounds.maxHeight >= 385;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (pinned) picker,
+            Expanded(
+              child: SingleChildScrollView(
+                key: const PageStorageKey('equipment-scroll'),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [if (!pinned) picker, ...details],
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }
@@ -71,6 +101,7 @@ class _PlayerTotals extends StatelessWidget {
     PropertyLine stat(String name, String value) =>
         (label: name, value: value, detail: '');
     return LumaPanel(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -84,35 +115,43 @@ class _PlayerTotals extends StatelessWidget {
                 ),
             ],
           ),
-          const SizedBox(height: 14),
-          AttributeGrid([
-            stat('K / D / A', p.performance.kda),
-            stat('经济', amount(p.performance.souls)),
-            stat('玩家伤害', amount(p.damage)),
-            stat('目标伤害', amount(p.combat.objective)),
-            stat('承受伤害', amount(p.taken)),
-            stat('治疗', amount(p.healing)),
-            stat('命中率', percentText(p.combat.accuracy)),
-            stat('爆头率', percentText(p.combat.headshots)),
-            stat('正补 / 反补', '${amount(p.lastHits)} / ${amount(p.denies)}'),
-            stat('队友治疗', amount(p.teamHealing)),
-            stat('提供屏障', amount(p.shielding)),
-            stat('减免伤害', amount(p.mitigated)),
-          ], minWidth: 139),
-          const SizedBox(height: 10),
-          Text(
-            '参团率  ${percentText(data.match.participation(p))}      每分钟经济  ${amount(data.match.soulsPerMinute(p))}',
-            style: context.type.bodySmall,
+          const SizedBox(height: 8),
+          AttributeGrid(
+            [
+              stat('K / D / A', p.performance.kda),
+              stat('经济', amount(p.performance.souls)),
+              stat('玩家伤害', amount(p.damage)),
+              stat('目标伤害', amount(p.combat.objective)),
+              stat('承受伤害', amount(p.taken)),
+              stat('治疗', amount(p.healing)),
+              stat('命中率', percentText(p.combat.accuracy)),
+              stat('爆头率', percentText(p.combat.headshots)),
+              stat('正补 / 反补', '${amount(p.lastHits)} / ${amount(p.denies)}'),
+              stat('队友治疗', amount(p.teamHealing)),
+              stat('提供屏障', amount(p.shielding)),
+              stat('减免伤害', amount(p.mitigated)),
+            ],
+            minWidth: 130,
+            dense: true,
           ),
-          if (p.bulletKills != null ||
-              p.abilityKills != null ||
-              p.meleeKills != null) ...[
-            const SizedBox(height: 10),
-            Text(
-              '击杀来源    子弹 ${p.bulletKills ?? '—'}    技能 ${p.abilityKills ?? '—'}    近战 ${p.meleeKills ?? '—'}',
-              style: context.type.bodySmall,
-            ),
-          ],
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 24,
+            runSpacing: 4,
+            children: [
+              Text(
+                '参团率  ${percentText(data.match.participation(p))}      每分钟经济  ${amount(data.match.soulsPerMinute(p))}',
+                style: context.type.bodySmall,
+              ),
+              if (p.bulletKills != null ||
+                  p.abilityKills != null ||
+                  p.meleeKills != null)
+                Text(
+                  '击杀来源    子弹 ${p.bulletKills ?? '—'}    技能 ${p.abilityKills ?? '—'}    近战 ${p.meleeKills ?? '—'}',
+                  style: context.type.bodySmall,
+                ),
+            ],
+          ),
         ],
       ),
     );
@@ -122,9 +161,17 @@ class _PlayerTotals extends StatelessWidget {
 enum _Group { all, items, skills }
 
 class _ItemHistory extends StatefulWidget {
-  const _ItemHistory({required this.record, required this.catalog, super.key});
+  const _ItemHistory({
+    required this.record,
+    required this.catalog,
+    required this.duration,
+    required this.playhead,
+    super.key,
+  });
   final Participant record;
   final ItemCatalog catalog;
+  final int? duration;
+  final ValueNotifier<int?> playhead;
 
   @override
   State<_ItemHistory> createState() => _ItemHistoryState();
@@ -158,30 +205,16 @@ class _ItemHistoryState extends State<_ItemHistory> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (_loadout.inventory.isNotEmpty) ...[
-          LumaPanel(
-            title: '结束时的装备',
-            child: Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final entry in _loadout.inventory)
-                  Tooltip(
-                    message: entry.name,
-                    child: InkWell(
-                      key: ValueKey('inventory-${entry.id}'),
-                      onTap: () =>
-                          showItem(context, entry, catalog: widget.catalog),
-                      borderRadius: BorderRadius.circular(10),
-                      child: ItemIcon(entry, size: 46),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          SizedBox(height: context.luma.gap),
-        ],
+        LoadoutPlayback(
+          loadout: _loadout,
+          catalog: widget.catalog,
+          hero: widget.record.hero,
+          duration: widget.duration,
+          playhead: widget.playhead,
+        ),
+        SizedBox(height: context.luma.gap),
         LumaPanel(
+          key: const Key('purchase-log'),
           title: '购买与加点记录',
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -229,14 +262,7 @@ class _EventLine extends StatelessWidget {
     final entry = catalog.byId[event.id];
     final name = entry?.name ?? '资源 #${event.id}';
     final target = catalog.byId[event.imbued];
-    final label = switch (event.type) {
-      ChangeType.purchase => '获得',
-      ChangeType.upgrade => '强化',
-      ChangeType.unlock => '解锁',
-      ChangeType.level => '加点',
-      ChangeType.removed => '移除',
-      ChangeType.other => '记录',
-    };
+    final label = event.type.label;
     return InkWell(
       onTap: entry == null
           ? null

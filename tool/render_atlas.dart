@@ -84,6 +84,85 @@ class _PreviewFeeds extends SampleFeeds {
       };
       final match = (input as List).first as Map<String, dynamic>;
       for (final p in (match['players'] as List).cast<Map<String, dynamic>>()) {
+        if (p['hero_id'] == 1) {
+          final skills = [
+            for (final key in [
+              'ability_incendiary_projectile',
+              'ability_flame_dash',
+              'ability_afterburn',
+              'ability_fire_bomb',
+            ])
+              ?items.byName[key]?.id,
+          ];
+          if (skills.length == 4) {
+            // 示意一场完整的解锁和升级顺序，在 8:56 同秒移除材料并获得新装备。
+            const order = [0, 2, 1, 0, 1, 3, 2, 0, 0, 3, 2, 1, 2, 3, 1, 3];
+            const times = [
+              0,
+              95,
+              150,
+              206,
+              303,
+              342,
+              387,
+              464,
+              531,
+              733,
+              890,
+              1020,
+              1215,
+              1338,
+              1491,
+              1580,
+            ];
+            final unlocked = <int>{};
+            p['items'] = [
+              for (final (i, slot) in order.indexed)
+                {
+                  'item_id': skills[slot],
+                  'game_time_s': times[i],
+                  'upgrade_id': unlocked.add(slot) ? 0 : i + 1,
+                },
+              for (final (i, name) in [
+                '扩容弹匣',
+                '秘术爆发',
+                '耐力补给',
+                '灵力扩增',
+                '高速弹',
+                '额外生命',
+                '巨型弹匣',
+                '秘术扩张',
+                '火力渐升',
+                '动能冲刺',
+                '子弹回复',
+                '高速装填',
+                '灵力高涨',
+              ].indexed)
+                if (items.shop.where((item) => item.name == name).firstOrNull
+                    case final item?)
+                  {
+                    'item_id': item.id,
+                    'game_time_s': [
+                      85,
+                      193,
+                      221,
+                      314,
+                      389,
+                      488,
+                      536,
+                      624,
+                      777,
+                      864,
+                      929,
+                      1241,
+                      1458,
+                    ][i],
+                    if (i == 0) 'sold_time_s': 536,
+                  },
+            ];
+            continue;
+          }
+        }
         final changes = (p['items'] as List).cast<Map<String, dynamic>>();
         for (final row in changes) {
           row['item_id'] = lookup[row['item_id']] ?? row['item_id'];
@@ -160,6 +239,22 @@ void main() {
       expect(tester.takeException(), isNull, reason: name);
     }
 
+    if (const bool.fromEnvironment('ATLAS_PREVIEW_PLAYBACK')) {
+      await desk.change((l) => l.link(42));
+      await tester.tap(find.byTooltip('深色'));
+      desk.select(Section.profile);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('match-100024')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('report-inspect-0')));
+      await shot('playback-final');
+      final bar = find.byKey(const Key('loadout-slider'));
+      tester.widget<Slider>(bar).onChanged!(613);
+      await shot('playback');
+      tester.view.physicalSize = const Size(1340, 980);
+      await shot('playback-wide');
+      return;
+    }
     if (const bool.fromEnvironment('ATLAS_PREVIEW_ITEMS')) {
       await tester.tap(find.byTooltip('深色'));
       await tester.pumpAndSettle();
@@ -184,6 +279,10 @@ void main() {
       await shot('match');
       await tester.tap(find.text('装备与技能'));
       await shot('loadout');
+      tester.widget<Slider>(find.byKey(const Key('loadout-slider'))).onChanged!(
+        613,
+      );
+      await shot('loadout-middle');
       await tester.tap(find.text('经济与伤害'));
       await shot('trend');
       await tester.tap(find.text('时间线'));

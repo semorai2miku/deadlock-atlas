@@ -104,6 +104,15 @@ class _ReportBody extends StatefulWidget {
 class _ReportBodyState extends State<_ReportBody> {
   _View _view = _View.board;
   Participant? _selected;
+  // 所有人共享同一个比赛时刻。切换参赛者或暂时打开战绩时保留进度。
+  final _playhead = ValueNotifier<int?>(null);
+
+  @override
+  void dispose() {
+    _playhead.dispose();
+    super.dispose();
+  }
+
   void _inspect(Participant player) => setState(() {
     _selected = player;
     _view = _View.equipment;
@@ -143,7 +152,7 @@ class _ReportBodyState extends State<_ReportBody> {
             _View.equipment =>
               player == null
                   ? const ReportEmpty('暂无个人资料')
-                  : ReportEquipment(data, player, _inspect),
+                  : ReportEquipment(data, player, _inspect, _playhead),
             _View.trend => ReportTrends(match),
             _View.timeline => ReportTimeline(data, player),
           },

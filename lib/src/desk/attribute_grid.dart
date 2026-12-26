@@ -4,9 +4,15 @@ import 'package:material_ui/material_ui.dart';
 
 /// 图鉴的基础值、技能属性和模式修正共用这一种读数格式。
 class AttributeGrid extends StatelessWidget {
-  const AttributeGrid(this.lines, {this.minWidth = 155, super.key});
+  const AttributeGrid(
+    this.lines, {
+    this.minWidth = 155,
+    this.dense = false,
+    super.key,
+  });
   final List<PropertyLine> lines;
   final double minWidth;
+  final bool dense;
   @override
   Widget build(BuildContext context) {
     if (lines.isEmpty) return const SizedBox.shrink();
@@ -28,16 +34,16 @@ class AttributeGrid extends StatelessWidget {
                     borderRadius: BorderRadius.circular(11),
                   ),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(
+                    padding: EdgeInsets.symmetric(
                       horizontal: 13,
-                      vertical: 10,
+                      vertical: dense ? 5 : 10,
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         if (line.label.isNotEmpty)
                           Text(line.label, style: context.type.bodySmall),
-                        const SizedBox(height: 3),
+                        SizedBox(height: dense ? 1 : 3),
                         Text(
                           line.value,
                           style: context.type.titleMedium?.copyWith(
