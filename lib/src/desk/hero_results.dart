@@ -22,7 +22,7 @@ class _ResultsDialog extends StatefulWidget {
 }
 
 class _ResultsDialogState extends State<_ResultsDialog> {
-  bool _all = false;
+  bool _all = true;
 
   @override
   Widget build(BuildContext context) {
@@ -48,7 +48,7 @@ class _ResultsDialogState extends State<_ResultsDialog> {
                 child: Text('全部收录 (${history.games.length})'),
               ),
             ],
-            onChanged: (value) => setState(() => _all = value ?? false),
+            onChanged: (value) => setState(() => _all = value ?? true),
           ),
         ],
       ),

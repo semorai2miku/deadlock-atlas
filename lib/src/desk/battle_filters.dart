@@ -5,8 +5,8 @@ import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/desk/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
-typedef BattleSelection = ({int? hero, MatchKind? mode, Outcome? result});
-const BattleSelection noFilters = (hero: null, mode: null, result: null);
+typedef BattleSelection = ({int? hero, MatchKind? mode});
+const BattleSelection noFilters = (hero: null, mode: null);
 
 class BattleFilters extends StatelessWidget {
   const BattleFilters({
@@ -39,7 +39,7 @@ class BattleFilters extends StatelessWidget {
               selected: hero,
               onSelect: (id) {
                 controller.close();
-                onChanged((hero: id, mode: value.mode, result: value.result));
+                onChanged((hero: id, mode: value.mode));
               },
             ),
           ],
@@ -55,33 +55,11 @@ class BattleFilters extends StatelessWidget {
               MatchKind.ranked,
               MatchKind.casual,
               MatchKind.brawl,
-              for (final extra in [
-                MatchKind.custom,
-                MatchKind.bots,
-                MatchKind.other,
-              ])
-                if (history.games.any((g) => g.kind == extra)) extra,
             ])
               _Option(
                 label: kind?.label ?? '全部模式',
                 checked: value.mode == kind,
-                onTap: () =>
-                    onChanged((hero: hero, mode: kind, result: value.result)),
-              ),
-          ],
-        ),
-        _Selector(
-          id: 'outcome',
-          width: 116,
-          selected: value.result != null,
-          text: value.result?.label ?? '全部结果',
-          menu: (_) => [
-            for (final outcome in <Outcome?>[null, ...Outcome.values])
-              _Option(
-                label: outcome?.label ?? '全部结果',
-                checked: value.result == outcome,
-                onTap: () =>
-                    onChanged((hero: hero, mode: value.mode, result: outcome)),
+                onTap: () => onChanged((hero: hero, mode: kind)),
               ),
           ],
         ),

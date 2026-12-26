@@ -26,28 +26,35 @@ class LumaPanel extends StatelessWidget {
         side: BorderSide(color: tokens.line.withValues(alpha: .58)),
       ),
       clipBehavior: Clip.antiAlias,
-      child: Padding(
-        padding: padding ?? EdgeInsets.all(tokens.padding),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (title != null || trailing != null) ...[
-              Row(
-                children: [
-                  Expanded(
-                    child: Semantics(
-                      header: true,
-                      child: Text(title ?? '', style: context.type.titleMedium),
+      child: ScrollbarTheme(
+        data: ScrollbarTheme.of(context)
+            .copyWith(mainAxisMargin: tokens.radius),
+        child: Padding(
+          padding: padding ?? EdgeInsets.all(tokens.padding),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (title != null || trailing != null) ...[
+                Row(
+                  children: [
+                    Expanded(
+                      child: Semantics(
+                        header: true,
+                        child: Text(
+                          title ?? '',
+                          style: context.type.titleMedium,
+                        ),
+                      ),
                     ),
-                  ),
-                  ?trailing,
-                ],
-              ),
-              SizedBox(height: tokens.gap),
+                    ?trailing,
+                  ],
+                ),
+                SizedBox(height: tokens.gap),
+              ],
+              child,
             ],
-            child,
-          ],
+          ),
         ),
       ),
     );

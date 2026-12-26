@@ -156,7 +156,7 @@ void main() {
     await tester.pumpAndSettle();
     desk.select(Section.profile);
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('切换到深色'));
+    await tester.tap(find.byTooltip('深色'));
     await shot('dark');
     await tester.tap(find.byKey(const Key('sidebar-toggle')));
     await shot('collapsed');

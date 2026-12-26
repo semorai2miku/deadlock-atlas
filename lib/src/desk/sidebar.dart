@@ -140,7 +140,7 @@ class AtlasSidebar extends StatelessWidget {
                 item(Section.settings),
                 _RailRow(
                   expanded: expanded,
-                  label: dark ? '切换到浅色' : '切换到深色',
+                  label: dark ? '浅色' : '深色',
                   color: context.colors.onSurfaceVariant,
                   icon: dark
                       ? Icons.light_mode_outlined

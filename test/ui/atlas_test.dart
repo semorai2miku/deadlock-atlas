@@ -103,8 +103,10 @@ void main() {
     final reads = feeds.paths.length;
     await tester.tap(find.byTooltip('常用英雄'));
     await tester.pumpAndSettle();
-    await tap(tester, '近 20 场');
+    expect(find.text('全部收录 (25)').hitTestable(), findsOneWidget);
     await tap(tester, '全部收录 (25)');
+    await tap(tester, '近 20 场');
+    expect(find.text('近 20 场').hitTestable(), findsOneWidget);
     expect(feeds.paths.length, reads);
   });
 

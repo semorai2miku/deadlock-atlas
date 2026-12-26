@@ -137,6 +137,12 @@ abstract final class LumaTheme {
     return base.copyWith(
       scaffoldBackgroundColor: tokens.canvas,
       extensions: [tokens],
+      // 滑块两端与窗口边缘留出空隙，避免被系统圆角裁掉。
+      scrollbarTheme: const ScrollbarThemeData(
+        mainAxisMargin: 8,
+        crossAxisMargin: 3,
+        radius: Radius.circular(8),
+      ),
       dividerTheme: DividerThemeData(
         space: 1,
         thickness: 1,

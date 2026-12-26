@@ -97,12 +97,7 @@ class _HistoryViewState extends State<_HistoryView> {
   }
 
   void _select(int nextPage) {
-    _log = BattleLog(
-      widget.data.value,
-      hero: _filter.hero,
-      mode: _filter.mode,
-      outcome: _filter.result,
-    );
+    _log = BattleLog(widget.data.value, hero: _filter.hero, mode: _filter.mode);
     _page = _log.page(nextPage, size: _size);
   }
 
@@ -251,7 +246,7 @@ class _HistoryViewState extends State<_HistoryView> {
                               title: empty ? '暂无公开战绩' : '没有符合条件的对局',
                               message: empty
                                   ? '请核对账号，刚结束的比赛可能还未收录。'
-                                  : '可更换英雄、模式或对局结果。',
+                                  : '可更换英雄或对局模式。',
                             ),
                             TextButton(
                               onPressed: empty

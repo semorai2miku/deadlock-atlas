@@ -105,7 +105,7 @@ void main() {
     );
   });
 
-  testWidgets('三种模式与英雄、胜负筛选可以交叉使用，筛选后回到第一页', (tester) async {
+  testWidgets('只提供英雄和天梯、匹配、乱斗筛选，筛选后回到第一页', (tester) async {
     final sample = SampleFeeds();
     await openHistory(tester, sample: sample);
     await tester.tap(find.byTooltip('下一页'));
@@ -127,10 +127,13 @@ void main() {
     await tester.tap(find.byKey(const Key('hero-option-1')));
     await settleStats(tester);
     expect(find.textContaining('筛选结果  3 场'), findsOneWidget);
-    await choose(tester, 'outcome', '胜利');
-    expect(find.textContaining('筛选结果  2 场'), findsOneWidget);
+    expect(find.byKey(const Key('filter-outcome')), findsNothing);
     expect(find.text('60%'), findsOneWidget);
-    await choose(tester, 'mode', '乱斗');
+    await tester.tap(find.byKey(const Key('filter-mode')));
+    await tester.pumpAndSettle();
+    expect(find.text('人机'), findsNothing);
+    await tester.tap(find.text('乱斗').hitTestable().first);
+    await settleStats(tester);
     expect(find.text('没有符合条件的对局'), findsOneWidget);
     await tester.tap(find.text('清空筛选'));
     await settleStats(tester);
