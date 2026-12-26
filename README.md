@@ -1,14 +1,54 @@
 # Luma UI
 
-轻量的 Flutter 客户端基础框架与自有组件库。应用入口提供可交互的中文组件画廊。没有账号、游戏业务、后台服务或外部数据请求。
+一个 Flutter 工程包含可独立复用的 Dart 基础能力、基于官方 Material 的组件库和中文组件画廊。运行画廊只读写本机外观偏好，无需账号、网络或常驻服务。当前没有接入任何游戏业务。
 
-目标平台为 Windows、Android 和 iOS。使用 Flutter 3.50.4、Dart 3.14.4 及官方 material_ui，应用依赖由 pubspec.lock 锁定。
+![Windows 浅色总览](docs/previews/overview.png)
+
+[深色输入控件](docs/previews/controls.png) · [Android 竖屏](docs/previews/android.png) · [Android 横屏](docs/previews/landscape.png)
 
 ## 运行
 
+开发基线为 Flutter 3.50.4 stable 和 Dart 3.14.4。使用项目提交的 `pubspec.lock`，首次启动需要下载依赖。以下命令从工程根目录执行。
+
 ```sh
-flutter pub get
+flutter doctor -v
+flutter pub get --enforce-lockfile
 flutter run -d windows
 ```
 
-手机使用 `flutter devices` 列出的设备 ID。iOS 需要 macOS 和 Xcode。
+VS Code 中可以直接按 F5 选择 Windows 或当前设备。手机使用 `flutter devices` 列出的设备 ID。iOS 工程已生成，需要在 [macOS 与 Xcode](https://docs.flutter.dev/deployment/ios) 上继续构建和签名。
+
+## 从哪里读代码
+
+| 入口 | 职责 |
+| --- | --- |
+| [main.dart](lib/main.dart) 和 [应用装配](lib/src/app/providers.dart) | 创建 Riverpod 作用域，装配并释放数据库和 HTTP 客户端 |
+| [foundation.dart](lib/foundation.dart) | 纯 Dart 命令、工作单元、偏好契约和公开资源缓存 |
+| [storage.dart](lib/storage.dart) 和 [network.dart](lib/network.dart) | Drift、SQLite 和 Dio 适配器 |
+| [luma_ui.dart](lib/luma_ui.dart) | 主题、导航、布局、控件、状态与弹层的统一入口 |
+| [外观模块](lib/src/appearance) 和 [组件画廊](lib/src/gallery) | 跟踪一次设置变更从 UI 到数据库的完整过程 |
+
+建议先看[分层与扩展指南](docs/architecture.md)，再看[组件用法](docs/components.md)和[视觉规范](docs/visual-language.md)。
+
+## 检查
+
+Windows 可用 `pwsh -File tool/check.ps1` 一次完成依赖锁定、格式、静态分析与全量测试。已有完整缓存时可加 `-Offline`。其他平台可以分别执行以下命令。
+
+```sh
+dart format --output=none --set-exit-if-changed lib test tool
+flutter analyze --no-pub --fatal-infos
+flutter test --no-pub
+```
+
+修改表定义时运行 `dart run build_runner build --build-filter=lib/src/storage/database.g.dart`，提交生成文件和迁移测试。常规开发不需要常驻代码生成进程。
+
+## 本地构建
+
+```sh
+flutter build windows --release
+flutter build apk --release --split-per-abi
+```
+
+Windows 需要保留 `build/windows/x64/runner/Release` 整个目录，双击其中的 `luma.exe`。Android 安装包位于 `build/app/outputs/flutter-apk`，一般手机使用 `app-arm64-v8a-release.apk`。模拟器使用与其 CPU 架构对应的包。
+
+当前显示名为 Luma UI，包标识为 `dev.semorai.luma`。Android Release 仍使用本机开发签名。对外分发前要确定最终标识、版本和独立签名，密钥不得入库。
