@@ -154,7 +154,7 @@ bool Win32Window::Create(const std::wstring& title,
   }
 
   HWND window = CreateWindow(
-      window_class, title.c_str(), WS_OVERLAPPEDWINDOW,
+      window_class, title.c_str(), WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN,
       x, y, width, height,
       nullptr, nullptr, GetModuleHandle(nullptr), this);
 

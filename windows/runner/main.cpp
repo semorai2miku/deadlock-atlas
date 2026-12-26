@@ -36,7 +36,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   while (::GetMessage(&msg, nullptr, 0, 0)) {
     if ((msg.message >= WM_MOUSEFIRST && msg.message <= WM_MOUSELAST) ||
         msg.message == WM_KEYDOWN || msg.message == WM_SYSKEYDOWN) {
-      window.NoteInput(msg);
+      window.NoteInput();
     }
     ::TranslateMessage(&msg);
     ::DispatchMessage(&msg);

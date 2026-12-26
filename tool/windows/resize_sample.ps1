@@ -70,7 +70,7 @@ public static class ProfileWindow {
         return window;
     }
 
-    public static object Initial(Process runner, bool dragFirst, bool direct, bool keyboard, bool busy, bool minimize) {
+    public static object Initial(Process runner, bool dragFirst, bool direct, bool keyboard, bool busy, bool minimize, bool checkHover) {
         // The helper exits immediately after the test. Use physical pixels even
         // when Windows PowerShell is running with a different DPI policy.
         SetThreadDpiAwarenessContext(new IntPtr(-4));
@@ -85,6 +85,7 @@ public static class ProfileWindow {
             throw new InvalidOperationException("The test window is not cloaked.");
         int w = original.right - original.x, h = original.bottom - original.y;
         var samples = new List<object>();
+        bool changed = false;
         var watch = new Stopwatch();
         Action<string, Action> record = (name, action) => {
             Rect before = VerifySurface(window, child);
@@ -97,6 +98,7 @@ public static class ProfileWindow {
             Rect area;
             if (!GetClientRect(window, out area)) throw new InvalidOperationException();
             var surface = VerifySurface(window, child);
+            changed |= surface.right != before.right || surface.bottom != before.bottom;
             samples.Add(new {
                 step = name, ms = Math.Round(watch.Elapsed.TotalMilliseconds, 2),
                 unixUs = start / 10 - 11644473600000000L,
@@ -105,8 +107,20 @@ public static class ProfileWindow {
                 surface = surface.right + "x" + surface.bottom
             });
         };
-        // WM_NCMOUSEMOVE normally precedes a click. Also run -Direct for
-        // commands which arrive without any pointer preparation.
+        // Crossing the border, title and maximize button must leave both
+        // windows alone, including the old delayed trim on HTCLIENT.
+        if (checkHover) {
+            foreach (int hit in new[] {17, 2, 9}) {
+                record("hover-" + hit, () => SendMessage(window, 0x00A0, (IntPtr)hit, IntPtr.Zero));
+                record("client", () => {
+                    SendMessage(window, 0x20, child, (IntPtr)0x02000001);
+                    Thread.Sleep(1600);
+                });
+            }
+            if (changed)
+                throw new InvalidOperationException("Hover resized the Flutter view: " + String.Join(", ", samples));
+        }
+        // Also run -Direct for commands without prior pointer motion.
         Action<int> hover = (hit) => {
             if (direct) return;
             if (keyboard && hit == 9) {
@@ -220,7 +234,7 @@ public static class ProfileWindow {
 '@
 if ($First) {
     if ($Idle) { Start-Sleep -Milliseconds 6200 }
-    [ProfileWindow]::Initial($runner, $DragFirst.IsPresent, $Direct.IsPresent, $Keyboard.IsPresent, $Busy.IsPresent, $Minimize.IsPresent) | ConvertTo-Json -Compress -Depth 4
+    [ProfileWindow]::Initial($runner, $DragFirst.IsPresent, $Direct.IsPresent, $Keyboard.IsPresent, $Busy.IsPresent, $Minimize.IsPresent, ($Idle -and !$Direct -and !$Keyboard)) | ConvertTo-Json -Compress -Depth 4
     exit 0
 }
 $times = [ProfileWindow]::Measure($runner, $Grow.IsPresent)

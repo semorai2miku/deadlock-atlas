@@ -18,7 +18,7 @@ class FlutterWindow : public Win32Window {
   virtual ~FlutterWindow();
 
   // Only messages already dispatched to this application's message loop.
-  void NoteInput(const MSG& message);
+  void NoteInput();
 
  protected:
   // Win32Window:
@@ -29,14 +29,11 @@ class FlutterWindow : public Win32Window {
 
  private:
   // The parent clips the Flutter view to the visible client rectangle.
-  enum class Surface { kKeep, kRest, kDrag, kPrime };
-  void SyncViewport(Surface plan = Surface::kKeep);
-  void PrepareResize(Surface plan);
+  void SyncViewport(bool settle = false);
   void SettleLater();
 
   bool viewport_enabled_ = false;
   SIZE last_client_{};
-  Surface preparing_ = Surface::kKeep;
   bool sizing_ = false;
   ULONGLONG last_input_ = 0;
   unsigned int settle_deferrals_ = 0;

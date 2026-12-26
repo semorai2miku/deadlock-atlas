@@ -9,16 +9,15 @@ namespace {
 using Value = flutter::EncodableValue;
 constexpr UINT kPrepareViewport = WM_APP + 37;
 constexpr UINT_PTR kSettleTimer = 0xDA51;
-constexpr UINT kStartupLeaseMs = 6000;
 constexpr UINT kQuietMs = 1500;
 constexpr UINT kInputGraceMs = 400;
 constexpr unsigned int kMaxDeferrals = 4;
 constexpr LONG kWidthStep = 448;
 constexpr LONG kHeightStep = 240;
 
-// Keep a small drag margin. Reserve a full work area only briefly at
-// startup or when the user approaches a resize control.
-SIZE ReserveSize(HWND window, const RECT& client, bool prime, bool rest) {
+// Reserve a small margin for the start of a drag. A larger surface is only
+// allocated after a real change to the client area, never on pointer hints.
+SIZE RestSize(HWND window, const RECT& client) {
   MONITORINFO info{};
   info.cbSize = sizeof(info);
   const auto monitor = MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST);
@@ -27,12 +26,8 @@ SIZE ReserveSize(HWND window, const RECT& client, bool prime, bool rest) {
   const auto& work = info.rcWork;
   const LONG width = std::max(client.right, work.right - work.left);
   const LONG height = std::max(client.bottom, work.bottom - work.top);
-  constexpr int64_t kWarmPixels = 3840LL * 2160;
-  if (prime && static_cast<int64_t>(width) * height <= kWarmPixels) {
-    return {width, height};
-  }
-  return {std::min(width, client.right + (rest ? 128 : kWidthStep)),
-          std::min(height, client.bottom + (rest ? 64 : kHeightStep))};
+  return {std::min(width, client.right + 128),
+          std::min(height, client.bottom + 64)};
 }
 
 // A user-initiated hint, never proof of identity. Zero means signed out.
@@ -126,16 +121,8 @@ void FlutterWindow::OnDestroy() {
   Win32Window::OnDestroy();
 }
 
-void FlutterWindow::NoteInput(const MSG& message) {
-  if (!viewport_enabled_) return;
-  last_input_ = GetTickCount64();
-  if (message.message != WM_KEYDOWN && message.message != WM_SYSKEYDOWN) return;
-  if (message.lParam & (1LL << 30)) return;
-  if ((message.message == WM_KEYDOWN &&
-       (message.wParam == VK_LWIN || message.wParam == VK_RWIN)) ||
-      (message.message == WM_SYSKEYDOWN && message.wParam == VK_SPACE)) {
-    PrepareResize(Surface::kPrime);
-  }
+void FlutterWindow::NoteInput() {
+  if (viewport_enabled_) last_input_ = GetTickCount64();
 }
 
 void FlutterWindow::SettleLater() {
@@ -144,19 +131,10 @@ void FlutterWindow::SettleLater() {
   SetTimer(GetHandle(), kSettleTimer, kQuietMs, nullptr);
 }
 
-void FlutterWindow::PrepareResize(Surface plan) {
-  if (sizing_ || IsZoomed(GetHandle())) return;
-  if (plan > preparing_) {
-    preparing_ = plan;
-    PostMessage(GetHandle(), kPrepareViewport, 1, 0);
-  }
-  SettleLater();
-}
-
 // Resolving a Flutter child HWND resize can synchronously wait for a frame.
 // Publish the visible client area before changing the surface. During the
 // gesture the parent clips the child; only out-of-bounds drags need to grow it.
-void FlutterWindow::SyncViewport(Surface plan) {
+void FlutterWindow::SyncViewport(bool settle) {
   if (!flutter_controller_ || IsIconic(GetHandle())) return;
   const RECT client = GetClientArea();
   if (client.right <= 0 || client.bottom <= 0) return;
@@ -174,16 +152,11 @@ void FlutterWindow::SyncViewport(Surface plan) {
                                       std::make_unique<Value>(std::move(size)));
     }
 
-    if (plan != Surface::kKeep && !IsZoomed(GetHandle())) {
-      const bool rest = plan == Surface::kRest;
-      target = ReserveSize(GetHandle(), client, plan == Surface::kPrime, rest);
-      if (!rest) {
-        // A border hint must never shrink an existing larger reservation.
-        target.cx = std::max(target.cx, surface.right);
-        target.cy = std::max(target.cy, surface.bottom);
-      } else if (surface.right <= target.cx && surface.bottom <= target.cy &&
-                 surface.right >= client.right + 32 &&
-                 surface.bottom >= client.bottom + 16) {
+    if (settle && !IsZoomed(GetHandle())) {
+      target = RestSize(GetHandle(), client);
+      if (surface.right <= target.cx && surface.bottom <= target.cy &&
+          surface.right >= client.right + 32 &&
+          surface.bottom >= client.bottom + 16) {
         return;
       }
     } else {
@@ -218,31 +191,8 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
 
   switch (message) {
     case kPrepareViewport:
-      SyncViewport(wparam ? preparing_ : Surface::kPrime);
-      if (viewport_enabled_ && !wparam) {
-        // A launch shortcut or a quick maximize may have no pointer lead-in.
-        // Keep the first reservation only until the window is in use.
-        preparing_ = Surface::kPrime;
-        settle_deferrals_ = 0;
-        SetTimer(hwnd, kSettleTimer, kStartupLeaseMs, nullptr);
-      }
+      SyncViewport(true);
       return 0;
-    case WM_SETCURSOR:
-      if (viewport_enabled_ && preparing_ != Surface::kKeep &&
-          LOWORD(lparam) == HTCLIENT &&
-          !sizing_) {
-        preparing_ = Surface::kKeep;
-        SettleLater();
-      }
-      break;
-    case WM_NCMOUSEMOVE:
-    case WM_NCLBUTTONDOWN:
-      if (viewport_enabled_ &&
-          (wparam == HTMAXBUTTON || wparam == HTCAPTION ||
-           (wparam >= HTLEFT && wparam <= HTBOTTOMRIGHT))) {
-        PrepareResize(wparam >= HTLEFT ? Surface::kDrag : Surface::kPrime);
-      }
-      break;
     case WM_ENTERSIZEMOVE:
       sizing_ = true;
       KillTimer(hwnd, kSettleTimer);
@@ -263,8 +213,7 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
           SetTimer(hwnd, kSettleTimer, kInputGraceMs, nullptr);
           return 0;
         }
-        preparing_ = Surface::kKeep;
-        SyncViewport(Surface::kRest);
+        SyncViewport(true);
         return 0;
       }
       break;
