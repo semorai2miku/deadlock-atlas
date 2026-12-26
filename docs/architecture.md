@@ -16,18 +16,18 @@
 | --- | --- |
 | 导航 | [AtlasShell](../lib/src/desk/shell.dart) 按需挂载，切页只发出导航通知。[LumaRetainedPage](../lib/src/ui/responsive.dart) 让不可见的页面停用焦点和动画，并沿用上次布局尺寸 |
 | 首页 | [布局模型](../lib/src/atlas/dashboard.dart) 保存模块标识、顺序与宽度。[编辑器](../lib/src/desk/dashboard_editor.dart)在草稿中预览磁吸落位，保存后生效。首页直接复用玩家头部、排名行、更新条目与查询 |
-| 战绩与单局 | [BattleLog](../lib/src/atlas/battle_log.dart) 先对已去重的记录筛选再分页。[MatchReport](../lib/src/atlas/reports.dart) 根据队伍和采样时刻计算总量。[MatchDetails](../lib/src/desk/report_page.dart) 在比赛号、首页和玩家详情间复用 |
+| 战绩与单局 | [BattleLog](../lib/src/atlas/battle_log.dart) 先筛选已去重的记录，概览与近期走势使用同一份筛选结果。翻页只切片，输入页码在提交时才触发跳转。[MatchReport](../lib/src/atlas/reports.dart) 根据队伍和采样时刻计算总量。[MatchDetails](../lib/src/desk/report_page.dart) 在比赛号、首页和玩家详情间复用 |
 | 版本与段位 | [PatchPeriod 和 RankSpan](../lib/src/atlas/meta.dart) 决定开局时间与段位闭区间。相同的 MetaQuery 生成英雄、装备统计两组参数，避免分母错配。默认跟随最新公告，手选版本与段位保留到本次退出 |
 | 图鉴与装备 | [素材映射](../lib/src/deadlock/catalog_codec.dart) 和 [属性转换](../lib/src/deadlock/item_properties.dart) 解析中文素材。图鉴、实战装备、社区出装、统计面板共享同一份 ItemCatalog。对局内的技能与物品使用 [Loadout](../lib/src/atlas/loadout.dart) 区分 |
-| 公告 | [JournalController](../lib/src/desk/journal_controller.dart) 负责启动检查和补齐中文正文。[UpdateFeed](../lib/src/deadlock/update_feed.dart) 校验来源和文章编号。[Journal](../lib/src/atlas/updates.dart) 决定版本次序、同步条件和译文配对 |
+| 公告 | [JournalController](../lib/src/desk/journal_controller.dart) 合并启动检查。[UpdateFeed](../lib/src/deadlock/update_feed.dart) 请求固定来源，[解析器](../lib/src/deadlock/updates_codec.dart) 校验游戏、发布方和事件编号。[Journal](../lib/src/atlas/updates.dart) 按事件归并不同语言的正文 |
 
 对局列表的附加战斗指标随当前页批量查询。快速翻页期间会取消尚未发出的查询。详情页一次读取整场数据，并批量补充公开昵称。时间线只使用事件时间、目标与参与者，缓存不保存地图坐标。原始素材在入库前裁减，较大的 JSON 交给独立的 Dart isolate 解析。图鉴按响应正文复用最近一次解析结果，清缓存时释放对应引用。
 
 ## 公告归档
 
-启动时从 SQLite 还原官方公告、中文目录和已下载的纯文本。首次升级会尝试导入上一版的日志缓存。后台检查按进程合并，同一应用内的首页、更新和数据页共用归档。每次检查以官方公告为准。以原文链接为键，只写入新增和变化的条目，远端列表翻页不删除旧记录，摘要更新不会覆盖正文。
+启动时从 SQLite 还原官方公告，空库会尝试导入旧缓存中的官方日志。首页、更新和数据页共用归档。每个进程只自动检查一次。Deadlock API 的补丁目录和 Steam 简体中文公告并行请求，其中一方不可用时，另一方仍可更新。只有补丁目录中的发布时间参与版本划分，其他新闻不会切分统计周期。
 
-本机最新已存中文文章的发布时间落后于官方时，才同步中文目录和最新正文。如果目录已到、正文未到，下次只补正文。优先用正文或摘要中明确标出的北京时间精确到分钟配对。早期专栏若未标出时间，要求双方标题中都有唯一且相同的版本日期，且中文稿在官方公告后 48 小时内、下次公告前发布。存在冲突就独立列出。历史正文按篇打开或手动批量保存，按链接合并并发请求。遇到 B 站的 `-509` 时该类请求暂停五分钟，批量任务也会停止。保留本地已下载部分，不写入禁止保存的响应。
+首次向 Steam 请求最近 50 条事件，已有至少 10 条中文正文且最新公告距今不足 7 天时请求最近 10 条。以带语言参数的事件链接为存储键，只写入新增或变化的记录。去掉语言参数后，同一事件只显示一次，简中优先，缺译回退英文。旧版第三方专栏的记录保留在原表，读取时排除。响应禁止本地保存时跳过入库，限频时按服务端给出的等待时间重试。
 
 [阅读器](../lib/src/desk/update_reader.dart)按段落惰性构建视图。[段落解析](../lib/src/atlas/update_text.dart)在显示时提取小标题、项目符号和英雄标签，归档保留原始纯文本。公告和偏好都独立于可清理的网络缓存。
 
@@ -130,9 +130,21 @@ Get-Content -LiteralPath .\build\windows-frame-times.json -Encoding utf8
 | `busy` | 在回收前向本进程窗口发送鼠标移动消息，核对操作中保留绘制区域并在停止后释放 |
 | `steady` | 跨页导航、侧栏收展、战绩滚动、两组连续拖动、出装下拉菜单、紧凑布局。战绩每页显示 50 场 |
 | `items` | 切换到物品图鉴，记录普通物品数量，再执行相同的两组拖动 |
+| `rank` | 打开英雄榜段位选择器，约每 8 毫秒发送一次指针移动，共 240 次，往返 4 轮。记录拖动帧耗时、滑块位置和快捷选项是否复用 |
 | `all` | 默认模式。先测试最大化和拖动，再执行 `steady` 的操作。系统最大化会改变窗口状态，单测连续操作时使用 `steady` |
 
 每次运行先核对 `complete` 和 `errors`。首次操作将原生客户区尺寸与 Flutter 实际布局逐次比对。以帧号关联 `FrameTiming`，从系统命令发出计时到目标尺寸的第一帧完成光栅化，记为 `frameMs`。`ms` 只记录原生调用返回时间。松手时尺寸未变，不产生新的 `frameMs`。`frameTrace` 记录预留和回收时的额外帧。隐藏窗口测量不包括实际鼠标输入、桌面合成和显示器呈现。
+
+### 快速拖动段位区间
+
+同机 1457 × 953 的 Profile 窗口加载 2,000 场示例对局，使用相同的指针路径各测一轮。拖动时轨道连续跟随指针，整数档位改变时才更新标签。未改变状态的快捷选项沿用原组件，松手吸附到最近档位，点击「应用」后才发起统计查询。
+
+| 实现 | 构建中位数 | 构建 P95 | 光栅化 P95 | 光栅化最大值 |
+| --- | ---: | ---: | ---: | ---: |
+| 调整前 | 1.33 ms | 2.05 ms | 2.84 ms | 13.68 ms |
+| 调整后 | 0.75 ms | 1.07 ms | 2.88 ms | 9.90 ms |
+
+构建 P95 降低约 48%，光栅化 P95 基本持平。此处记录 Flutter 各阶段耗时，实际手感还受机器负载和显示器影响。
 
 ### 首次操作
 

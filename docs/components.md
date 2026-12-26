@@ -42,7 +42,7 @@ void main() {
 | 下拉选择 | [LumaSelect](../lib/src/ui/select.dart) | 用值、标签和回调定义选项。可传入头像、匹配函数和独立菜单宽度。菜单在上方或下方展开，只构建可见项和短缓冲区 |
 | 拖动排布 | [LumaSnapGrid](../lib/src/ui/snap_grid.dart) | 使用稳定的组件标识，外部传入分行规则、滚动控制器和行高。松手时返回候选顺序，业务页负责保存或取消 |
 | 密度和响应式布局 | [LumaDensityScope](../lib/src/ui/theme.dart)、[LumaResponsive](../lib/src/ui/responsive.dart) | 在局部对可见元素的间距做插值。用宽度断点决定结构，避免每个像素变化都重建列表 |
-| 离散范围 | [LumaRangePicker](../lib/src/ui/range_picker.dart) | 左右端点均计入，可重合。传入选项个数、下标和标签函数，使用页面决定何时应用。选择过程中不直接联网 |
+| 离散范围 | [LumaRangePicker](../lib/src/ui/range_picker.dart) | 拖动时连续跟随指针，只向外返回整数档位，松手吸附。左右端点均计入，可重合。由使用页面决定何时应用，拖动期间不联网 |
 | 自适应弹窗 | [LumaDetailDialog](../lib/src/ui/panels.dart) | 明确内容宽度，操作区保持可见。可在内容区放置根据宽度决定列数的组件 |
 | 互斥选择 | [LumaIconChoice、LumaSwatches](../lib/src/ui/controls.dart) | 选项使用稳定键，标签同时用于提示和读屏。较多选项适合改用列表 |
 | 异步按钮 | [LumaTaskButton](../lib/src/ui/controls.dart) | `task` 返回 Future。执行期间锁定按钮，失败交给 `onError`，传入 null 可禁用 |
