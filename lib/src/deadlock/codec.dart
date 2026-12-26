@@ -6,6 +6,7 @@ import 'package:luma/src/atlas/matches.dart';
 
 import 'package:luma/src/deadlock/json_fields.dart';
 import 'package:luma/src/deadlock/statistics_codec.dart';
+import 'package:luma/src/deadlock/updates_codec.dart';
 
 export 'package:luma/src/deadlock/json_fields.dart' show plain;
 
@@ -284,8 +285,19 @@ List<Guide> guidesFrom(Object? data, int hero) {
 }
 
 /// 只保留本功能要用的字段。Steam 好友、真名等从不落库。
-String compactResponse(String body, String path, String? accountIds) {
+String compactResponse(
+  String body,
+  String path,
+  String? accountIds, {
+  int? articleId,
+}) {
   final json = jsonDecode(body);
+  if (path == '/x/article/view') {
+    return jsonEncode(compactArticle(json, articleId));
+  }
+  if (path == '/x/article/list/web/articles' || path == '/v2/patches') {
+    return jsonEncode(compactUpdates(json, chinese: path.startsWith('/x/')));
+  }
   if (path.startsWith('/v1/analytics/')) {
     return jsonEncode(compactSamples(json, path));
   }

@@ -7,18 +7,23 @@ import 'package:luma/src/app/providers.dart';
 import 'package:luma/src/app/steam_account.dart';
 import 'package:luma/src/appearance/appearance.dart';
 import 'package:luma/src/atlas/library.dart';
+import 'package:luma/src/atlas/updates.dart';
 import 'package:luma/src/deadlock/api.dart';
 import 'package:luma/src/desk/motion.dart';
 import 'package:luma/src/desk/shell.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:luma/storage.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 final atlasProvider = Provider<AtlasState>((ref) {
   final state = AtlasState(
     api: DeadlockApi(ref.watch(resourceCacheProvider)),
     local: LocalLibrary(DriftPreferences(ref.watch(databaseProvider))),
     detectAccount: detectSteamAccount,
+    openArticle: (uri) async =>
+        GameUpdate.allowed(uri) &&
+        await launchUrl(uri, mode: LaunchMode.externalApplication),
   );
   ref.onDispose(state.dispose);
   unawaited(state.start());

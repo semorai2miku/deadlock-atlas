@@ -30,6 +30,15 @@ void main() {
     });
   });
 
+  test('中文专栏、按需正文与官方更新', () async {
+    final english = await read(api.updates(chinese: false));
+    expect(english, isNotEmpty);
+    final chinese = await read(api.updates(chinese: true));
+    expect(chinese, isNotEmpty);
+    final id = chinese.first.articleId!;
+    expect(await read(api.article(id)), isNotEmpty);
+  });
+
   test('公开对局、战绩、玩家和头像', () async {
     final matches = await read(api.latest());
     expect(matches, isNotEmpty);
@@ -62,6 +71,18 @@ void main() {
       );
     }
   }, timeout: const Timeout(Duration(minutes: 2)));
+
+  test('默认 Steam 头像在 Windows 可用并命中缓存', () async {
+    final uri = PublicResource(
+      Uri.https(
+        'avatars.steamstatic.com',
+        '/fef49e7fa7e1997310d705b2a6158ff8dc1cdfeb_medium.jpg',
+      ),
+    );
+    final picture = await cache.load(uri);
+    expect(picture.document.body.length, greaterThan(500));
+    expect((await cache.read(uri))?.body, picture.document.body);
+  });
 
   test('段位徽章和英雄素材', () async {
     final icon = PublicResource(

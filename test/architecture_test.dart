@@ -21,7 +21,13 @@ const _allowed = {
   'atlas': [_foundation],
   'deadlock': [_foundation, 'package:luma/src/atlas/'],
   'storage': [_foundation, 'package:drift/'],
-  'network': [_foundation, 'dart:io', 'package:dio/'],
+  'network': [
+    _foundation,
+    'dart:io',
+    'package:dio/',
+    'package:http/',
+    'package:win_http/',
+  ],
   'ui': _widgets,
   'gallery': [
     ..._widgets,

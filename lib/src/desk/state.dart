@@ -12,10 +12,12 @@ class AtlasState extends ChangeNotifier {
     required this.api,
     required this.local,
     required this.detectAccount,
+    this.openArticle,
   });
   final DeadlockApi api;
   final LocalLibrary local;
   final Future<int?> Function() detectAccount;
+  final Future<bool> Function(Uri)? openArticle;
   Library library = const Library();
   Map<int, HeroEntry> heroes = const {};
   bool ready = false;

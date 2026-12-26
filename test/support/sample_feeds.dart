@@ -65,6 +65,51 @@ class SampleFeeds implements DocumentClient {
     final id = int.tryParse(uri.pathSegments.elementAtOrNull(2) ?? '') ?? 1;
     final auto = uri.queryParameters['match_ids'];
     switch (uri.pathSegments.last) {
+      case 'articles':
+        return {
+          'code': 0,
+          'data': {
+            'articles': [
+              for (var i = 0; i < 9; i++)
+                {
+                  'id': 80001 + i,
+                  'title': [
+                    '地图与野怪调整',
+                    '街头乱斗平衡性更新',
+                    '版本修复日志',
+                    '道具与装备调整',
+                    '英雄改动说明',
+                    '赛季与匹配更新',
+                    '街头乱斗热修复',
+                    '冬日活动开放',
+                    '节日商店与平衡性调整',
+                  ][i],
+                  'publish_time': 1798190000 - (8 - i) * 286800,
+                  'summary': '本次更新涵盖英雄、物品和地图。',
+                },
+            ],
+          },
+        };
+      case 'view':
+        return {
+          'code': 0,
+          'data': {
+            'id': int.parse(uri.queryParameters['id']!),
+            'list': {'id': 881299},
+            'content': '<p>预览内容 · 以下为示例排版</p><p>节日活动</p><p>活动期间，玩家可以在经纪商处选择限定物品。物品详情可在图鉴的「圣诞特供」中查看。</p><p>英雄调整</p><ul><li>更新了部分技能的数值说明。</li><li>优化了技能命中时的视觉反馈。</li></ul><p>物品与界面</p><p>修复了物品提示中缺失合成信息的问题。</p>',
+          },
+        };
+      case 'patches':
+        return [
+          {
+            'source': 'steam',
+            'title': 'Game Update',
+            'pub_date': '2026-12-23T15:00:00Z',
+            'link':
+                'https://store.steampowered.com/news/app/1422450/view/123456',
+            'content': '<p>Sample patch</p>',
+          },
+        ];
       case 'heroes':
         return [
           for (var i = 0; i < 12; i++)

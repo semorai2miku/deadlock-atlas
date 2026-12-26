@@ -100,13 +100,15 @@ List<RankedGuide> recentGuides(
     final updated = guide.updated;
     if (updated == null ||
         updated.isBefore(period.since) ||
-        !seen.add(guide.id))
+        !seen.add(guide.id)) {
       continue;
+    }
     if (catalog != null &&
         !guide.sections
             .expand((s) => s.items)
-            .any((id) => catalog.byId[id]?.inShop == true))
+            .any((id) => catalog.byId[id]?.inShop == true)) {
       continue;
+    }
     result.add((guide: guide, sample: usage[guide.id]));
   }
   int score(RankedGuide row) => switch (order) {

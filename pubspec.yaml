@@ -14,8 +14,11 @@ dependencies:
   flutter:
     sdk: flutter
   flutter_riverpod: ^3.0.0
+  http: ^1.6.0
   material_ui: ^1.14.0
   path_provider: ^2.1.5
+  url_launcher: ^6.3.2
+  win_http: ^0.2.3
 
 dev_dependencies:
   analyzer: ^14.8.0

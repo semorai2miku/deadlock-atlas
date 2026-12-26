@@ -9,8 +9,9 @@ Future<void> showHeroResults(BuildContext context, MatchHistory history) async {
     context: context,
     builder: (_) => _ResultsDialog(history),
   );
-  if (hero != null && context.mounted)
+  if (hero != null && context.mounted) {
     AtlasScope.read(context).showBuilds(hero);
+  }
 }
 
 class _ResultsDialog extends StatefulWidget {

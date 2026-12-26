@@ -5,9 +5,12 @@ import 'package:luma/src/atlas/battle_log.dart';
 import 'package:luma/src/atlas/catalog.dart';
 import 'package:luma/src/atlas/matches.dart';
 import 'package:luma/src/atlas/statistics.dart';
+import 'package:luma/src/atlas/updates.dart';
 import 'package:luma/src/deadlock/codec.dart';
+import 'package:luma/src/deadlock/json_fields.dart';
 import 'package:luma/src/deadlock/query.dart';
 import 'package:luma/src/deadlock/statistics_codec.dart';
+import 'package:luma/src/deadlock/updates_codec.dart';
 
 /// 公开响应在写入缓存前完成校验和字段裁减。
 final class GameDocuments implements DocumentClient {
@@ -23,11 +26,14 @@ final class GameDocuments implements DocumentClient {
     final raw = response.body;
     if (raw == null) return response;
     final path = resource.uri.path;
+    final article = int.tryParse(resource.uri.queryParameters['id'] ?? '');
     final account = resource.uri.queryParameters['account_ids'];
     try {
       final body = raw.length > 128 * 1024
-          ? await Isolate.run(() => compactResponse(raw, path, account))
-          : compactResponse(raw, path, account);
+          ? await Isolate.run(
+              () => compactResponse(raw, path, account, articleId: article),
+            )
+          : compactResponse(raw, path, account, articleId: article);
       return DocumentResponse.modified(
         body,
         etag: response.etag,
@@ -57,6 +63,34 @@ final class DeadlockApi {
       language: 'zh-CN',
     ),
     parse,
+  );
+
+  Query<List<GameUpdate>> updates({required bool chinese}) => Query(
+    cache,
+    PublicResource(
+      chinese
+          ? Uri.https('api.bilibili.com', '/x/article/list/web/articles', {
+              'id': '881299',
+            })
+          : Uri.https('api.deadlock-api.com', '/v2/patches'),
+      language: chinese ? 'zh-CN' : 'en',
+    ),
+    updatesFrom,
+  );
+
+  Query<String> article(int id) => Query(
+    cache,
+    PublicResource(
+      Uri.https('api.bilibili.com', '/x/article/view', {'id': '$id'}),
+      language: 'zh-CN',
+    ),
+    (json) {
+      final row = fields(json);
+      if (row['id'] != id || row['text'] is! String) {
+        throw const FormatException('文章编号不匹配');
+      }
+      return row['text'] as String;
+    },
   );
 
   Query<MatchHistory> history(int account) => _get(
