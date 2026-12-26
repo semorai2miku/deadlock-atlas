@@ -1,0 +1,135 @@
+import 'dart:convert';
+
+import 'package:luma/foundation.dart';
+import 'package:luma/src/atlas/catalog.dart';
+import 'package:luma/src/atlas/matches.dart';
+
+/// 本地保存出装副本。远端更新和清理公开缓存都不覆盖用户修改。
+final class SavedGuide {
+  const SavedGuide(this.hero, this.id, this.name, this.note, this.sections);
+  factory SavedGuide.copy(Guide guide) =>
+      SavedGuide(guide.hero, guide.id, guide.title, guide.note, guide.sections);
+
+  final int hero;
+  final int id;
+  final String name;
+  final String note;
+  final List<GuideSection> sections;
+
+  Map<String, Object> toJson() => {
+    'hero': hero,
+    'id': id,
+    'name': name,
+    'note': note,
+    'sections': [
+      for (final section in sections)
+        {'name': section.name, 'items': section.items, 'note': section.note},
+    ],
+  };
+
+  static SavedGuide? fromJson(Object? value) {
+    if (value case {
+      'hero': final int hero,
+      'id': final int id,
+      'name': final String name,
+      'note': final String note,
+      'sections': final List<dynamic> sections,
+    }) {
+      final result = <GuideSection>[];
+      for (final part in sections) {
+        if (part case {
+          'name': final String title,
+          'items': final List<dynamic> entries,
+          'note': final String info,
+        }) {
+          result.add(
+            GuideSection(title, entries.whereType<int>().toList(), info),
+          );
+        }
+      }
+      return SavedGuide(hero, id, name, note, result);
+    }
+    return null;
+  }
+}
+
+final class Library {
+  const Library({
+    this.linkedAccount,
+    this.recent = const [],
+    this.guides = const [],
+  });
+  final int? linkedAccount;
+  final List<int> recent;
+  final List<SavedGuide> guides;
+
+  Library link(int? id) =>
+      Library(linkedAccount: id, recent: recent, guides: guides);
+
+  Library remember(int id) => Library(
+    linkedAccount: linkedAccount,
+    recent: <int>{id, ...recent}.take(8).toList(),
+    guides: guides,
+  );
+
+  Library forget(int id) => Library(
+    linkedAccount: linkedAccount,
+    recent: recent.where((e) => e != id).toList(),
+    guides: guides,
+  );
+
+  Library put(SavedGuide entry, {bool remove = false}) => Library(
+    linkedAccount: linkedAccount,
+    recent: recent,
+    guides: [
+      if (!remove) entry,
+      ...guides.where((e) => e.hero != entry.hero || e.id != entry.id),
+    ],
+  );
+
+  SavedGuide? find(int hero, int id) =>
+      guides.where((e) => e.hero == hero && e.id == id).firstOrNull;
+}
+
+final class LocalLibrary {
+  const LocalLibrary(this.store);
+  final PreferenceStore store;
+  static const key = 'atlas.library.v1';
+
+  Future<Library> load() async {
+    final body = await store.read(key);
+    if (body == null) return const Library();
+    final decoded = jsonDecode(body);
+    if (decoded is! Map<String, dynamic>) {
+      throw const FormatException('无法读取本机资料');
+    }
+    final id = decoded['linkedAccount'];
+    return Library(
+      linkedAccount: id is int && PlayerId.valid(id) ? id : null,
+      recent: switch (decoded['recent']) {
+        final List<dynamic> entries =>
+          entries
+              .whereType<int>()
+              .where(PlayerId.valid)
+              .toSet()
+              .take(8)
+              .toList(),
+        _ => const [],
+      },
+      guides: switch (decoded['guides']) {
+        final List<dynamic> entries =>
+          entries.map(SavedGuide.fromJson).whereType<SavedGuide>().toList(),
+        _ => const [],
+      },
+    );
+  }
+
+  Future<void> save(Library value) => store.write(
+    key,
+    jsonEncode({
+      'linkedAccount': value.linkedAccount,
+      'recent': value.recent,
+      'guides': value.guides,
+    }),
+  );
+}

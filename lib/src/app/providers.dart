@@ -6,6 +6,7 @@ import 'package:luma/foundation.dart';
 import 'package:luma/network.dart';
 import 'package:luma/src/appearance/appearance.dart';
 import 'package:luma/src/appearance/local_appearance.dart';
+import 'package:luma/src/deadlock/api.dart';
 import 'package:luma/storage.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -14,7 +15,7 @@ final databaseProvider = Provider<LumaDatabase>((ref) {
   final db = LumaDatabase(
     driftDatabase(
       name: 'luma',
-      native: DriftNativeOptions(
+      native: const DriftNativeOptions(
         databaseDirectory: getApplicationSupportDirectory,
       ),
     ),
@@ -31,5 +32,7 @@ final appearanceRepositoryProvider = Provider<AppearanceRepository>((ref) {
 final resourceCacheProvider = Provider<ResourceCache>((ref) {
   final client = DioDocumentClient();
   ref.onDispose(client.close);
-  return ResourceCache(DriftDocuments(ref.watch(databaseProvider)), client);
+  final thumbnails = ThumbnailClient(GameDocuments(client));
+  ref.onDispose(thumbnails.close);
+  return ResourceCache(DriftDocuments(ref.watch(databaseProvider)), thumbnails);
 });

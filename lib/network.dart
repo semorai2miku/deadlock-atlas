@@ -2,3 +2,4 @@
 library;
 
 export 'src/network/dio_document_client.dart';
+export 'src/network/thumbnail_client.dart';

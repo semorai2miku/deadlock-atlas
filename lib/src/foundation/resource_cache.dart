@@ -24,6 +24,10 @@ final class ResourceCache {
 
   DateTime get _now => _clock().toUtc();
 
+  /// 只读本地快照，调用方可在发起条件请求前先显示上次同步的资料。
+  Future<CachedDocument?> read(PublicResource resource) =>
+      _store.read(resource.key);
+
   /// 保留校验时间，供宿主标记过期状态。订阅本身不会触发刷新。
   Stream<CachedDocument?> watchDocument(PublicResource resource) =>
       _store.watch(resource.key);
@@ -120,9 +124,7 @@ final class ResourceCache {
       etag: reply.etag ?? existing?.etag,
       lifetime: lifetime,
       expiresAt: expiresAt,
-      staleUntil: grace != null && grace > Duration.zero
-          ? expiresAt.add(grace)
-          : null,
+      staleUntil: grace == null ? null : expiresAt.add(grace),
     );
   }
 }
