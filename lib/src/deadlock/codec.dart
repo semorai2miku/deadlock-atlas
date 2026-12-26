@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:luma/src/atlas/battle_log.dart';
 import 'package:luma/src/atlas/catalog.dart';
 import 'package:luma/src/atlas/matches.dart';
 
@@ -55,16 +56,22 @@ int? _team(Object? value) => switch (value) {
   _ => null,
 };
 
-String mode(Object? match, Object? game) {
-  if (game == 4 || game == 'StreetBrawl' || game == 'Street_Brawl') {
-    return '街头乱斗';
+/// 乱斗和匹配可能具有同一 match_mode，必须先区分 game_mode。
+MatchKind kindFrom(Object? match, Object? game) {
+  if (game == 4 ||
+      game == 'StreetBrawl' ||
+      game == 'Street_Brawl' ||
+      game == 'street_brawl')
+    return MatchKind.brawl;
+  if (game != null && game != 1 && game != 'Normal' && game != 'normal') {
+    return MatchKind.other;
   }
   return switch (match) {
-    'Ranked' || 4 => '排位',
-    'Unranked' || 1 => '普通',
-    'PrivateLobby' => '私人大厅',
-    'CoopBot' => '人机',
-    _ => '对局',
+    4 || 'Ranked' || 'ranked' => MatchKind.ranked,
+    1 || 'Unranked' || 'unranked' => MatchKind.casual,
+    2 || 'PrivateLobby' || 'private_lobby' => MatchKind.custom,
+    3 || 'CoopBot' || 'coop_bot' => MatchKind.bots,
+    _ => MatchKind.other,
   };
 }
 
@@ -79,7 +86,9 @@ MatchHistory historyFrom(Object? data, int account) {
         hero: number(row['hero_id']) ?? 0,
         seconds: number(row['match_duration_s']),
         outcome: Outcome.fromCode(number(row['player_match_outcome'])),
-        mode: mode(row['match_mode'], row['game_mode']),
+        kind: kindFrom(row['match_mode'], row['game_mode']),
+        badge: number(row['ranked_display_badge']),
+        rankDelta: number(row['ranked_delta']),
         performance: Performance(
           kills: number(row['player_kills']),
           deaths: number(row['player_deaths']),
@@ -100,6 +109,79 @@ PlayerRank rankFrom(Object? value) {
     number(row['subrank']) ?? 0,
     instant(fields(row['last_match'])['start_time']),
   );
+}
+
+RankDistribution distributionFrom(Object? data) {
+  final counts = <int, int>{};
+  for (final row in rows(data)) {
+    final badge = number(row['badge']);
+    final players = number(row['players']);
+    if (badge != null &&
+        PlayerRank.validBadge(badge) &&
+        players != null &&
+        players >= 0) {
+      counts[badge] = players;
+    }
+  }
+  return RankDistribution(counts);
+}
+
+String? publicAvatar(Object? url) {
+  if (url is! String) return null;
+  final uri = Uri.tryParse(url);
+  return uri != null &&
+          uri.scheme == 'https' &&
+          uri.host == 'avatars.steamstatic.com' &&
+          uri.userInfo.isEmpty &&
+          !uri.hasPort &&
+          !uri.hasFragment &&
+          !uri.hasQuery &&
+          RegExp(r'^/[a-fA-F0-9]{40}_medium\.jpg$').hasMatch(uri.path)
+      ? url
+      : null;
+}
+
+PublicProfile profileFrom(Object? data) {
+  final profile = fields(data);
+  return PublicProfile(
+    plain(profile['name']),
+    avatar: publicAvatar(profile['avatar']),
+  );
+}
+
+Map<int, CombatStats> combatFrom(Object? data) => {
+  for (final row in rows(data))
+    positive(row['match_id']): CombatStats(
+      damage: number(row['player_damage']),
+      objective: number(row['boss_damage']),
+      hit: number(row['shots_hit']),
+      missed: number(row['shots_missed']),
+      heroHits: number(row['hero_bullets_hit']),
+      criticalHits: number(row['hero_bullets_hit_crit']),
+    ),
+};
+
+List<Json> _combatRows(Object? data, int account) {
+  final output = <Json>[];
+  for (final match in rows(data)) {
+    for (final player in rows(match['players'] ?? [])) {
+      if (player['account_id'] != account) continue;
+      final stats = fields(player['final_stats']);
+      if (stats.isEmpty) continue;
+      output.add({
+        'match_id': positive(match['match_id']),
+        ..._pick(stats, const [
+          'player_damage',
+          'boss_damage',
+          'shots_hit',
+          'shots_missed',
+          'hero_bullets_hit',
+          'hero_bullets_hit_crit',
+        ]),
+      });
+    }
+  }
+  return output;
 }
 
 Participant _participant(Json player) {
@@ -127,7 +209,7 @@ List<MatchReport> reportsFrom(Object? data) => [
       id: positive(m['match_id']),
       time: _time(m['start_time']),
       seconds: number(m['duration_s']),
-      mode: mode(m['match_mode'], m['game_mode']),
+      mode: kindFrom(m['match_mode'], m['game_mode']).label,
       winner: m['not_scored'] == true ? null : _team(m['winning_team']),
       players: rows(m['players'] ?? [])
           .map(_participant)
@@ -256,11 +338,18 @@ String compactResponse(String body, String path, String? accountIds) {
     return body;
   }
   if (path.endsWith('/steam')) {
-    return jsonEncode({
-      for (final row in rows(json))
-        if (row['account_id'].toString() == accountIds)
+    for (final row in rows(json)) {
+      if (row['account_id'].toString() == accountIds) {
+        return jsonEncode({
           'name': plain(row['personaname']),
-    });
+          if (publicAvatar(row['avatarmedium']) case final url?) 'avatar': url,
+        });
+      }
+    }
+    return '{}';
+  }
+  if (path.endsWith('/metadata') && accountIds != null) {
+    return jsonEncode(_combatRows(json, positive(int.tryParse(accountIds))));
   }
   if (path.endsWith('/metadata')) {
     reportsFrom(json);

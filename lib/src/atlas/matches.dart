@@ -54,6 +54,18 @@ enum Outcome {
   };
 }
 
+enum MatchKind {
+  ranked('天梯'),
+  casual('匹配'),
+  brawl('乱斗'),
+  custom('私人大厅'),
+  bots('人机'),
+  other('其他');
+
+  const MatchKind(this.label);
+  final String label;
+}
+
 final class Performance {
   const Performance({this.kills, this.deaths, this.assists, this.souls});
   final int? kills;
@@ -72,7 +84,9 @@ final class PlayedGame {
     required this.outcome,
     this.performance = const Performance(),
     this.seconds,
-    this.mode = '',
+    this.kind = MatchKind.other,
+    this.rankDelta,
+    this.badge,
   });
   final int id;
   final DateTime time;
@@ -80,7 +94,10 @@ final class PlayedGame {
   final Outcome outcome;
   final Performance performance;
   final int? seconds;
-  final String mode;
+  final MatchKind kind;
+  final int? rankDelta;
+  final int? badge;
+  String get mode => kind.label;
 }
 
 final class MatchHistory {
@@ -105,6 +122,18 @@ final class MatchHistory {
   MatchHistory._(this.games);
   final List<PlayedGame> games;
   late final recent = List<PlayedGame>.unmodifiable(games.take(20));
+  late final overall = Results.of(games);
+  late final overallKda = _kda(games);
+  late final rankedTrend = List<int>.unmodifiable(
+    games
+        .where((g) => g.kind == MatchKind.ranked)
+        .map((g) => g.badge)
+        .whereType<int>()
+        .where(PlayerRank.validBadge)
+        .take(24)
+        .toList()
+        .reversed,
+  );
   late final _form = Results.of(recent);
   int get scored => _form.scored;
   int get wins => _form.wins;
@@ -114,6 +143,22 @@ final class MatchHistory {
 
   late final recentHeroes = _group(recent);
   late final allHeroes = _group(games);
+
+  /// 按所有有效对局的击杀、助攻和死亡总数计算，缺少任一项时跳过该局。
+  static double? _kda(Iterable<PlayedGame> games) {
+    var contributions = 0;
+    var deaths = 0;
+    var found = false;
+    for (final game in games) {
+      if (game.outcome != Outcome.win && game.outcome != Outcome.loss) continue;
+      final p = game.performance;
+      if (p.kills == null || p.deaths == null || p.assists == null) continue;
+      contributions += p.kills! + p.assists!;
+      deaths += p.deaths!;
+      found = true;
+    }
+    return found ? contributions / (deaths > 0 ? deaths : 1) : null;
+  }
 
   static List<MapEntry<int, Results>> _group(Iterable<PlayedGame> records) {
     final groups = <int, List<PlayedGame>>{};
@@ -159,6 +204,16 @@ final class PlayerRank {
   final int subrank;
   final DateTime? lastPlayed;
 
+  static bool validBadge(int badge) =>
+      badge >= 11 && badge <= 116 && badge % 10 >= 1 && badge % 10 <= 6;
+  int? get badge => subrank >= 1 && subrank <= 6 && tier >= 1 && tier <= 11
+      ? tier * 10 + subrank
+      : null;
+
+  static const _numerals = ['', 'I', 'II', 'III', 'IV', 'V', 'VI'];
+  static String division(int value) =>
+      value > 0 && value < _numerals.length ? _numerals[value] : '';
+
   static const tiers = [
     '无记录',
     '新人',
@@ -176,7 +231,7 @@ final class PlayerRank {
   String get name {
     if (tier <= 0) return '暂无记录';
     final label = tier < tiers.length ? tiers[tier] : '段位 $tier';
-    return subrank > 0 ? '$label $subrank' : label;
+    return badge == null ? label : '$label ${division(subrank)}';
   }
 }
 

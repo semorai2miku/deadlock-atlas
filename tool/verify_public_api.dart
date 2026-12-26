@@ -6,6 +6,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:luma/foundation.dart';
 import 'package:luma/network.dart';
+import 'package:luma/src/atlas/matches.dart';
 import 'package:luma/src/deadlock/api.dart';
 import 'package:luma/src/deadlock/query.dart';
 import 'package:luma/storage.dart';
@@ -34,17 +35,37 @@ void main() {
     final history = await read(api.history(account));
     expect(history.recent.length, lessThanOrEqualTo(20));
     expect((await api.history(account).open().first).refreshing, isFalse);
-    final profile = api.name(account);
+    final profile = api.profile(account);
     await read(profile);
     final saved = await cache.read(profile.resource);
     if (saved != null) expect(saved.body, isNot(contains('"friends"')));
-    expect((await read(api.rank(account))).tier, greaterThanOrEqualTo(0));
+    final rank = await read(api.rank(account));
+    expect(rank.tier, greaterThanOrEqualTo(0));
+    final icon = PublicResource(
+      Uri.parse(DeadlockApi.rankIcon(const PlayerRank(9, 2, null))!),
+    );
+    final medal = (await cache.load(icon)).document;
+    expect(medal.body.length, greaterThan(1000));
+    final distribution = await read(api.distribution());
+    expect(distribution.below(92), inInclusiveRange(0, 100));
+    final ids = {match.id, ...history.recent.take(9).map((game) => game.id)};
+    final stats = await read(api.combat(account, ids));
+    expect(stats.keys, everyElement(isIn(ids)));
+    expect(stats[match.id]?.damage, player.damage);
+    expect(stats[match.id]?.damage, isNotNull);
+    final avatar = (await read(profile)).avatar;
+    if (avatar != null) {
+      expect(
+        (await cache.load(PublicResource(Uri.parse(avatar)))).document.body,
+        isNotEmpty,
+      );
+    }
     final heroes = await read(api.heroes());
     expect(heroes[1]?.icon, isNotNull);
     await cache.load(PublicResource(Uri.parse(heroes[1]!.icon!)));
     if (const bool.fromEnvironment('ATLAS_PREVIEW_IMAGES')) {
       // 只给本地截图工具准备公开英雄小图。不要保存对局、玩家或个人资料。
-      final data = <String, String>{};
+      final data = <String, String>{icon.key: medal.body};
       final catalog = api.heroes().resource;
       data[catalog.key] = (await cache.load(catalog)).document.body;
       final icons = heroes.values

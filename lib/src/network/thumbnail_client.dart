@@ -5,7 +5,7 @@ import 'dart:typed_data';
 
 import 'package:luma/foundation.dart';
 
-/// 只接受游戏资料域名下的小图。图片共用数据库的容量限制、合并请求和清理入口。
+/// 只接受游戏素材、段位徽章和公开 Steam 头像，禁止重定向到其他来源。
 final class ThumbnailClient implements DocumentClient {
   ThumbnailClient(this.json);
   final DocumentClient json;
@@ -22,13 +22,26 @@ final class ThumbnailClient implements DocumentClient {
     String? etag,
   }) async {
     final uri = resource.uri;
-    if (uri.host == 'api.deadlock-api.com') {
+    final api = uri.host == 'api.deadlock-api.com' && !uri.hasPort;
+    final medal =
+        api &&
+        uri.query == 'format=webp' &&
+        RegExp(r'^/v1/assets/ranks/(?:[1-9]|1[01])/[1-6]/image$')
+            .hasMatch(uri.path);
+    final avatar =
+        uri.host == 'avatars.steamstatic.com' &&
+        !uri.hasPort &&
+        !uri.hasQuery &&
+        RegExp(r'^/[a-fA-F0-9]{40}_medium\.jpg$').hasMatch(uri.path);
+    if (api && !medal && !uri.path.endsWith('/image')) {
       return json.fetch(resource, etag: etag);
     }
-    if (uri.host != 'assets-bucket.deadlock-api.com' ||
-        uri.hasPort ||
-        !uri.path.startsWith('/assets-api-res/images/') ||
-        !uri.path.endsWith('.webp')) {
+    if (!medal &&
+        !avatar &&
+        (uri.host != 'assets-bucket.deadlock-api.com' ||
+            uri.hasPort ||
+            !uri.path.startsWith('/assets-api-res/images/') ||
+            !uri.path.endsWith('.webp'))) {
       throw const ResourceFailure(FailureKind.restricted);
     }
     try {
@@ -71,9 +84,15 @@ final class ThumbnailClient implements DocumentClient {
         bytes.add(chunk);
       }
       final result = bytes.takeBytes();
-      if (result.length < 12 ||
-          ascii.decode(result.sublist(0, 4), allowInvalid: true) != 'RIFF' ||
-          ascii.decode(result.sublist(8, 12), allowInvalid: true) != 'WEBP') {
+      final valid =
+          result.length >= 12 &&
+          (avatar
+              ? result[0] == 0xff && result[1] == 0xd8 && result[2] == 0xff
+              : ascii.decode(result.sublist(0, 4), allowInvalid: true) ==
+                        'RIFF' &&
+                    ascii.decode(result.sublist(8, 12), allowInvalid: true) ==
+                        'WEBP');
+      if (!valid) {
         throw const ResourceFailure(FailureKind.invalid);
       }
       return DocumentResponse.modified(

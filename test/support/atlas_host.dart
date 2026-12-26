@@ -49,6 +49,7 @@ class MemoryPreferences implements PreferenceStore {
 class SampleFeeds implements DocumentClient {
   final paths = <String>[];
   bool offline = false;
+  int games = 25;
   static const names = [
     '炽焱',
     '柒',
@@ -81,14 +82,27 @@ class SampleFeeds implements DocumentClient {
         ];
       case 'match-history':
         return [
-          for (var i = 0; i < 25; i++)
+          for (var i = 0; i < games; i++)
             {
               'account_id': id,
               'match_id': 100000 + i,
               'hero_id': ids[i % 12],
               'start_time': 1798170000 + i * 3100,
-              'match_mode': 1,
-              'game_mode': 1,
+              'match_mode': i % 5 == 1 || i % 5 == 3 ? 1 : 4,
+              'game_mode': i % 5 == 3 ? 4 : 1,
+              if (i % 5 != 1 && i % 5 != 3) ...{
+                'ranked_delta': i % 5 < 3 ? 350 : -280,
+                'ranked_display_badge': [
+                  84,
+                  85,
+                  86,
+                  91,
+                  91,
+                  92,
+                  91,
+                  92,
+                ][(i ~/ 3).clamp(0, 7)],
+              },
               'match_duration_s': 1310 + i * 16,
               'player_match_outcome': i % 5 < 3 ? 1 : 2,
               'player_kills': (i * 3) % 14,
@@ -106,11 +120,40 @@ class SampleFeeds implements DocumentClient {
         ];
       case 'rank':
         return {
-          'rank': 8,
-          'subrank': 3,
+          'rank': 9,
+          'subrank': 2,
           'last_match': {'start_time': 1798170000},
         };
+      case 'distribution':
+        return [
+          {'badge': 91, 'players': 960},
+          {'badge': 92, 'players': 26},
+          {'badge': 93, 'players': 14},
+        ];
       case 'metadata':
+        if (uri.queryParameters['only_filtered_players'] == 'true') {
+          return [
+            for (final id in auto!.split(',').map(int.parse))
+              {
+                'match_id': id,
+                'players': [
+                  {
+                    'account_id': int.parse(
+                      uri.queryParameters['account_ids']!,
+                    ),
+                    'final_stats': {
+                      'player_damage': 8600 + (id % 13) * 3280,
+                      'boss_damage': 1650 + (id % 8) * 948,
+                      'shots_hit': 570 + (id % 10) * 42,
+                      'shots_missed': 568 + (id % 4) * 58,
+                      'hero_bullets_hit': 238,
+                      'hero_bullets_hit_crit': 13 + (id % 7) * 5,
+                    },
+                  },
+                ],
+              },
+          ];
+        }
         return [
           for (var m = 0; m < (auto == null ? 3 : 1); m++)
             {
@@ -188,6 +231,10 @@ class SampleFeeds implements DocumentClient {
   }) async {
     paths.add(resource.uri.path);
     if (offline) throw const ResourceFailure(FailureKind.offline);
+    if (resource.uri.path.endsWith('/image') ||
+        resource.uri.path.endsWith('.webp')) {
+      throw const ResourceFailure(FailureKind.unavailable);
+    }
     return DocumentResponse.modified(
       jsonEncode(sample(resource.uri)),
       lifetime: const Duration(hours: 1),
@@ -201,6 +248,7 @@ Future<AtlasState> openAtlas(
   Size size = const Size(1180, 800),
   MemoryPreferences? preferences,
   MemoryDocuments? documents,
+  TestAppearanceRepository? appearance,
   SampleFeeds? sample,
   Future<int?> Function()? detect,
 }) async {
@@ -222,7 +270,7 @@ Future<AtlasState> openAtlas(
       child: ProviderScope(
         overrides: [
           appearanceRepositoryProvider.overrideWithValue(
-            TestAppearanceRepository(),
+            appearance ?? TestAppearanceRepository(),
           ),
           atlasProvider.overrideWithValue(desk),
         ],

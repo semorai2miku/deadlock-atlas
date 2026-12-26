@@ -169,6 +169,10 @@ class AtlasState extends ChangeNotifier {
 class AtlasScope extends InheritedNotifier<AtlasState> {
   const AtlasScope({required AtlasState state, required super.child, super.key})
     : super(notifier: state);
+
+  /// 仅读取依赖或执行命令时，不订阅整份桌面状态。
+  static AtlasState read(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<AtlasScope>()!.notifier!;
   static AtlasState of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<AtlasScope>()!.notifier!;
 }

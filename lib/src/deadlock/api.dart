@@ -1,6 +1,7 @@
 import 'dart:isolate';
 
 import 'package:luma/foundation.dart';
+import 'package:luma/src/atlas/battle_log.dart';
 import 'package:luma/src/atlas/catalog.dart';
 import 'package:luma/src/atlas/matches.dart';
 import 'package:luma/src/deadlock/codec.dart';
@@ -62,11 +63,38 @@ final class DeadlockApi {
   );
   Query<PlayerRank> rank(int account) =>
       _get('players/$account/rank', rankFrom);
-  Query<String> name(int account) => _get(
-    'players/steam',
-    (json) => plain(fields(json)['name']),
-    {'account_ids': '$account'},
-  );
+  Query<PublicProfile> profile(int account) =>
+      _get('players/steam', profileFrom, {'account_ids': '$account'});
+
+  Query<RankDistribution> distribution() =>
+      _get('players/rank/distribution', distributionFrom);
+
+  /// 使用素材接口的原始分段徽章。仅知道大段位时不猜测小段位。
+  static String? rankIcon(PlayerRank rank, {bool tierOnly = false}) {
+    if (rank.tier < 0 || rank.tier > 11) return null;
+    if (rank.badge != null && !tierOnly) {
+      return 'https://api.deadlock-api.com/v1/assets/ranks/${rank.tier}/${rank.subrank}/image?format=webp';
+    }
+    final code = rank.tier.toString().padLeft(2, '0');
+    return 'https://assets-bucket.deadlock-api.com/assets-api-res/images/ranks/rank${code}_lg.webp';
+  }
+
+  /// 只请求当前玩家在一页比赛中的最终统计，乱斗需明确指定。
+  Query<Map<int, CombatStats>> combat(int account, Iterable<int> matches) {
+    final ids = matches.toSet().toList()..sort();
+    if (ids.isEmpty || ids.length > 50 || ids.first < 1) {
+      throw ArgumentError.value(ids, 'matches');
+    }
+    return _get('matches/metadata', combatFrom, {
+      'match_ids': ids.join(','),
+      'account_ids': '$account',
+      'only_filtered_players': 'true',
+      'include_player_info': 'true',
+      'include_player_final_stats': 'true',
+      'game_mode': 'normal,street_brawl',
+      'limit': '${ids.length}',
+    });
+  }
 
   Query<Map<int, HeroEntry>> heroes() => _get('assets/heroes', heroesFrom, {
     'language': 'schinese',
@@ -97,6 +125,7 @@ final class DeadlockApi {
     (data) => reportsFrom(data).where((m) => m.id == id).toList(),
     {
       'match_ids': '$id',
+      'game_mode': 'normal,street_brawl',
       'include_player_info': 'true',
       'include_player_final_stats': 'true',
       'include_player_kda': 'true',

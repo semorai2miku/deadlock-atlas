@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:luma/luma_ui.dart';
+import 'package:luma/src/atlas/battle_log.dart';
 import 'package:luma/src/atlas/matches.dart';
 import 'package:luma/src/desk/report_page.dart';
 import 'package:luma/src/desk/state.dart';
@@ -92,9 +93,9 @@ class PlayerHeader extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  QueryView<String>(
-                    query: desk.api.name(account),
-                    builder: (_, result, _) => name(result.value),
+                  QueryView<PublicProfile>(
+                    query: desk.api.profile(account),
+                    builder: (_, result, _) => name(result.value.name),
                     fallback: (_, _, _) => name(null),
                   ),
                   const SizedBox(height: 5),

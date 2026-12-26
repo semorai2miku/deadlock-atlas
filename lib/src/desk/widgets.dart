@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:typed_data';
+import 'dart:ui' as ui;
+
+import 'package:flutter/foundation.dart';
 
 import 'package:luma/foundation.dart';
 import 'package:luma/luma_ui.dart';
@@ -185,13 +187,39 @@ class SyncLine extends StatelessWidget {
   }
 }
 
-class AtlasImage extends StatefulWidget {
+/// 让 Flutter 按资源地址和目标像素复用图像及正在进行的解码任务。
+/// 清理本地资料会递增 revision，旧缓存键不能再给新页面提供图片。
+typedef _ImageKey = ({String uri, ResourceCache cache, int revision});
+
+class _AtlasImageProvider extends ImageProvider<_ImageKey> {
+  const _AtlasImageProvider(this.key);
+  final _ImageKey key;
+
+  @override
+  Future<_ImageKey> obtainKey(ImageConfiguration configuration) =>
+      SynchronousFuture(key);
+
+  @override
+  ImageStreamCompleter loadImage(_ImageKey key, ImageDecoderCallback decode) =>
+      MultiFrameImageStreamCompleter(codec: _read(key, decode), scale: 1);
+
+  Future<ui.Codec> _read(_ImageKey key, ImageDecoderCallback decode) async {
+    final response = await key.cache.load(PublicResource(Uri.parse(key.uri)));
+    final data = jsonDecode(response.document.body);
+    if (data is! String) throw const FormatException('图标数据无效');
+    final bytes = base64Decode(data);
+    return decode(await ui.ImmutableBuffer.fromUint8List(bytes));
+  }
+}
+
+class AtlasImage extends StatelessWidget {
   const AtlasImage(
     this.uri, {
     this.size = 40,
     this.radius = 10,
     this.label = '?',
     this.fit = BoxFit.cover,
+    this.fallback,
     super.key,
   });
   final String? uri;
@@ -199,75 +227,50 @@ class AtlasImage extends StatefulWidget {
   final double size;
   final double radius;
   final BoxFit fit;
-  @override
-  State<AtlasImage> createState() => _AtlasImageState();
-}
-
-class _AtlasImageState extends State<AtlasImage> {
-  Future<Uint8List>? _load;
-  String? _uri;
-  ResourceCache? _cache;
-  void _connect() {
-    final uri = widget.uri;
-    if (_uri == uri) return;
-    _uri = uri;
-    _load = uri == null ? null : _bytes(_cache!, uri);
-  }
-
-  static Future<Uint8List> _bytes(ResourceCache cache, String uri) async {
-    final r = await cache.load(PublicResource(Uri.parse(uri)));
-    return base64Decode(jsonDecode(r.document.body) as String);
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final cache = AtlasScope.of(context).api.cache;
-    if (cache != _cache) {
-      _cache = cache;
-      _uri = null;
-    }
-    _connect();
-  }
-
-  @override
-  void didUpdateWidget(AtlasImage oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    _connect();
-  }
+  final Widget? fallback;
 
   @override
   Widget build(BuildContext context) {
-    final placeholder = ColoredBox(
-      color: context.luma.inset,
-      child: Center(
-        child: Text(
-          widget.label.isEmpty ? '?' : widget.label.characters.first,
-          style: context.type.titleMedium?.copyWith(
-            color: context.colors.primary,
+    final url = uri;
+    final placeholder =
+        fallback ??
+        ColoredBox(
+          color: context.luma.inset,
+          child: Center(
+            child: Text(
+              label.isEmpty ? '?' : label.characters.first,
+              style: context.type.titleMedium?.copyWith(
+                color: context.colors.primary,
+              ),
+            ),
           ),
-        ),
-      ),
+        );
+    final desk = AtlasScope.read(context);
+    final width = (size * MediaQuery.devicePixelRatioOf(context)).ceil().clamp(
+      32,
+      512,
     );
     return ClipRRect(
-      borderRadius: BorderRadius.circular(widget.radius),
+      borderRadius: BorderRadius.circular(radius),
       child: SizedBox.square(
-        dimension: widget.size,
-        child: FutureBuilder<Uint8List>(
-          key: ValueKey(widget.uri),
-          future: _load,
-          builder: (context, state) => state.hasData
-              ? Image.memory(
-                  state.data!,
-                  fit: widget.fit,
-                  cacheWidth:
-                      (widget.size * MediaQuery.devicePixelRatioOf(context))
-                          .ceil()
-                          .clamp(32, 512),
-                  errorBuilder: (_, _, _) => placeholder,
-                )
-              : placeholder,
-        ),
+        dimension: size,
+        child: url == null
+            ? placeholder
+            : Image(
+                image: ResizeImage.resizeIfNeeded(
+                  width,
+                  null,
+                  _AtlasImageProvider((
+                    uri: url,
+                    cache: desk.api.cache,
+                    revision: desk.revision,
+                  )),
+                ),
+                fit: fit,
+                frameBuilder: (context, child, frame, _) =>
+                    frame == null ? placeholder : child,
+                errorBuilder: (_, _, _) => placeholder,
+              ),
       ),
     );
   }
