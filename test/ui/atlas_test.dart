@@ -140,6 +140,26 @@ void main() {
     expect(find.text('好友代码  77'), findsOneWidget);
   });
 
+  testWidgets('昵称提交后选择同名玩家，搜索词与候选隐私字段不入库', (tester) async {
+    final feeds = SampleFeeds();
+    final docs = MemoryDocuments();
+    final desk = await openAtlas(tester, sample: feeds, documents: docs);
+    desk.openSearch();
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('lookup')), '同名');
+    await tester.pumpAndSettle();
+    expect(feeds.paths.where((p) => p.endsWith('/steam-search')), isEmpty);
+    await tap(tester, '查询');
+    expect(find.text('同名玩家'), findsNWidgets(2));
+    await tester.tap(find.byKey(const ValueKey('candidate-77')));
+    await tester.pumpAndSettle();
+    expect(desk.current, 77);
+    expect(desk.library.linkedAccount, isNull);
+    expect(docs.values.keys.any((k) => k.contains('steam-search')), isFalse);
+    expect(docs.values.values.any((v) => v.body.contains('hidden')), isFalse);
+    expect(find.text('玩家战绩'), findsOneWidget);
+  });
+
   testWidgets('按比赛号查看双方，点选参赛者进入战绩', (tester) async {
     final desk = await openAtlas(tester);
     await tap(tester, '搜索');

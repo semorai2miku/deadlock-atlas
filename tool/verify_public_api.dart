@@ -47,6 +47,16 @@ void main() {
     expect(match.players.any((p) => p.damage != null), isTrue);
     final player = match.players.firstWhere((p) => p.account != null);
     final account = player.account!;
+    final people = await read(
+      api.participants(match.players.map((p) => p.account).whereType<int>()),
+    );
+    expect(
+      people.keys,
+      everyElement(isIn(match.players.map((p) => p.account))),
+    );
+    final lookup = api.searchPlayers('Test');
+    expect(await read(lookup), isNotEmpty);
+    expect(await cache.read(lookup.resource), isNull);
     final history = await read(api.history(account));
     expect(history.recent.length, lessThanOrEqualTo(20));
     expect((await api.history(account).open().first).refreshing, isFalse);

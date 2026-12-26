@@ -152,12 +152,24 @@ class SampleFeeds implements DocumentClient {
               'net_worth': 24000 + i * 930,
             },
         ];
-      case 'steam':
+      case 'steam-search':
         return [
-          {
-            'account_id': int.parse(uri.queryParameters['account_ids']!),
-            'personaname': '测试玩家',
-          },
+          for (final user in [42, 77])
+            {
+              'account_id': user,
+              'personaname': '同名玩家',
+              'realname': 'hidden',
+              'friends': [1],
+            },
+        ];
+      case 'steam':
+        final accounts = uri.queryParameters['account_ids']!.split(',');
+        return [
+          for (final account in accounts)
+            {
+              'account_id': int.parse(account),
+              'personaname': accounts.length > 1 ? '参赛者$account' : '测试玩家',
+            },
         ];
       case 'rank':
         return {

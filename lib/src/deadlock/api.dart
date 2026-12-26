@@ -39,7 +39,8 @@ final class GameDocuments implements DocumentClient {
         etag: response.etag,
         lifetime: response.lifetime,
         age: response.age,
-        storable: response.storable,
+        // 搜索词只在这次请求中使用，候选玩家列表不落库。
+        storable: response.storable && !path.endsWith('/steam-search'),
         staleIfError: response.staleIfError,
       );
     } on FormatException {
@@ -101,6 +102,29 @@ final class DeadlockApi {
       _get('players/$account/rank', rankFrom);
   Query<PublicProfile> profile(int account) =>
       _get('players/steam', profileFrom, {'account_ids': '$account'});
+
+  Query<Map<int, PublicProfile>> searchPlayers(String input) {
+    final name = input.trim();
+    if (name.isEmpty || name.runes.length > 64) throw ArgumentError('昵称长度无效');
+    return _get('players/steam-search', profilesFrom, {
+      'search_query': name,
+      'limit': '12',
+      'min_matches_played_last_30d': '0',
+    });
+  }
+
+  /// 双方一批读取，隐私账号没有返回资料时依然可以查看英雄和战斗数据。
+  Query<Map<int, PublicProfile>> participants(Iterable<int> accounts) {
+    final ids = accounts.where(PlayerId.valid).toSet().toList()..sort();
+    if (ids.isEmpty || ids.length > 24) throw ArgumentError('对局账号数量无效');
+    return _get(
+      'players/steam',
+      (json) => ids.length == 1
+          ? {ids.single: profileFrom(json)}
+          : profilesFrom(json),
+      {'account_ids': ids.join(',')},
+    );
+  }
 
   Query<RankDistribution> distribution() =>
       _get('players/rank/distribution', distributionFrom);

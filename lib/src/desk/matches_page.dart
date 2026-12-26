@@ -1,4 +1,5 @@
 import 'package:luma/luma_ui.dart';
+import 'package:luma/src/atlas/battle_log.dart';
 import 'package:luma/src/atlas/matches.dart';
 import 'package:luma/src/desk/battle_history.dart';
 import 'package:luma/src/desk/player_widgets.dart';
@@ -47,13 +48,28 @@ class _SearchPageState extends State<_SearchPage> {
     super.dispose();
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     final state = AtlasScope.of(context);
     final id = _match ? parseMatchId(_text.text) : PlayerId.parse(_text.text);
     if (id == null) {
-      setState(
-        () => _error = _match ? '请填写数字比赛号' : '请填写数字好友代码、Steam ID 或数字主页链接',
+      final name = _text.text.trim();
+      if (_match ||
+          name.isEmpty ||
+          name.runes.length > 64 ||
+          name.contains('://') ||
+          RegExp(r'^\d+$').hasMatch(name) ||
+          name.startsWith('[U:')) {
+        setState(
+          () => _error = _match ? '请填写数字比赛号' : '请填写玩家昵称、好友代码或有效的 Steam ID',
+        );
+        return;
+      }
+      setState(() => _error = null);
+      final selected = await showDialog<int>(
+        context: context,
+        builder: (_) => _NameResults(name),
       );
+      if (mounted && selected != null) state.viewPlayer(selected);
       return;
     }
     setState(() => _error = null);
@@ -179,8 +195,8 @@ class _SearchPageState extends State<_SearchPage> {
                                     hintText: _match
                                         ? '输入比赛号'
                                         : compact
-                                        ? '好友代码或 Steam ID'
-                                        : '输入好友代码、Steam ID 或数字主页链接',
+                                        ? '玩家昵称或 ID'
+                                        : '玩家昵称、好友代码、Steam ID 或数字主页链接',
                                     hintStyle: const TextStyle(
                                       color: Color(0xFF60728A),
                                       fontSize: 14,
@@ -414,4 +430,63 @@ class PublicMatchTile extends StatelessWidget {
       );
     },
   );
+}
+
+class _NameResults extends StatelessWidget {
+  const _NameResults(this.name);
+  final String name;
+  @override
+  Widget build(BuildContext context) {
+    final desk = AtlasScope.read(context);
+    return AlertDialog(
+      title: Text('搜索“$name”', maxLines: 2, overflow: TextOverflow.ellipsis),
+      content: SizedBox(
+        width: 475,
+        height: 420,
+        child: QueryView<Map<int, PublicProfile>>(
+          query: desk.api.searchPlayers(name),
+          builder: (context, data, _) {
+            final results = data.value.entries.toList();
+            if (results.isEmpty)
+              return const LumaStatus.empty(
+                title: '未找到玩家',
+                message: '可用好友代码或数字 Steam ID 精确查询。',
+              );
+            return ListView.builder(
+              itemCount: results.length,
+              itemBuilder: (context, i) {
+                final result = results[i];
+                final title = result.value.name.isEmpty
+                    ? '玩家 ${result.key}'
+                    : result.value.name;
+                return ListTile(
+                  key: ValueKey('candidate-${result.key}'),
+                  contentPadding: EdgeInsets.zero,
+                  leading: AtlasImage(
+                    result.value.avatar,
+                    label: title,
+                    size: 42,
+                  ),
+                  title: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  subtitle: Text('好友代码  ${result.key}'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => Navigator.of(context).pop(result.key),
+                );
+              },
+            );
+          },
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('取消'),
+        ),
+      ],
+    );
+  }
 }

@@ -112,6 +112,23 @@ PublicProfile profileFrom(Object? data) {
   );
 }
 
+Map<int, PublicProfile> profilesFrom(Object? data) => {
+  for (final row in rows(data))
+    if (PlayerId.valid(number(row['id'])))
+      positive(row['id']): profileFrom(row),
+};
+
+List<Json> _publicProfiles(Object? value, {Set<String>? requested}) => [
+  for (final row in rows(value))
+    if (PlayerId.valid(number(row['account_id'])) &&
+        (requested == null || requested.contains(row['account_id'].toString())))
+      {
+        'id': row['account_id'],
+        'name': plain(row['personaname']),
+        'avatar': ?publicAvatar(row['avatarmedium']),
+      },
+];
+
 Map<int, CombatStats> combatFrom(Object? data) => {
   for (final row in rows(data))
     positive(row['match_id']): CombatStats(
@@ -314,7 +331,15 @@ String compactResponse(
     rankFrom(json);
     return body;
   }
+  if (path.endsWith('/steam-search')) {
+    return jsonEncode(_publicProfiles(json).take(12).toList());
+  }
   if (path.endsWith('/steam')) {
+    if (accountIds != null && accountIds.contains(',')) {
+      return jsonEncode(
+        _publicProfiles(json, requested: accountIds.split(',').toSet()),
+      );
+    }
     for (final row in rows(json)) {
       if (row['account_id'].toString() == accountIds) {
         return jsonEncode({
