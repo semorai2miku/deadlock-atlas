@@ -1,3 +1,5 @@
+import 'dart:ui' show PointerDeviceKind;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -88,5 +90,64 @@ void main() {
     await tester.pump();
     expect(position(), before);
     expect(tester.takeException(), isNull);
+  });
+  testWidgets('圆角面板滑到底时，鼠标可命中的滑块下缘留在圆角上方', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    for (final compact in [false, true]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: LumaTheme.build(),
+          home: Scaffold(
+            body: LumaDensityScope(
+              compact: compact,
+              child: Center(
+                child: SizedBox(
+                  width: 350,
+                  height: 240,
+                  child: LumaPanel(
+                    padding: EdgeInsets.zero,
+                    child: Expanded(
+                      child: ListView.builder(
+                        controller: scroll,
+                        itemExtent: 40,
+                        itemCount: 50,
+                        itemBuilder: (_, i) => Text('样本 $i'),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      scroll.jumpTo(scroll.position.maxScrollExtent);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 250));
+      final bar = find.byWidgetPredicate(
+        (w) => w is CustomPaint && w.foregroundPainter is ScrollbarPainter,
+      );
+      final painter =
+          tester.widget<CustomPaint>(bar).foregroundPainter!
+              as ScrollbarPainter;
+      final box = tester.getSize(bar);
+      final radius = tester.element(find.byType(ListView)).luma.radius;
+      final x = box.width - painter.crossAxisMargin - painter.thickness / 2;
+      bool hit(double distance) => painter.hitTestOnlyThumbInteractive(
+        Offset(x, box.height - distance),
+        PointerDeviceKind.mouse,
+      );
+      expect(painter.mainAxisMargin, radius);
+      expect(hit(radius - 1), isFalse);
+      expect(hit(radius + 1), isTrue);
+      expect(tester.takeException(), isNull);
+      scroll.jumpTo(0);
+    }
+    await tester.pumpWidget(const SizedBox());
+    debugDefaultTargetPlatformOverride = null;
   });
 }

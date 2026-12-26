@@ -125,4 +125,36 @@ void main() {
     );
     expect(tester.takeException(), isNull);
   });
+  testWidgets('头像选择器保留搜索焦点时可键盘确认，选中后恢复触发按钮', (tester) async {
+    final desk = await openAtlas(tester);
+    desk.select(Section.guides);
+    await tester.pumpAndSettle();
+    final hero = find.byKey(const Key('guide-hero'));
+    await tester.tap(hero);
+    await tester.pumpAndSettle();
+    final search = find.byKey(const Key('guide-hero-search'));
+    expect(tester.widget<TextField>(search).focusNode!.hasFocus, isTrue);
+    final before = desk.selectedHero;
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(menu, findsNothing);
+    expect(desk.selectedHero, isNot(before));
+    final button = find.descendant(
+      of: hero,
+      matching: find.byType(OutlinedButton),
+    );
+    expect(tester.widget<OutlinedButton>(button).focusNode!.hasFocus, isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pumpAndSettle();
+    expect(menu, findsOneWidget);
+    await tester.enterText(search, '不存在的英雄');
+    await tester.pump();
+    expect(find.text('没有匹配项'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(menu, findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 }
