@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:luma/luma_ui.dart';
 import 'package:luma/src/atlas/matches.dart';
-import 'package:luma/src/desk/player_header.dart';
+import 'package:luma/src/desk/battle_history.dart';
 import 'package:luma/src/desk/player_widgets.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/desk/widgets.dart';
@@ -168,16 +168,81 @@ class _LinkDialogState extends State<_LinkDialog> {
   }
 }
 
-class ProfilePage extends StatefulWidget {
+/// 固定读取本机关联账号，搜索其他玩家不会覆盖这里的页码或筛选。
+class ProfilePage extends StatelessWidget {
   const ProfilePage({super.key});
+
   @override
-  State<ProfilePage> createState() => _ProfilePageState();
+  Widget build(BuildContext context) {
+    final account = AtlasScope.of(context).library.linkedAccount;
+    if (account != null) {
+      return BattleHistory(
+        account,
+        key: ValueKey(account),
+        pinned: true,
+        accountAction: const _AccountMenu(),
+      );
+    }
+    return ReadingPage(
+      children: [
+        const PageHead('我的角色'),
+        LumaPanel(
+          padding: EdgeInsets.zero,
+          child: Column(
+            children: [
+              Image.asset(
+                'assets/brand/skyline.jpg',
+                height: 172,
+                width: double.infinity,
+                fit: BoxFit.cover,
+                alignment: Alignment.topRight,
+              ),
+              Padding(
+                padding: const EdgeInsets.all(30),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('关联你的 Steam 账号', style: context.type.headlineSmall),
+                    const SizedBox(height: 10),
+                    const Text('打开应用就能看到最近胜率、个人段位和常用英雄。查询其他玩家不会切换你的角色。'),
+                    const SizedBox(height: 24),
+                    Wrap(
+                      spacing: 12,
+                      runSpacing: 10,
+                      children: [
+                        FilledButton.icon(
+                          onPressed: () => linkAccount(context, detect: true),
+                          icon: const Icon(Icons.desktop_windows_rounded),
+                          label: const Text('识别本机 Steam'),
+                        ),
+                        OutlinedButton(
+                          onPressed: () => linkAccount(context),
+                          child: const Text('手动填写 ID'),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 18),
+                    Text(
+                      '只读取当前登录账号的数字 ID，确认后保存在这台电脑上。无需输入密码。',
+                      style: context.type.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
 }
 
-class _ProfilePageState extends State<ProfilePage> {
-  bool _all = false;
-  bool _expanded = false;
-  Future<void> _remove() async {
+enum _AccountAction { change, remove }
+
+class _AccountMenu extends StatelessWidget {
+  const _AccountMenu();
+
+  Future<void> _remove(BuildContext context) async {
     final desk = AtlasScope.of(context);
     if (!await ask(
       context,
@@ -188,216 +253,20 @@ class _ProfilePageState extends State<ProfilePage> {
       return;
     }
     final ok = await desk.change((lib) => lib.link(null));
-    if (mounted) notifyUser(context, ok ? '已解除关联' : '未能保存更改');
+    if (context.mounted) notifyUser(context, ok ? '已解除关联' : '未能保存更改');
   }
 
   @override
-  Widget build(BuildContext context) {
-    final desk = AtlasScope.of(context);
-    final account = desk.library.linkedAccount;
-    final gap = SizedBox(height: context.luma.gap);
-    return ReadingPage(
-      children: [
-        PageHead(
-          '我的角色',
-          trailing: account == null
-              ? null
-              : IconButton(
-                  tooltip: '更新我的战绩',
-                  icon: const Icon(Icons.refresh_rounded),
-                  onPressed: () => desk.refreshPlayer(account),
-                ),
-        ),
-        if (account == null) ...[
-          LumaPanel(
-            padding: EdgeInsets.zero,
-            child: Column(
-              children: [
-                Image.asset(
-                  'assets/brand/skyline.jpg',
-                  height: 172,
-                  width: double.infinity,
-                  fit: BoxFit.cover,
-                  alignment: Alignment.topRight,
-                ),
-                Padding(
-                  padding: const EdgeInsets.all(30),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('关联你的 Steam 账号', style: context.type.headlineSmall),
-                      const SizedBox(height: 10),
-                      const Text('打开应用就能看到最近胜率、个人段位和常用英雄。查询其他玩家不会切换你的角色。'),
-                      const SizedBox(height: 24),
-                      Wrap(
-                        spacing: 12,
-                        runSpacing: 10,
-                        children: [
-                          FilledButton.icon(
-                            onPressed: () => linkAccount(context, detect: true),
-                            icon: const Icon(Icons.desktop_windows_rounded),
-                            label: const Text('识别本机 Steam'),
-                          ),
-                          OutlinedButton(
-                            onPressed: () => linkAccount(context),
-                            child: const Text('手动填写 ID'),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 18),
-                      Text(
-                        '只读取当前登录账号的数字 ID，确认后保存在这台电脑上。无需输入密码。',
-                        style: context.type.bodySmall,
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ] else ...[
-          LumaPanel(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                PlayerHeader(account, refresh: desk.versionOf(account)),
-                const SizedBox(height: 12),
-                SelectableText('Steam ID    ${PlayerId.steam64(account)}'),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    FilledButton.icon(
-                      onPressed: () => desk.viewPlayer(account),
-                      icon: const Icon(Icons.history_rounded),
-                      label: const Text('查看我的战绩'),
-                    ),
-                    TextButton(
-                      onPressed: () => linkAccount(context),
-                      child: const Text('更换账号'),
-                    ),
-                    TextButton(onPressed: _remove, child: const Text('解除关联')),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          gap,
-          QueryView<MatchHistory>(
-            query: desk.api.history(account),
-            refreshKey: desk.versionOf(account),
-            builder: (context, snapshot, _) {
-              final history = snapshot.value;
-              if (history.recent.isEmpty) {
-                return const LumaPanel(
-                  child: LumaStatus.empty(
-                    title: '暂无公开战绩',
-                    message: '这里会显示已收录的最近对局。',
-                  ),
-                );
-              }
-              final ordered = _all ? history.allHeroes : history.recentHeroes;
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  LumaPanel(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        FormStrip(history, account: account),
-                        gap,
-                        SyncLine(snapshot),
-                      ],
-                    ),
-                  ),
-                  gap,
-                  LumaPanel(
-                    title: '常用英雄',
-                    trailing: DropdownButton<bool>(
-                      value: _all,
-                      isDense: true,
-                      underline: const SizedBox.shrink(),
-                      items: [
-                        DropdownMenuItem(
-                          value: false,
-                          child: Text('近 ${history.recent.length} 场'),
-                        ),
-                        DropdownMenuItem(
-                          value: true,
-                          child: Text('全部收录 (${history.games.length})'),
-                        ),
-                      ],
-                      onChanged: (v) => setState(() {
-                        _all = v ?? false;
-                        _expanded = false;
-                      }),
-                    ),
-                    child: Column(
-                      children: [
-                        LumaGroup(
-                          children: [
-                            for (final entry in ordered.take(
-                              _expanded ? ordered.length : 6,
-                            ))
-                              _HeroForm(entry.key, entry.value),
-                          ],
-                        ),
-                        if (ordered.length > 6)
-                          TextButton(
-                            onPressed: () =>
-                                setState(() => _expanded = !_expanded),
-                            child: Text(
-                              _expanded ? '收起' : '查看全部 ${ordered.length} 位英雄',
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
-              );
-            },
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-class _HeroForm extends StatelessWidget {
-  const _HeroForm(this.id, this.history);
-  final int id;
-  final Results history;
-  @override
-  Widget build(BuildContext context) {
-    final desk = AtlasScope.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      child: Row(
-        children: [
-          HeroIcon(id),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(desk.heroName(id), style: context.type.titleSmall),
-                Text(
-                  '${history.total} 场  ·  ${history.wins} 胜 ${history.losses} 负',
-                  style: context.type.bodySmall,
-                ),
-              ],
-            ),
-          ),
-          Text(history.percentage, style: context.type.titleMedium),
-          const SizedBox(width: 12),
-          IconButton(
-            tooltip: '查看出装',
-            onPressed: () => desk.showBuilds(id),
-            icon: const Icon(Icons.layers_outlined),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => PopupMenuButton<_AccountAction>(
+    tooltip: '账号管理',
+    icon: const Icon(Icons.more_horiz_rounded),
+    onSelected: (action) => switch (action) {
+      _AccountAction.change => linkAccount(context),
+      _AccountAction.remove => _remove(context),
+    },
+    itemBuilder: (_) => const [
+      PopupMenuItem(value: _AccountAction.change, child: Text('更换账号')),
+      PopupMenuItem(value: _AccountAction.remove, child: Text('解除关联')),
+    ],
+  );
 }

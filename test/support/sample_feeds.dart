@@ -37,7 +37,13 @@ class MemoryPreferences implements PreferenceStore {
 }
 
 class SampleFeeds implements DocumentClient {
-  final paths = <String>[];
+  final requests = <Uri>[];
+  Iterable<String> get paths => requests.map((uri) => uri.path);
+  Iterable<Uri> get battleDetails => requests.where(
+    (uri) =>
+        uri.path.endsWith('/metadata') &&
+        uri.queryParameters.containsKey('account_ids'),
+  );
   bool offline = false;
   int games = 25;
   static const names = [
@@ -219,7 +225,7 @@ class SampleFeeds implements DocumentClient {
     PublicResource resource, {
     String? etag,
   }) async {
-    paths.add(resource.uri.path);
+    requests.add(resource.uri);
     if (offline) throw const ResourceFailure(FailureKind.offline);
     if (resource.uri.path.endsWith('/image') ||
         resource.uri.path.endsWith('.webp')) {

@@ -2,6 +2,7 @@ import 'package:luma/luma_ui.dart';
 import 'package:luma/src/atlas/matches.dart';
 import 'package:luma/src/desk/battle_history.dart';
 import 'package:luma/src/desk/player_widgets.dart';
+import 'package:luma/src/desk/profile.dart';
 import 'package:luma/src/desk/report_page.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/desk/widgets.dart';
@@ -16,7 +17,17 @@ class MatchesPage extends StatelessWidget {
     final account = state.current;
     return account == null
         ? const _SearchPage()
-        : BattleHistory(account, key: ValueKey(account));
+        : BattleHistory(
+            account,
+            key: ValueKey(account),
+            accountAction: state.library.linkedAccount == account
+                ? null
+                : IconButton(
+                    tooltip: '关联为我的角色',
+                    onPressed: () => linkAccount(context, candidate: account),
+                    icon: const Icon(Icons.link_rounded),
+                  ),
+          );
   }
 }
 
@@ -72,7 +83,7 @@ class _SearchPageState extends State<_SearchPage> {
                   label: const Text('关联 Steam'),
                 )
               : TextButton.icon(
-                  onPressed: () => state.viewPlayer(mine),
+                  onPressed: () => state.select(Section.profile),
                   icon: const Icon(Icons.person_outline_rounded),
                   label: const Text('我的战绩'),
                 ),
@@ -120,7 +131,7 @@ class _SearchPageState extends State<_SearchPage> {
                     ),
                     const SizedBox(height: 10),
                     Text(
-                      _match ? '查看双方阵容、经济和伤害数据' : '查看最近 20 场的胜率、个人段位与常用英雄',
+                      _match ? '查看双方阵容、经济和伤害数据' : '查看整体胜率、最近对局、个人段位与常用英雄',
                       style: context.type.bodyLarge?.copyWith(
                         color: const Color(0xFFBCD4ED),
                       ),

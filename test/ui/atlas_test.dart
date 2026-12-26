@@ -35,8 +35,8 @@ void main() {
     await tap(tester, '确认关联');
     expect(desk.library.linkedAccount, 42);
     expect(find.text('60%'), findsWidgets);
-    await tap(tester, '查看我的战绩');
-    expect(desk.current, 42);
+    expect(find.text('我的战绩'), findsOneWidget);
+    expect(desk.current, isNull);
     await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
     await tester.sendKeyEvent(LogicalKeyboardKey.keyK);
     await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
@@ -49,10 +49,12 @@ void main() {
     expect((await LocalLibrary(prefs).load()).linkedAccount, 42);
     await tap(tester, '我的角色');
     expect(find.text('好友代码  42'), findsOneWidget);
+    await tester.tap(find.byTooltip('账号管理'));
+    await tester.pumpAndSettle();
     await tap(tester, '解除关联');
     await tap(tester, '解除关联');
     expect((await LocalLibrary(prefs).load()).linkedAccount, isNull);
-    expect(desk.current, isNull);
+    expect(desk.current, 77);
     expect(tester.takeException(), isNull);
   });
 
@@ -77,11 +79,13 @@ void main() {
     await LocalLibrary(prefs).save(const Library(linkedAccount: 42));
     final feeds = SampleFeeds();
     final desk = await openAtlas(tester, preferences: prefs, sample: feeds);
-    expect(find.text('我的战绩'), findsOneWidget);
-    final count = feeds.paths.length;
     desk.select(Section.profile);
     await tester.pumpAndSettle();
-    desk.select(Section.matches);
+    expect(find.text('我的战绩'), findsOneWidget);
+    final count = feeds.paths.length;
+    desk.select(Section.settings);
+    await tester.pumpAndSettle();
+    desk.select(Section.profile);
     await tester.pumpAndSettle();
     expect(feeds.paths.length, count, reason: feeds.paths.join(', '));
     feeds.offline = true;
@@ -97,6 +101,8 @@ void main() {
       hasLength(2),
     );
     final reads = feeds.paths.length;
+    await tester.tap(find.byTooltip('常用英雄'));
+    await tester.pumpAndSettle();
     await tap(tester, '近 20 场');
     await tap(tester, '全部收录 (25)');
     expect(feeds.paths.length, reads);
@@ -109,12 +115,14 @@ void main() {
         .save(const Library(linkedAccount: 42, recent: [77, 88]));
     final desk = await openAtlas(tester, preferences: prefs, documents: docs);
     await tap(tester, '我的角色');
+    await tester.tap(find.byTooltip('账号管理'));
+    await tester.pumpAndSettle();
     await tap(tester, '更换账号');
     await tester.enterText(find.byType(TextField), '77');
     await tester.pumpAndSettle();
     expect(find.textContaining('将替换当前关联的 42'), findsOneWidget);
     await tap(tester, '确认关联');
-    expect(desk.current, 77);
+    expect(desk.library.linkedAccount, 77);
     expect(desk.library.recent, [88]);
     expect(find.text('好友代码  77'), findsOneWidget);
     await tap(tester, '设置');
@@ -127,7 +135,7 @@ void main() {
     expect(docs.values, isEmpty);
     expect(desk.heroes, isEmpty);
     expect((await LocalLibrary(prefs).load()).linkedAccount, 77);
-    await tap(tester, '战绩');
+    await tap(tester, '我的角色');
     expect(desk.heroes, isNotEmpty);
     expect(find.text('好友代码  77'), findsOneWidget);
   });

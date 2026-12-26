@@ -24,6 +24,8 @@ class AtlasState extends ChangeNotifier {
   bool heroError = false;
   bool _closed = false;
   Future<void> _writes = Future.value();
+
+  /// 仅用于搜索页，关联账号始终从 library.linkedAccount 读取。
   int? current;
 
   /// 独立导航通知。单纯切页不让战绩行、已有图鉴和头像一起重建。
@@ -45,7 +47,6 @@ class AtlasState extends ChangeNotifier {
   Future<void> start() async {
     try {
       library = await local.load();
-      current = library.linkedAccount;
       libraryError = false;
     } on Exception {
       libraryError = true;
@@ -128,8 +129,9 @@ class AtlasState extends ChangeNotifier {
         final changed = next.linkedAccount != library.linkedAccount;
         library = next;
         if (changed) {
-          current = next.linkedAccount;
-          _playerVersions.removeWhere((id, _) => id != current);
+          _playerVersions.removeWhere(
+            (id, _) => id != current && id != next.linkedAccount,
+          );
         }
         notifyListeners();
         return true;

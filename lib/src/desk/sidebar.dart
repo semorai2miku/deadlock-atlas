@@ -35,7 +35,7 @@ class AtlasSidebar extends StatelessWidget {
   final VoidCallback onToggle;
   final VoidCallback onTheme;
   final ValueChanged<Section> select;
-  static const rail = 60.0;
+  static const rail = 68.0;
   static const full = 222.0;
   static const accent = Color(0xFF2595FF);
 
@@ -103,28 +103,34 @@ class AtlasSidebar extends StatelessWidget {
             Column(
               children: [
                 const SizedBox(height: 22),
-                if (expanded)
-                  SizedBox(
-                    height: 58,
-                    child: ClipRect(
-                      child: OverflowBox(
-                        alignment: Alignment.centerLeft,
-                        minWidth: full,
-                        maxWidth: full,
-                        child: Padding(
-                          padding: const EdgeInsets.only(left: 18),
-                          child: Align(
+                SizedBox(
+                  height: 58,
+                  child: Stack(
+                    alignment: Alignment.centerLeft,
+                    children: [
+                      Positioned(
+                        left: 14,
+                        width: expanded ? 144 : 40,
+                        height: 40,
+                        child: ClipRect(
+                          child: OverflowBox(
                             alignment: Alignment.centerLeft,
+                            minWidth: 144,
+                            maxWidth: 144,
+
                             child: Image.asset(
                               'assets/brand/atlas-logo-${dark ? 'dark' : 'light'}.png',
-                              width: 134,
+                              key: const Key('sidebar-logo'),
+                              width: 144,
+                              height: 40,
                               semanticLabel: '异锁图鉴 Deadlock Atlas',
                             ),
                           ),
                         ),
                       ),
-                    ),
+                    ],
                   ),
+                ),
                 item(Section.settings),
                 _RailRow(
                   expanded: expanded,
@@ -272,11 +278,16 @@ class _RailRow extends StatelessWidget {
                       ),
                     Positioned(
                       left: 0,
-                      width: 50,
-                      child: Icon(icon, size: 23, color: color),
+                      width: AtlasSidebar.rail - 10,
+                      child: Icon(
+                        icon,
+                        key: ValueKey('nav-$label'),
+                        size: 23,
+                        color: color,
+                      ),
                     ),
                     Positioned(
-                      left: 55,
+                      left: 61,
                       width: 149,
                       child: AnimatedSwitcher(
                         duration: context.reduceMotion

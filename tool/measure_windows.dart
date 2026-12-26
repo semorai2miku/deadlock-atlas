@@ -130,7 +130,7 @@ Future<void> main() async {
     _measurements['window'] = '${size.width} x ${size.height}';
     _measurements['games'] = feeds.games;
     _measurements['fixtures'] = previews.existsSync();
-    for (final section in [...Section.values, Section.matches]) {
+    for (final section in [...Section.values, Section.profile]) {
       state.select(section);
       await _wait(265);
     }
@@ -138,7 +138,7 @@ Future<void> main() async {
     await _wait(1550);
     await _sample('navigation', () async {
       for (var i = 0; i < 2; i++) {
-        for (final section in [...Section.values.skip(1), Section.matches]) {
+        for (final section in [...Section.values.skip(1), Section.profile]) {
           state.select(section);
           await _wait(230);
         }

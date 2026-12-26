@@ -18,6 +18,7 @@ Future<AtlasState> openHistory(
     sample: sample,
     size: size,
   );
+  desk.select(Section.profile);
   await settleStats(tester);
   return desk;
 }
@@ -43,10 +44,10 @@ void main() {
   testWidgets('小窗口只查基础信息，放宽后才加载战斗数据', (tester) async {
     final sample = SampleFeeds();
     await openHistory(tester, sample: sample, size: const Size(520, 660));
-    expect(sample.paths.where((s) => s.endsWith('/metadata')), isEmpty);
+    expect(sample.battleDetails, isEmpty);
     tester.view.physicalSize = const Size(1220, 760);
     await settleStats(tester);
-    expect(sample.paths.where((s) => s.endsWith('/metadata')), hasLength(1));
+    expect(sample.battleDetails, hasLength(1));
     expect(find.text('目标伤害'), findsOneWidget);
   });
 
@@ -68,8 +69,7 @@ void main() {
   testWidgets('整体概览保持不变，翻页每次只查缺失字段，返回复用已读页', (tester) async {
     final sample = SampleFeeds();
     final desk = await openHistory(tester, sample: sample);
-    int detailCalls() =>
-        sample.paths.where((s) => s.endsWith('/metadata')).length;
+    int detailCalls() => sample.battleDetails.length;
     expect(find.text('整体胜率'), findsOneWidget);
     expect(find.text('60%'), findsOneWidget);
     expect(find.text('幽虚影 II'), findsOneWidget);
@@ -89,9 +89,9 @@ void main() {
     expect(detailCalls(), 3);
     await tester.tap(find.byTooltip('上一页'));
     await settleStats(tester);
-    desk.select(Section.profile);
+    desk.select(Section.settings);
     await tester.pumpAndSettle();
-    desk.select(Section.matches);
+    desk.select(Section.profile);
     await settleStats(tester);
     expect(find.byKey(const Key('match-100014')), findsOneWidget);
     expect(detailCalls(), 3);
@@ -146,7 +146,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 18));
     }
     await settleStats(tester);
-    expect(sample.paths.where((s) => s.endsWith('/metadata')), hasLength(2));
+    expect(sample.battleDetails, hasLength(2));
     expect(find.byKey(const Key('match-100134')), findsOneWidget);
     await choose(tester, 'size', '50 场 / 页');
     final count = sample.paths.length;

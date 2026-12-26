@@ -6,19 +6,25 @@ import 'package:luma/src/desk/battle_filters.dart';
 import 'package:luma/src/desk/battle_table.dart';
 import 'package:luma/src/desk/player_header.dart';
 import 'package:luma/src/desk/player_widgets.dart';
-import 'package:luma/src/desk/profile.dart';
+import 'package:luma/src/desk/hero_results.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/desk/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
 class BattleHistory extends StatelessWidget {
-  const BattleHistory(this.account, {super.key});
+  const BattleHistory(
+    this.account, {
+    this.pinned = false,
+    this.accountAction,
+    super.key,
+  });
+  final bool pinned;
+  final Widget? accountAction;
   final int account;
 
   @override
   Widget build(BuildContext context) {
     final desk = AtlasScope.of(context);
-    final mine = desk.library.linkedAccount == account;
     return QueryView<MatchHistory>(
       query: desk.api.history(account),
       refreshKey: desk.versionOf(account),
@@ -27,7 +33,11 @@ class BattleHistory extends StatelessWidget {
       },
       fallback: (context, error, retry) => Column(
         children: [
-          PageHead(mine ? '我的战绩' : '玩家战绩', back: desk.openSearch),
+          PageHead(
+            pinned ? '我的战绩' : '玩家战绩',
+            back: pinned ? null : desk.openSearch,
+            trailing: accountAction,
+          ),
           Expanded(
             child: Center(
               child: SingleChildScrollView(
@@ -42,8 +52,12 @@ class BattleHistory extends StatelessWidget {
           ),
         ],
       ),
-      builder: (context, data, _) =>
-          _HistoryView(data: data, account: account, mine: mine),
+      builder: (context, data, _) => _HistoryView(
+        data: data,
+        account: account,
+        pinned: pinned,
+        accountAction: accountAction,
+      ),
     );
   }
 }
@@ -52,11 +66,13 @@ class _HistoryView extends StatefulWidget {
   const _HistoryView({
     required this.data,
     required this.account,
-    required this.mine,
+    required this.pinned,
+    required this.accountAction,
   });
   final Snapshot<MatchHistory> data;
   final int account;
-  final bool mine;
+  final bool pinned;
+  final Widget? accountAction;
   @override
   State<_HistoryView> createState() => _HistoryViewState();
 }
@@ -149,32 +165,23 @@ class _HistoryViewState extends State<_HistoryView> {
                           account,
                           refresh: refresh,
                           trend: history.rankedTrend,
-                          title: widget.mine ? '我的战绩' : '玩家战绩',
-                          leading: IconButton(
-                            tooltip: '返回查询',
-                            onPressed: desk.openSearch,
-                            icon: const Icon(Icons.arrow_back_rounded),
-                          ),
+                          title: widget.pinned ? '我的战绩' : '玩家战绩',
+                          leading: widget.pinned
+                              ? null
+                              : IconButton(
+                                  tooltip: '返回查询',
+                                  onPressed: desk.openSearch,
+                                  icon: const Icon(Icons.arrow_back_rounded),
+                                ),
                           action: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              IconButton(
-                                tooltip: '重新查询  Ctrl K',
-                                onPressed: desk.openSearch,
-                                icon: const Icon(Icons.search_rounded),
-                              ),
-                              if (widget.mine)
+                              if (!empty)
                                 IconButton(
-                                  tooltip: '查看我的角色',
-                                  onPressed: () => desk.select(Section.profile),
-                                  icon: const Icon(Icons.person_pin_outlined),
-                                )
-                              else
-                                IconButton(
-                                  tooltip: '关联为我的角色',
+                                  tooltip: '常用英雄',
                                   onPressed: () =>
-                                      linkAccount(context, candidate: account),
-                                  icon: const Icon(Icons.link_rounded),
+                                      showHeroResults(context, history),
+                                  icon: const Icon(Icons.groups_outlined),
                                 ),
                               IconButton(
                                 tooltip: '刷新战绩',
@@ -183,6 +190,7 @@ class _HistoryViewState extends State<_HistoryView> {
                                     : () => desk.refreshPlayer(account),
                                 icon: const Icon(Icons.refresh_rounded),
                               ),
+                              ?widget.accountAction,
                             ],
                           ),
                         ),
