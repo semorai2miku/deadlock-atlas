@@ -53,6 +53,17 @@ Windows 需要保留 `build/windows/x64/runner/Release` 整个目录，双击其
 
 当前显示名为 Luma UI，包标识为 `dev.semorai.luma`。Android Release 仍使用本机开发签名。对外分发前要确定最终标识、版本和独立签名，密钥不得入库。
 
+### Windows 安装包
+
+在 Windows x64 Release 构建完成后，使用 [PowerShell 脚本](tool/package_windows.ps1) 与 [Inno Setup 配置](tool/windows_setup.iss) 打包。第一条命令只检查输入文件，第二条命令需要本机已有 [Inno Setup 7](https://jrsoftware.org/inno-setup/downloads) 的 `ISCC.exe`。若编译器不在 PATH 中，可用 `-Compiler` 指定完整路径。
+
+```powershell
+pwsh -File tool/package_windows.ps1 -CheckOnly
+pwsh -File tool/package_windows.ps1
+```
+
+目标文件为 `build/installer/Deadlock-Atlas-Setup-x64.exe`。配置采用当前用户安装，包含 Flutter 运行文件和 Visual C++ x64 运行库，桌面快捷方式可选。脚本只负责本地构建，不签名、不上传。正式发布前需完成签名并验证首次安装、覆盖升级、卸载及用户数据保留。
+
 ## 开源与凭据
 
 本仓库可独立发布。公开内容域名、GitHub Releases 地址和验签公钥可随客户端分发。即使通过 `--dart-define` 注入，编译进客户端的值也应视为公开。不要在客户端放入发布令牌、管理员凭据、付费 API 的私密密钥或签名私钥。
