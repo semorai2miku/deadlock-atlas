@@ -115,6 +115,24 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('放大字号后物品类型栏为标题留出空间，搜索框仍然固定', (tester) async {
+    await _open(tester);
+    tester.view.physicalSize = const Size(1700, 960);
+    await tester.pumpAndSettle();
+    final tab = find.text('圣诞特供');
+    final normal = tester.getSize(tab);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpAndSettle();
+    expect(tester.getSize(tab).width, greaterThan(normal.width * 1.35));
+    final search = find.byKey(const Key('item-search'));
+    final before = tester.getRect(search);
+    await tester.tap(tab);
+    await tester.pumpAndSettle();
+    expect(tester.getRect(search), before);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('同一魂价三列对齐，按行加载，点击分类可独看并恢复，切换阶级不重新联网', (tester) async {
     final feeds = await _open(tester);
     expect(find.text('126 件'), findsOneWidget);

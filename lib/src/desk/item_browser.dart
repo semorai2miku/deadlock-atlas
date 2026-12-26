@@ -52,7 +52,13 @@ class _BrowserState extends State<_Browser> {
     onChanged: (_) => setState(() {}),
     decoration: InputDecoration(
       hintText: '物品、属性、效果',
+      hintStyle: context.type.bodySmall?.copyWith(
+        color: context.colors.onSurfaceVariant,
+        fontSize: 13,
+      ),
       prefixIcon: const Icon(Icons.search_rounded, size: 19),
+      prefixIconConstraints: const BoxConstraints(minWidth: 36, minHeight: 42),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
       suffixIcon: !small && _text.text.isEmpty
           ? null
           : IconButton(
@@ -68,6 +74,7 @@ class _BrowserState extends State<_Browser> {
 
   Widget _toolbar(int count, List<int> tiers) {
     final data = widget.data;
+    final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
     final sync = dateText(data.checkedAt);
     final refresh = IconButton(
       tooltip: data.failure == null
@@ -101,11 +108,12 @@ class _BrowserState extends State<_Browser> {
             if (layout.tabs)
               for (final kind in ItemKind.values)
                 SizedBox(
-                  width: 96,
+                  width: 96 * scale,
                   child: Padding(
                     padding: const EdgeInsets.only(right: 6),
                     child: ChoiceChip(
                       label: Text(kind.title, maxLines: 1),
+                      labelPadding: const EdgeInsets.symmetric(horizontal: 4),
                       selected: _kind == kind,
                       showCheckmark: false,
                       onSelected: (_) => _selectKind(kind),
@@ -145,7 +153,7 @@ class _BrowserState extends State<_Browser> {
             else ...[
               const SizedBox(width: 12),
               SizedBox(
-                width: 56,
+                width: 56 * scale,
                 child: Text(
                   '$count 件',
                   textAlign: TextAlign.end,
