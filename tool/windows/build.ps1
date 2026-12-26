@@ -11,7 +11,8 @@ $compiler=Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 $icon=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..\windows\runner\resources\app_icon.ico')).Path
 $stage=New-Item -ItemType Directory -Path (Join-Path $Output ('work-' + [guid]::NewGuid().ToString('N')))
 $payload=New-Item -ItemType Directory -Path (Join-Path $stage.FullName 'Deadlock Atlas')
-foreach($file in @('DeadlockAtlas.exe','flutter_windows.dll','dartjni.dll','sqlite3.dll','data')) {
+foreach($file in @('DeadlockAtlas.exe','flutter_windows.dll','dartjni.dll','sqlite3.dll',
+    'url_launcher_windows_plugin.dll','data')) {
     Copy-Item -LiteralPath (Join-Path $ReleaseDir $file) -Destination $payload.FullName -Recurse
 }
 foreach($file in @('msvcp140.dll','vcruntime140.dll','vcruntime140_1.dll')) {

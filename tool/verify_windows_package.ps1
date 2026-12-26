@@ -40,6 +40,12 @@ if ($apps.Count -ne 1) { throw 'Expected exactly one app in the MSI.' }
 $installed = $apps[0].DirectoryName
 [IO.Compression.ZipFile]::ExtractToDirectory($zip, (Join-Path $stage.FullName 'zip'))
 $portable = Join-Path $stage.FullName 'zip\Deadlock Atlas'
+# An omitted DLL can be missing from both installers and still pass a diff.
+foreach ($dll in Get-ChildItem -LiteralPath $release -File -Filter '*.dll') {
+    if (-not (Test-Path -LiteralPath (Join-Path $portable $dll.Name) -PathType Leaf)) {
+        throw "Release library missing from the package: $($dll.Name)"
+    }
+}
 $files = @(Get-ChildItem -LiteralPath $portable -Recurse -File)
 if ($files.Count -ne @(Get-ChildItem -LiteralPath $installed -Recurse -File).Count) {
     throw 'The packages have different file counts.'

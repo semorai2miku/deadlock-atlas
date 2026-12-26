@@ -31,6 +31,7 @@ Source: "{#ReleaseDir}\DeadlockAtlas.exe"; DestDir: "{app}"; Flags: ignoreversio
 Source: "{#ReleaseDir}\flutter_windows.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#ReleaseDir}\dartjni.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#ReleaseDir}\sqlite3.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#ReleaseDir}\url_launcher_windows_plugin.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#ReleaseDir}\data\*"; DestDir: "{app}\data"; Flags: ignoreversion recursesubdirs
 Source: "{#RuntimeDir}\msvcp140.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#RuntimeDir}\vcruntime140.dll"; DestDir: "{app}"; Flags: ignoreversion
