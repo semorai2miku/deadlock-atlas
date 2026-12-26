@@ -8,6 +8,7 @@
 
 #include <memory>
 
+#include "desktop_controls.h"
 #include "win32_window.h"
 
 // A window that does nothing but host a Flutter view.
@@ -44,6 +45,7 @@ class FlutterWindow : public Win32Window {
 
   // The Flutter instance hosted by this window.
   std::unique_ptr<flutter::FlutterViewController> flutter_controller_;
+  std::unique_ptr<DesktopControls> desktop_;
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> steam_channel_;
 };
 

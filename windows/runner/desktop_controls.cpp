@@ -1,0 +1,188 @@
+#include "desktop_controls.h"
+
+#include <dwmapi.h>
+#include <shellapi.h>
+#include <windows.ui.viewmanagement.h>
+#include <windowsx.h>
+#include <wrl.h>
+#include <wrl/wrappers/corewrappers.h>
+
+#include "resource.h"
+
+namespace {
+using Value = flutter::EncodableValue;
+constexpr UINT kTrayEvent = WM_APP + 40;
+constexpr UINT kIconId = 1;
+constexpr UINT kShow = 1;
+constexpr UINT kQuit = 2;
+
+int64_t ReadAccent() {
+  using namespace ABI::Windows::UI::ViewManagement;
+  using namespace Microsoft::WRL;
+  using namespace Microsoft::WRL::Wrappers;
+  RoInitializeWrapper runtime(RO_INIT_SINGLETHREADED);
+  ComPtr<IInspectable> instance;
+  ComPtr<IUISettings3> settings;
+  ABI::Windows::UI::Color color{};
+  if (SUCCEEDED(runtime) &&
+      SUCCEEDED(RoActivateInstance(
+          HStringReference(RuntimeClass_Windows_UI_ViewManagement_UISettings)
+              .Get(),
+          &instance)) &&
+      SUCCEEDED(instance.As(&settings)) &&
+      SUCCEEDED(settings->GetColorValue(UIColorType_Accent, &color))) {
+    return 0xFF000000LL | (color.R << 16) | (color.G << 8) | color.B;
+  }
+  DWORD argb = 0;
+  BOOL opaque = FALSE;
+  if (SUCCEEDED(DwmGetColorizationColor(&argb, &opaque))) {
+    return 0xFF000000LL | argb;
+  }
+  return 0xFF186BD5LL;
+}
+
+NOTIFYICONDATAW TrayIcon(HWND window) {
+  NOTIFYICONDATAW icon{};
+  icon.cbSize = sizeof(icon);
+  icon.hWnd = window;
+  icon.uID = kIconId;
+  return icon;
+}
+}  // namespace
+
+DesktopControls::DesktopControls(HWND window, flutter::BinaryMessenger* messenger)
+    : window_(window),
+      taskbar_created_(RegisterWindowMessageW(L"TaskbarCreated")),
+      channel_(messenger, "dev.semorai.luma/desktop",
+               &flutter::StandardMethodCodec::GetInstance()) {
+  channel_.SetMethodCallHandler(
+      [this](const flutter::MethodCall<Value>& call,
+             std::unique_ptr<flutter::MethodResult<Value>> result) {
+        if (call.method_name() == "accent") {
+          accent_ = ReadAccent();
+          result->Success(Value(accent_));
+        } else if (call.method_name() == "closeAction") {
+          const auto action = std::get_if<std::string>(call.arguments());
+          if (!action || (*action != "exit" && *action != "taskbar" &&
+                          *action != "tray")) {
+            result->Error("invalid", "Unknown close action");
+            return;
+          }
+          close_action_ = *action == "tray"      ? CloseAction::kTray
+                          : *action == "taskbar" ? CloseAction::kTaskbar
+                                                 : CloseAction::kExit;
+          result->Success();
+        } else if (call.method_name() == "quit") {
+          result->Success();
+          Quit();
+        } else {
+          result->NotImplemented();
+        }
+      });
+}
+
+DesktopControls::~DesktopControls() {
+  RemoveIcon();
+  channel_.SetMethodCallHandler(nullptr);
+}
+
+void DesktopControls::NotifyAccent() {
+  if (!accent_) return;
+  const auto next = ReadAccent();
+  if (next == accent_) return;
+  accent_ = next;
+  channel_.InvokeMethod("accentChanged", std::make_unique<Value>(accent_));
+}
+
+bool DesktopControls::AddIcon() {
+  if (has_icon_) return true;
+  auto icon = TrayIcon(window_);
+  icon.uFlags = NIF_ICON | NIF_MESSAGE | NIF_TIP | NIF_SHOWTIP;
+  icon.uCallbackMessage = kTrayEvent;
+  icon.hIcon = LoadIconW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(IDI_APP_ICON));
+  wcscpy_s(icon.szTip, L"\u5F02\u9501\u56FE\u9274 \u00B7 Deadlock Atlas");
+  if (!icon.hIcon || !Shell_NotifyIconW(NIM_ADD, &icon)) return false;
+  icon.uVersion = NOTIFYICON_VERSION_4;
+  if (!Shell_NotifyIconW(NIM_SETVERSION, &icon)) {
+    Shell_NotifyIconW(NIM_DELETE, &icon);
+    return false;
+  }
+  has_icon_ = true;
+  return true;
+}
+
+void DesktopControls::RemoveIcon() {
+  if (!has_icon_) return;
+  has_icon_ = false;
+  auto icon = TrayIcon(window_);
+  Shell_NotifyIconW(NIM_DELETE, &icon);
+}
+
+void DesktopControls::Restore() {
+  ShowWindow(window_, IsIconic(window_) ? SW_RESTORE : SW_SHOW);
+  RemoveIcon();
+  SetForegroundWindow(window_);
+}
+
+void DesktopControls::ShowMenu(POINT point) {
+  HMENU menu = CreatePopupMenu();
+  if (!menu) return;
+  AppendMenuW(menu, MF_STRING, kShow, L"\u6253\u5F00\u5F02\u9501\u56FE\u9274");
+  AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
+  AppendMenuW(menu, MF_STRING, kQuit, L"\u9000\u51FA\u5E94\u7528");
+  SetForegroundWindow(window_);
+  const int command = TrackPopupMenu(
+      menu, TPM_RETURNCMD | TPM_RIGHTBUTTON | TPM_NONOTIFY, point.x, point.y,
+      0, window_, nullptr);
+  DestroyMenu(menu);
+  PostMessage(window_, WM_NULL, 0, 0);
+  if (command == kShow) Restore();
+  if (command == kQuit) Quit();
+}
+
+void DesktopControls::Quit() {
+  if (quitting_) return;
+  quitting_ = true;
+  RemoveIcon();
+  // Let Flutter finish its normal exit request and shutdown animation.
+  PostMessage(window_, WM_CLOSE, 0, 0);
+}
+
+std::optional<LRESULT> DesktopControls::HandleMessage(UINT message,
+                                                      WPARAM wparam,
+                                                      LPARAM lparam) {
+  if (taskbar_created_ && message == taskbar_created_ && has_icon_) {
+    // Explorer may restart while the window is hidden. Never strand the app.
+    has_icon_ = false;
+    if (!AddIcon()) Restore();
+    return 0;
+  }
+  switch (message) {
+    case WM_CLOSE:
+      if (quitting_ || close_action_ == CloseAction::kExit) break;
+      if (close_action_ == CloseAction::kTray && AddIcon()) {
+        ShowWindow(window_, SW_HIDE);
+      } else {
+        ShowWindow(window_, SW_MINIMIZE);
+      }
+      return 0;
+    case kTrayEvent:
+      if (!has_icon_ || HIWORD(lparam) != kIconId) break;
+      switch (LOWORD(lparam)) {
+        case NIN_SELECT:
+        case NIN_KEYSELECT:
+          Restore();
+          break;
+        case WM_CONTEXTMENU:
+          ShowMenu({GET_X_LPARAM(wparam), GET_Y_LPARAM(wparam)});
+          break;
+      }
+      return 0;
+    case WM_DWMCOLORIZATIONCOLORCHANGED:
+    case WM_THEMECHANGED:
+    case WM_SETTINGCHANGE:
+      NotifyAccent();
+      break;
+  }
+  return std::nullopt;
+}

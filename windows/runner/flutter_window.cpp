@@ -15,8 +15,9 @@ constexpr unsigned int kMaxDeferrals = 4;
 constexpr LONG kWidthStep = 448;
 constexpr LONG kHeightStep = 240;
 
-// Reserve a small margin for the start of a drag. A larger surface is only
-// allocated after a real change to the client area, never on pointer hints.
+// Keep one stable surface for ordinary window / maximize transitions. On
+// large displays or small windows use a short drag margin instead. This
+// bounds the extra area to about 8.6 MiB per 32-bit buffer on common screens.
 SIZE RestSize(HWND window, const RECT& client) {
   MONITORINFO info{};
   info.cbSize = sizeof(info);
@@ -26,6 +27,11 @@ SIZE RestSize(HWND window, const RECT& client) {
   const auto& work = info.rcWork;
   const LONG width = std::max(client.right, work.right - work.left);
   const LONG height = std::max(client.bottom, work.bottom - work.top);
+  const auto pixels = static_cast<int64_t>(width) * height;
+  const auto visible = static_cast<int64_t>(client.right) * client.bottom;
+  if (pixels <= 2560LL * 1440 && pixels - visible <= 2250000) {
+    return {width, height};
+  }
   return {std::min(width, client.right + 128),
           std::min(height, client.bottom + 64)};
 }
@@ -74,6 +80,8 @@ bool FlutterWindow::OnCreate() {
     return false;
   }
   RegisterPlugins(flutter_controller_->engine());
+  desktop_ = std::make_unique<DesktopControls>(
+      GetHandle(), flutter_controller_->engine()->messenger());
   steam_channel_ = std::make_unique<flutter::MethodChannel<Value>>(
       flutter_controller_->engine()->messenger(), "dev.semorai.luma/steam",
       &flutter::StandardMethodCodec::GetInstance());
@@ -112,6 +120,7 @@ bool FlutterWindow::OnCreate() {
 
 void FlutterWindow::OnDestroy() {
   viewport_enabled_ = false;
+  desktop_.reset();
   viewport_channel_.reset();
   steam_channel_.reset();
   if (flutter_controller_) {
@@ -154,7 +163,8 @@ void FlutterWindow::SyncViewport(bool settle) {
 
     if (settle && !IsZoomed(GetHandle())) {
       target = RestSize(GetHandle(), client);
-      if (surface.right <= target.cx && surface.bottom <= target.cy &&
+      if (target.cx <= client.right + 128 && target.cy <= client.bottom + 64 &&
+          surface.right <= target.cx && surface.bottom <= target.cy &&
           surface.right >= client.right + 32 &&
           surface.bottom >= client.bottom + 16) {
         return;
@@ -179,6 +189,11 @@ LRESULT
 FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
                               WPARAM const wparam,
                               LPARAM const lparam) noexcept {
+  // A minimized window must not enter Flutter's irreversible exit animation.
+  if (desktop_) {
+    auto result = desktop_->HandleMessage(message, wparam, lparam);
+    if (result) return *result;
+  }
   // Give Flutter, including plugins, an opportunity to handle window messages.
   if (flutter_controller_) {
     std::optional<LRESULT> result =
@@ -205,8 +220,7 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
       if (wparam == kSettleTimer) {
         KillTimer(hwnd, kSettleTimer);
         if (!viewport_enabled_ || sizing_) return 0;
-        // Do not rebuild the surface in the middle of a menu animation or
-        // scroll. Cap the extra lifetime even under constant pointer motion.
+        // Defer reclaiming excess space during menu animations or scrolling.
         if (settle_deferrals_ < kMaxDeferrals &&
             GetTickCount64() - last_input_ < kInputGraceMs) {
           ++settle_deferrals_;

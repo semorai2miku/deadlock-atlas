@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' show FramePhase, FrameTiming;
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:luma/foundation.dart';
 import 'package:luma/luma_ui.dart';
@@ -90,6 +91,40 @@ String _clientSize() {
   final view = View.of(scaffold);
   final physical = scaffold.size! * view.devicePixelRatio;
   return '${physical.width.round()}x${physical.height.round()}';
+}
+
+Future<void> _desktop(ProviderContainer container, Appearance current) async {
+  keepProbeHidden();
+  const channel = MethodChannel('dev.semorai.luma/desktop');
+  final accent = await channel.invokeMethod<int>('accent');
+  if (accent == null || (accent >> 24) != 0xFF) {
+    throw StateError('No Windows theme color');
+  }
+  _measurements['accent'] = accent.toRadixString(16);
+  for (final target in MinimizeTarget.values) {
+    await container
+        .read(appearanceProvider.notifier)
+        .apply(current.copyWith(minimizeOnClose: true, minimizeTarget: target));
+    await _wait(320);
+    final result = await Process.run('powershell.exe', [
+      '-NoProfile',
+      '-NonInteractive',
+      '-File',
+      'tool/windows/resize_sample.ps1',
+      '-RunnerId',
+      '$pid',
+      '-CloseAction',
+      target.name,
+    ]);
+    if (result.exitCode != 0) throw StateError(result.stderr.toString());
+    _measurements[target.name] = jsonDecode(result.stdout.toString()) as Object;
+  }
+  _measurements['complete'] = _errors.isEmpty;
+  _write();
+  // Minimize-to-tray is still enabled. Explicit quit must bypass that setting.
+  await channel.invokeMethod<void>('quit');
+  await _wait(4500);
+  throw StateError('Explicit quit did not close the test process');
 }
 
 Future<void> _initial(String mode) async {
@@ -405,7 +440,9 @@ Future<void> main() async {
     _measurements['fixtures'] = previews.existsSync();
     // SC_MAXIMIZE changes the hidden window's presentation state. The steady
     // run skips it to preserve the same conditions as older frame samples.
-    if (mode == 'review') {
+    if (mode == 'desktop') {
+      await _desktop(container, appearance);
+    } else if (mode == 'review') {
       await _review(state, feeds as PreviewFeeds);
     } else if (mode == 'rank') {
       await _rankDrag(state);

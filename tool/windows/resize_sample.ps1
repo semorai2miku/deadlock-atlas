@@ -1,6 +1,7 @@
 # Called by measure_windows.dart for its own test window only.
 param(
     [Parameter(Mandatory)][int]$RunnerId,
+    [ValidateSet('taskbar','tray')][string]$CloseAction,
     [switch]$Grow,
     [switch]$First,
     [switch]$DragFirst,
@@ -68,6 +69,34 @@ public static class ProfileWindow {
         }
         if (window == IntPtr.Zero) throw new InvalidOperationException("No Flutter test window");
         return window;
+    }
+
+    public static object CloseAndRestore(Process runner, bool tray) {
+        IntPtr window = Find(runner);
+        int cloak;
+        if (DwmGetWindowAttribute(window, 14, out cloak, 4) != 0 || (cloak & 1) == 0)
+            throw new InvalidOperationException("The test window is not cloaked.");
+        SendMessage(window, 0x112, (IntPtr)0xF120, IntPtr.Zero);
+        Thread.Sleep(220);
+        if (!IsWindowVisible(window) || IsIconic(window))
+            throw new InvalidOperationException("Could not restore the test window.");
+        SendMessage(window, 0x10, IntPtr.Zero, IntPtr.Zero); // WM_CLOSE
+        Thread.Sleep(260);
+        bool hidden = !IsWindowVisible(window);
+        bool minimized = IsIconic(window);
+        if (hidden != tray || minimized == tray)
+            throw new InvalidOperationException("Unexpected close behavior. Hidden=" + hidden + " Minimized=" + minimized);
+        if (tray) {
+            // Send the same NIN_SELECT callback as a left click on icon 1.
+            SendMessage(window, 0x8000 + 40, IntPtr.Zero, (IntPtr)0x10400);
+        } else {
+            SendMessage(window, 0x112, (IntPtr)0xF120, IntPtr.Zero);
+        }
+        Thread.Sleep(300);
+        if (!IsWindowVisible(window) || IsIconic(window))
+            throw new InvalidOperationException("Could not return to the app.");
+        VerifySurface(window, GetWindow(window, 5));
+        return new {hidden, minimized, restored = true};
     }
 
     public static object Initial(Process runner, bool dragFirst, bool direct, bool keyboard, bool busy, bool minimize, bool checkHover) {
@@ -189,7 +218,10 @@ public static class ProfileWindow {
         Rect settled = VerifySurface(window, child);
         Rect idle;
         if (!GetClientRect(window, out idle)) throw new InvalidOperationException();
-        if (settled.right - idle.right > 128 || settled.bottom - idle.bottom > 64)
+        long pixels = (long)settled.right * settled.bottom;
+        long extra = pixels - (long)idle.right * idle.bottom;
+        bool bounded = pixels <= 2560L * 1440 && extra <= 2250000;
+        if (!bounded && (settled.right - idle.right > 128 || settled.bottom - idle.bottom > 64))
             throw new InvalidOperationException(String.Format(
                 "Unexpected surface {0}x{1} for {2}x{3}. Steps: {4}", settled.right,
                 settled.bottom, idle.right, idle.bottom, String.Join(", ", samples)));
@@ -232,6 +264,10 @@ public static class ProfileWindow {
     }
 }
 '@
+if ($CloseAction) {
+    [ProfileWindow]::CloseAndRestore($runner, ($CloseAction -eq 'tray')) | ConvertTo-Json -Compress
+    exit 0
+}
 if ($First) {
     if ($Idle) { Start-Sleep -Milliseconds 6200 }
     [ProfileWindow]::Initial($runner, $DragFirst.IsPresent, $Direct.IsPresent, $Keyboard.IsPresent, $Busy.IsPresent, $Minimize.IsPresent, ($Idle -and !$Direct -and !$Keyboard)) | ConvertTo-Json -Compress -Depth 4
