@@ -112,8 +112,9 @@ final class DioDocumentClient implements DocumentClient {
     Duration? longest;
     for (final value in values) {
       final delay = _parseDelay(value);
-      if (delay != null && (longest == null || delay > longest))
+      if (delay != null && (longest == null || delay > longest)) {
         longest = delay;
+      }
     }
     return longest;
   }
