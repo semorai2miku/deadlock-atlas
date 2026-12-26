@@ -17,7 +17,7 @@ class LadderRows extends StatelessWidget {
     this.filter,
     this.columns, {
     required this.needle,
-    required this.region,
+    required this.collecting,
     required this.revision,
     super.key,
   });
@@ -25,7 +25,7 @@ class LadderRows extends StatelessWidget {
   final LadderFilter filter;
   final LadderColumns columns;
   final String needle;
-  final LadderRegion? region;
+  final bool collecting;
   final int revision;
 
   Widget _read<T>(Query<Map<int, T>> query, Widget Function(_Batch<T>) show) =>
@@ -48,16 +48,42 @@ class LadderRows extends StatelessWidget {
   Widget build(BuildContext context) {
     final api = AtlasScope.read(context).api;
     final ids = entries.map((e) => e.account);
-    return _read(
+    // 扫描期间仅补首屏资料，凑齐后统一查询整页，避免每批都重查相同玩家。
+    if (collecting && entries.length < LadderFilter.limit) {
+      const locations = (
+        values: <int, LadderRegion>{},
+        loading: false,
+        failed: false,
+      );
+      const forms = (values: <int, LadderForm>{}, loading: true, failed: false);
+      if (entries.length < 10) {
+        return _list(
+          context,
+          const (values: <int, PublicProfile>{}, loading: true, failed: false),
+          locations,
+          forms,
+        );
+      }
+      return _read(
+        api.ladderProfiles(ids.take(10)),
+        (profiles) => _list(context, profiles, locations, forms),
+      );
+    }
+    Widget details(_Batch<LadderRegion> locations) => _read(
       api.ladderProfiles(ids),
       (profiles) => _read(
-        api.ladderRegions(ids),
-        (regions) => _read(
-          api.ladderForms(ids, filter.period),
-          (forms) => _list(context, profiles, regions, forms),
-        ),
+        api.ladderForms(ids, filter.period),
+        (forms) => _list(context, profiles, locations, forms),
       ),
     );
+    if (filter.region != null) {
+      return details(const (
+        values: <int, LadderRegion>{},
+        loading: false,
+        failed: false,
+      ));
+    }
+    return _read(api.ladderRegions(ids), details);
   }
 
   Widget _list(
@@ -69,7 +95,6 @@ class LadderRows extends StatelessWidget {
     final account = PlayerId.parse(needle);
     final visible = entries.where((entry) {
       final id = entry.account;
-      if (region != null && regions.values[id] != region) return false;
       if (needle.isEmpty || id == account) return true;
       return profiles.values[id]?.name.toLowerCase().contains(needle) ?? false;
     }).toList();
@@ -117,7 +142,7 @@ class LadderRows extends StatelessWidget {
                 entry: entry,
                 hero: filter.hero,
                 profile: profiles.values[id],
-                region: regions.values[id],
+                region: filter.region ?? regions.values[id],
                 form: forms.values[id],
               );
             },

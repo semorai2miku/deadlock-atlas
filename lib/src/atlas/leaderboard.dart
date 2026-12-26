@@ -1,24 +1,18 @@
 import 'package:luma/src/atlas/matches.dart';
-import 'package:luma/src/atlas/statistics.dart';
 
-/// 统计起点包含，终点不包含。未结束的赛季与近期榜单不发送未来时间。
+/// 统计起点包含，终点不包含。未结束的赛季不发送未来时间。
 typedef LadderPeriod = ({String label, int start, int? end});
 
 final class LadderFilter {
-  const LadderFilter(this.period, {this.hero, this.page = 1})
+  const LadderFilter(this.period, {this.hero, this.region, this.page = 1})
     : assert(page > 0);
   final LadderPeriod period;
   final int? hero;
+  final LadderRegion? region;
   final int page;
   int get start => (page - 1) * limit + 1;
   static const limit = 100;
   static const minimum = 10;
-
-  static LadderPeriod recent(int days, {DateTime? now}) => (
-    label: '近 $days 天',
-    start: SampleWindow(days: days, now: now).timestamp,
-    end: null,
-  );
 }
 
 /// 接口没有总人数。多读后一名判断是否还有下一页，只补齐本页的玩家资料。
@@ -33,10 +27,21 @@ final class LadderPage {
             )
             .take(LadderFilter.limit),
       ),
+      scanned = 0,
+      canContinue = false,
       hasNext = players.any((e) => e.position >= start + LadderFilter.limit);
+
+  LadderPage.regional(
+    List<LadderEntry> players, {
+    required this.hasNext,
+    required this.scanned,
+    required this.canContinue,
+  }) : entries = List.unmodifiable(players);
 
   final List<LadderEntry> entries;
   final bool hasNext;
+  final int scanned;
+  final bool canContinue;
 }
 
 /// position 是榜单名次，rank 是游戏段位。用接口直接返回的账号 ID 进入战绩。
@@ -57,6 +62,16 @@ final class LadderEntry {
   final int matches;
   final int? progress;
   final int? span;
+
+  LadderEntry withPosition(int number) => LadderEntry(
+    position: number,
+    account: account,
+    rank: rank,
+    points: points,
+    matches: matches,
+    progress: progress,
+    span: span,
+  );
 
   /// 胜负汇总与排行榜独立刷新，场次不同不能借用另一批数据的胜率。
   Results? results(LadderForm? form, int? hero) {

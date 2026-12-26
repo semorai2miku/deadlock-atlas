@@ -11,6 +11,7 @@ import 'package:luma/src/atlas/statistics.dart';
 import 'package:luma/src/atlas/updates.dart';
 import 'package:luma/src/deadlock/codec.dart';
 import 'package:luma/src/deadlock/leaderboard_codec.dart';
+import 'package:luma/src/deadlock/leaderboard_query.dart';
 import 'package:luma/src/deadlock/query.dart';
 import 'package:luma/src/deadlock/statistics_codec.dart';
 import 'package:luma/src/deadlock/update_feed.dart';
@@ -136,17 +137,21 @@ final class DeadlockApi {
     if (period.end case final int end) 'max_unix_timestamp': '${end - 1}',
   };
 
-  Query<LadderPage> leaderboard(LadderFilter filter) => _get(
-    'analytics/scoreboards/players',
-    (json) => LadderPage(ladderFrom(json), filter.start),
-    {
+  QuerySource<LadderPage> leaderboard(
+    LadderFilter filter, {
+    int scanRounds = 1,
+  }) => LadderQuery(
+    filter: filter,
+    scanRounds: scanRounds,
+    regions: ladderRegions,
+    scores: (start) => _get('analytics/scoreboards/players', ladderFrom, {
       'sort_by': 'rank',
       ..._rankedPeriod(filter.period),
       'min_matches': '${LadderFilter.minimum}',
       if (filter.hero case final int hero) 'hero_id': '$hero',
-      if (filter.page > 1) 'start': '${filter.start}',
-      'limit': '${LadderFilter.limit + 1}',
-    },
+      if (start > 1) 'start': '$start',
+      'limit': '${LadderQuery.blockSize + 1}',
+    }),
   );
 
   Query<Map<int, PublicProfile>> ladderProfiles(Iterable<int> accounts) =>

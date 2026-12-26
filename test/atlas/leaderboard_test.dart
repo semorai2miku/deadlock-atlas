@@ -6,15 +6,124 @@ import 'package:luma/src/deadlock/leaderboard_codec.dart';
 
 import '../support/sample_feeds.dart';
 
-void main() {
-  final now = DateTime.utc(2026, 12, 26, 13);
-  final week = LadderFilter.recent(7, now: now);
+class _SparseAsia extends SampleFeeds {
+  bool failSecond = false;
+  @override
+  Object sample(Uri uri) {
+    if (uri.path != '/v1/players/region') return super.sample(uri);
+    final ids = uri.queryParameters['account_ids']!.split(',').map(int.parse);
+    if (failSecond && ids.contains(142)) {
+      throw const ResourceFailure(FailureKind.offline);
+    }
+    return [
+      for (final id in ids.toList().reversed)
+        if (id % 20 != 1)
+          {
+            'account_id': id,
+            'region': id % 20 == 2 ? 'mp_hong_kong' : 'us_east',
+          },
+    ];
+  }
+}
 
-  test('近期榜按 UTC 自然日起算，赛季只展示已开始的普通天梯时段', () {
-    expect(
-      week.start,
-      DateTime.utc(2026, 12, 20).millisecondsSinceEpoch ~/ 1000,
+void main() {
+  test('离开地区榜取消后续批次，稀少地区分段查找且不误报尾页', () async {
+    final sample = _SparseAsia()..rankedPlayers = 6100;
+    final api = DeadlockApi(
+      ResourceCache(MemoryDocuments(), GameDocuments(sample)),
     );
+    final period = (await api.rankedSeasons().open().last).value.first;
+    final filter = LadderFilter(period, region: LadderRegion.oceania);
+    final progress = await api.leaderboard(filter).open().first;
+    expect(progress.refreshing, isTrue);
+    expect(sample.paths.where((p) => p.endsWith('/region')), hasLength(2));
+    final partial = (await api.leaderboard(filter).open().last).value;
+    expect(partial.scanned, 6000);
+    expect(partial.canContinue, isTrue);
+    expect(partial.entries, isEmpty);
+    final rest =
+        (await api.leaderboard(filter, scanRounds: 2).open().last).value;
+    expect(rest.scanned, 6100);
+    expect(rest.hasNext, isFalse);
+    expect(rest.canContinue, isFalse);
+    expect(sample.paths.where((p) => p.endsWith('/region')), hasLength(61));
+  });
+
+  test('全球前 100 仅有五名亚洲玩家时，按顺序跨块补足地区榜，翻页无重复', () async {
+    final sample = _SparseAsia()..rankedPlayers = 2500;
+    final api = DeadlockApi(
+      ResourceCache(MemoryDocuments(), GameDocuments(sample)),
+    );
+    final season = (await api.rankedSeasons().open().last).value.first;
+    final first = LadderFilter(season, region: LadderRegion.asia);
+    final updates = await api.leaderboard(first).open().toList();
+    expect(updates.first.refreshing, isTrue);
+    expect(updates.first.value.entries.length, inInclusiveRange(1, 10));
+    expect(updates.last.refreshing, isFalse);
+    final page = updates.last.value;
+    expect(page.hasNext, isTrue);
+    expect(
+      page.entries.map((e) => e.position),
+      List.generate(100, (i) => i + 1),
+    );
+    expect(
+      page.entries.map((e) => e.account),
+      List.generate(100, (i) => 42 + 20 * i),
+    );
+    expect(page.scanned, 2001);
+    final next =
+        (await api
+                .leaderboard(
+                  LadderFilter(season, region: LadderRegion.asia, page: 2),
+                )
+                .open()
+                .last)
+            .value;
+    expect(next.entries, hasLength(25));
+    expect(next.hasNext, isFalse);
+    expect(next.entries.first.position, 101);
+    expect(next.entries.first.account, 2042);
+    expect(next.entries.last.account, 2522);
+    final queries = sample.requests;
+    expect(queries.where((r) => r.path.endsWith('/region')), hasLength(25));
+    expect(queries.where((r) => r.path.endsWith('/players')), hasLength(3));
+    final count = queries.length;
+    sample.offline = true;
+    expect(
+      (await api.leaderboard(first).open().last).value.entries,
+      hasLength(100),
+    );
+    expect(queries.length, count);
+  });
+
+  test('扫描中地区查询失败不跳过这批玩家，恢复后继续复用已有的批次', () async {
+    final sample = _SparseAsia()
+      ..rankedPlayers = 240
+      ..failSecond = true;
+    final api = DeadlockApi(
+      ResourceCache(MemoryDocuments(), GameDocuments(sample)),
+    );
+    final season = (await api.rankedSeasons().open().last).value.first;
+    final query = api.leaderboard(
+      LadderFilter(season, hero: 1, region: LadderRegion.asia),
+    );
+    await expectLater(query.open().last, throwsA(isA<ResourceFailure>()));
+    sample.failSecond = false;
+    final page = (await query.open().last).value;
+    expect(page.entries, hasLength(12));
+    expect(page.entries[5].account, 142);
+    expect(page.entries[5].position, 6);
+    expect(page.hasNext, isFalse);
+    expect(sample.paths.where((p) => p.endsWith('/region')), hasLength(4));
+    expect(
+      sample.requests
+          .firstWhere((r) => r.path.endsWith('/players'))
+          .queryParameters['hero_id'],
+      '1',
+    );
+  });
+
+  test('赛季只展示已开始的普通天梯时段', () {
     final seasons = compactSeasons([
       {
         'name': '乱斗',
@@ -136,12 +245,16 @@ void main() {
       {'account_id': 3, 'region': 'new_cluster'},
       {'account_id': 4, 'region': 'hong_kong'},
       {'account_id': 5, 'region': ''},
+      {'account_id': 6, 'region': 'mp_hong_kong'},
+      {'account_id': 7, 'region': 'europe'},
     ]);
     expect(regions, {
       1: LadderRegion.europe,
       2: LadderRegion.northAmerica,
       3: LadderRegion.other,
       4: LadderRegion.asia,
+      6: LadderRegion.asia,
+      7: LadderRegion.europe,
     });
   });
 
@@ -178,7 +291,7 @@ void main() {
       if (uri.path.endsWith('/players')) {
         expect(params['sort_by'], 'rank');
         expect(params['min_matches'], '10');
-        expect(params['limit'], '101');
+        expect(params['limit'], '1001');
       }
       if (uri.path.startsWith('/v1/players/')) {
         expect(params['account_ids'], ids.join(','));

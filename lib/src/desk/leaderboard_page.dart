@@ -24,9 +24,8 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
   LadderRegion? _region;
   int _revision = 0;
   int _pageNumber = 1;
-  static const _days = [7, 14, 30];
-  List<LadderPeriod> _recent = _days.map(LadderFilter.recent).toList();
-  late LadderPeriod _period = _recent.first;
+  int _scanRounds = 1;
+  int? _seasonStart;
 
   @override
   void initState() {
@@ -51,6 +50,7 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
 
   void _heroChanged() {
     _pageNumber = 1;
+    _scanRounds = 1;
     _lastHero = _hero.value ?? _lastHero;
     _top();
   }
@@ -59,12 +59,7 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
     if (_scroll.hasClients && _scroll.offset > 0) _scroll.jumpTo(0);
   }
 
-  void _refresh() => setState(() {
-    final index = _recent.indexOf(_period);
-    _recent = _days.map(LadderFilter.recent).toList();
-    if (index >= 0) _period = _recent[index];
-    _revision++;
-  });
+  void _refresh() => setState(() => _revision++);
 
   void _switchTab(AtlasState desk, bool byHero) {
     if (!byHero) {
@@ -83,24 +78,38 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
   @override
   Widget build(BuildContext context) {
     final desk = AtlasScope.of(context);
-    return ValueListenableBuilder<int?>(
-      valueListenable: _hero,
-      builder: (_, hero, _) {
-        final filter = LadderFilter(_period, hero: hero, page: _pageNumber);
-        // 赛季列表是附加选项，加载或不可用时近期榜照常查询。
-        Widget board(List<LadderPeriod> seasons) => QueryView<LadderPage>(
-          query: desk.api.leaderboard(filter),
-          refreshKey: _revision,
-          fallback: (_, error, retry) =>
-              _page(desk, filter, seasons, retry, error: error),
-          builder: (_, snapshot, retry) =>
-              _page(desk, filter, seasons, retry, snapshot: snapshot),
-        );
-        return QueryView<List<LadderPeriod>>(
-          query: desk.api.rankedSeasons(),
-          refreshKey: _revision,
-          fallback: (_, _, _) => board(const []),
-          builder: (_, data, _) => board(data.value),
+    return QueryView<List<LadderPeriod>>(
+      query: desk.api.rankedSeasons(),
+      refreshKey: _revision,
+      builder: (_, data, reload) {
+        final seasons = data.value;
+        if (seasons.isEmpty) {
+          return Center(
+            child: LumaStatus.failure(title: '暂无可用的天梯赛季', retry: reload),
+          );
+        }
+        final period =
+            seasons.where((s) => s.start == _seasonStart).firstOrNull ??
+            seasons.first;
+        return ValueListenableBuilder<int?>(
+          valueListenable: _hero,
+          builder: (_, hero, _) {
+            final filter = LadderFilter(
+              period,
+              hero: hero,
+              page: _pageNumber,
+              region: _region,
+            );
+            return QueryView<LadderPage>(
+              query: desk.api.leaderboard(filter, scanRounds: _scanRounds),
+              refreshKey: _revision,
+              pauseWhenHidden: true,
+              fallback: (_, error, retry) =>
+                  _page(desk, filter, seasons, retry, error: error),
+              builder: (_, snapshot, retry) =>
+                  _page(desk, filter, seasons, retry, snapshot: snapshot),
+            );
+          },
         );
       },
     );
@@ -133,13 +142,18 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
           ],
         );
         final content = rows == null || rows.isEmpty
-            ? _status(empty: rows != null, error: error, retry: retry)
+            ? _status(
+                empty: rows != null && !busy,
+                paused: snapshot?.value.canContinue ?? false,
+                error: error,
+                retry: retry,
+              )
             : LadderRows(
                 rows,
                 filter,
                 columns,
                 needle: _search.text.trim().toLowerCase(),
-                region: _region,
+                collecting: busy && filter.region != null,
                 revision: _revision,
               );
         return Padding(
@@ -248,19 +262,18 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
 
   Widget _status({
     required bool empty,
+    required bool paused,
     required Object? error,
     required VoidCallback retry,
   }) {
     final Widget status;
     if (error != null) {
-      status = LumaStatus.failure(
-        title: messageFor(error),
-        message: _period == _recent.first ? null : '可切换到近 7 天查看近期排行',
-        retry: retry,
-      );
+      status = LumaStatus.failure(title: messageFor(error), retry: retry);
+    } else if (paused) {
+      status = const LumaStatus.empty(title: '已读取部分排行，可继续查找本页玩家');
     } else if (empty) {
       status = _pageNumber == 1
-          ? const LumaStatus.empty(title: '这个时间段暂无符合条件的玩家')
+          ? const LumaStatus.empty(title: '该赛季暂无符合条件的玩家')
           : LumaStatus.empty(title: '本页没有排名', message: '请切换到较小的页码，或返回第一页');
     } else {
       status = const LumaStatus.loading(title: '正在读取玩家排行');
@@ -278,10 +291,10 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
     Snapshot<LadderPage>? data,
   ) {
     final byHero = filter.hero != null;
-    final local = _region != null || _search.text.trim().isNotEmpty;
-    final periods = {..._recent, ...seasons, _period}.toList();
     final last = data?.value.entries.lastOrNull?.position;
-    final range = last == null ? '全球排行' : '全球 ${filter.start}–$last 名';
+    final area = filter.region?.label ?? '全球';
+    final range = last == null ? '$area排行' : '$area ${filter.start}–$last 名';
+    final collecting = data != null && data.refreshing && filter.region != null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -311,8 +324,8 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
               ),
             LumaSelect<LadderPeriod>(
               key: const Key('ladder-period'),
-              value: _period,
-              options: periods,
+              value: filter.period,
+              options: seasons,
               width: 132,
               menuWidth: 190,
               label: (period) => period.label,
@@ -320,21 +333,34 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
               onChanged: (period) {
                 _top();
                 setState(() {
-                  _period = period;
+                  _seasonStart = period.start;
                   _pageNumber = 1;
+                  _scanRounds = 1;
                 });
               },
             ),
             LumaSelect<LadderRegion?>(
               key: const Key('ladder-region'),
               value: _region,
-              options: const [null, ...LadderRegion.values],
+              options: const [
+                null,
+                LadderRegion.asia,
+                LadderRegion.europe,
+                LadderRegion.northAmerica,
+                LadderRegion.southAmerica,
+                LadderRegion.oceania,
+                LadderRegion.africa,
+              ],
               label: (r) => r?.label ?? '全部地区',
               accent: _region != null,
               optionKey: (r) => ValueKey('ladder-region-${r?.name}'),
               onChanged: (r) {
                 _top();
-                setState(() => _region = r);
+                setState(() {
+                  _region = r;
+                  _pageNumber = 1;
+                  _scanRounds = 1;
+                });
               },
             ),
           ],
@@ -347,10 +373,22 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
           runSpacing: 4,
           children: [
             Text(
-              '$range  ·  ${byHero ? '该英雄' : ''}天梯至少 ${LadderFilter.minimum} 场  ·  ${local ? '本页筛选，保留全球名次' : '按段位积分排序'}',
+              '$range  ·  ${byHero ? '该英雄' : ''}天梯至少 ${LadderFilter.minimum} 场  ·  按段位积分排序',
               style: context.type.bodySmall,
             ),
-            if (data != null) SyncLine(data),
+            if (collecting)
+              Text(
+                '已核对 ${amount(data.value.scanned)} 人 · 本页 ${data.value.entries.length}/${LadderFilter.limit}',
+                style: context.type.bodySmall,
+              )
+            else if (data != null && data.value.canContinue)
+              TextButton.icon(
+                onPressed: () => setState(() => _scanRounds++),
+                icon: const Icon(Icons.expand_more_rounded),
+                label: const Text('继续查找'),
+              )
+            else if (data != null)
+              SyncLine(data),
             _pager(data?.value.hasNext ?? false),
           ],
         ),
@@ -390,9 +428,9 @@ Future<void> _explain(BuildContext context) => showDialog<void>(
     content: const SizedBox(
       width: 430,
       child: Text(
-        '数据来自 Deadlock API 收录的普通天梯对局。近期按 UTC 自然日统计，赛季按游戏公布的时间段统计。\n\n'
+        '数据来自 Deadlock API 收录的普通天梯对局。按游戏公布的赛季时间统计。\n\n'
         '全局榜统计所有英雄，英雄榜只统计所选英雄的天梯对局。两张榜都按接口提供的段位积分排列，常用英雄取同期出场最多的三位。\n\n'
-        '地区取自近期主要对局服务器。每页最多 100 人，地区、昵称和账号 ID 只筛选当前页。胜负统计与榜单场次不一致时显示「—」。\n\n'
+        '地区按近期主要对局服务器归类，未公开地区的账号仅出现在全球榜。地区榜按积分重新排名，每页最多 100 人。昵称和账号 ID 只筛选当前页。胜负统计与榜单场次不一致时显示「—」。\n\n'
         '点击玩家查看公开战绩。英雄榜会自动选中对应英雄，进入对局后可按时间查看装备与技能。',
       ),
     ),

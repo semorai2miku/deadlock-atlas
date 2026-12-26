@@ -17,7 +17,13 @@ final class Snapshot<T> {
   final ResourceFailure? failure;
 }
 
-final class Query<T> {
+/// 单资源查询和需要多次批量读取的榜单都可以逐步交付快照。
+abstract interface class QuerySource<T> {
+  Object get identity;
+  Stream<Snapshot<T>> open({bool force = false});
+}
+
+final class Query<T> implements QuerySource<T> {
   Query(
     this.cache,
     this.resource,
@@ -32,6 +38,9 @@ final class Query<T> {
   final ResourceCache cache;
   final PublicResource resource;
   final T Function(Object? json) parse;
+
+  @override
+  Object get identity => (cache, resource.key);
 
   /// 只为跨页面共享的大型素材表保留最后一次解析。是否需要联网仍由缓存层决定。
   Future<T> _decode(String body) {
@@ -55,6 +64,7 @@ final class Query<T> {
     }
   }
 
+  @override
   Stream<Snapshot<T>> open({bool force = false}) async* {
     final local = await cache.read(resource);
     Snapshot<T>? first;

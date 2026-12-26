@@ -26,7 +26,8 @@ void main() {
   late JournalController book;
   late DriftJournal archive;
 
-  Future<T> read<T>(Query<T> query) async => (await query.open().last).value;
+  Future<T> read<T>(QuerySource<T> query) async =>
+      (await query.open().last).value;
   setUp(() {
     final db = LumaDatabase(NativeDatabase.memory());
     final http = DioDocumentClient();
@@ -65,10 +66,32 @@ void main() {
     );
   });
 
-  test('天梯排行的全局、英雄和账号批量资料可用于战绩与出装复盘', () async {
-    final period = LadderFilter.recent(7);
+  test('天梯排行按赛季生成独立的亚洲百人榜', () async {
     final seasons = await read(api.rankedSeasons());
     expect(seasons, isNotEmpty);
+    for (final hero in [null, 1]) {
+      final query = api.leaderboard(
+        LadderFilter(seasons.first, region: LadderRegion.asia, hero: hero),
+      );
+      final result = await read(query);
+      final ids = result.entries.map((p) => p.account).toSet();
+      debugPrint(
+        '${seasons.first.label} · ${hero == null ? "全局" : "英雄 $hero"} · 亚洲 ${ids.length} / 已核对 ${result.scanned} 人',
+      );
+      expect(ids, hasLength(LadderFilter.limit));
+      expect(result.entries.first.position, 1);
+      expect(result.entries.last.position, LadderFilter.limit);
+      expect(result.scanned, greaterThan(LadderFilter.limit));
+      final regions = await read(api.ladderRegions(ids));
+      expect(regions, hasLength(ids.length));
+      expect(regions.values, everyElement(LadderRegion.asia));
+    }
+  }, timeout: const Timeout(Duration(minutes: 7)));
+
+  test('天梯排行的全局、英雄和账号批量资料可用于战绩与出装复盘', () async {
+    final seasons = await read(api.rankedSeasons());
+    expect(seasons, isNotEmpty);
+    final period = seasons.first;
     final first = await read(api.leaderboard(LadderFilter(period)));
     final world = first.entries;
     expect(world, isNotEmpty);

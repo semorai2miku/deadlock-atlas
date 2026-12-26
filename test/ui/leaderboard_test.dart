@@ -35,7 +35,7 @@ Future<void> _tap(WidgetTester tester, Finder target) async {
 }
 
 void main() {
-  testWidgets('全局榜按昵称、SteamID 和地区就地筛选，保留世界名次，赛季变更才重新查询', (tester) async {
+  testWidgets('昵称和 SteamID 搜索保留名次，切换地区后重新排名，赛季之间独立查询', (tester) async {
     final sample = SampleFeeds();
     final desk = await openAtlas(tester, sample: sample);
     await _tap(tester, find.text('排行'));
@@ -64,12 +64,23 @@ void main() {
     await _tap(tester, find.byTooltip('清空筛选'));
     expect(_key('ladder-player-42'), findsNothing);
     expect(_key('ladder-player-43'), findsOneWidget);
-    // 地区筛选让更靠后的新段位进入可视区，只允许补取此前未显示的徽章。
     expect(
-      sample.paths.skip(firstRequests),
-      everyElement(matches(RegExp(r'^/v1/assets/ranks/\d+/\d+/image$'))),
+      find.descendant(of: _key('ladder-player-43'), matching: find.text('1')),
+      findsOneWidget,
     );
+    expect(
+      sample.paths
+          .skip(firstRequests)
+          .where(
+            (p) => p.endsWith('/scoreboards/players') || p.endsWith('/region'),
+          ),
+      isEmpty,
+    );
+    expect(find.text('测试赛季 2'), findsOneWidget);
     await _tap(tester, _key('ladder-period'));
+    for (final days in [7, 14, 30]) {
+      expect(find.text('近 $days 天'), findsNothing);
+    }
     await _tap(tester, find.text('测试赛季 1'));
     final boards = sample.requests.where(
       (uri) => uri.path.endsWith('scoreboards/players'),
@@ -186,13 +197,9 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('赛季、昵称和胜负接口失败时仍能按 ID 打开公开战绩，重试能补回资料', (tester) async {
+  testWidgets('昵称和胜负接口失败时仍能按 ID 打开公开战绩，重试能补回资料', (tester) async {
     final sample = _Partial()
-      ..missing.addAll([
-        '/v1/assets/ranked-seasons',
-        '/v1/players/hero-stats',
-        '/v1/players/steam',
-      ]);
+      ..missing.addAll(['/v1/players/hero-stats', '/v1/players/steam']);
     final desk = await openAtlas(tester, sample: sample);
     desk.select(Section.leaderboard);
     await tester.pumpAndSettle();
@@ -208,18 +215,58 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('跨期查询失败可退回近七天，旧榜单不冒充新时段', (tester) async {
+  testWidgets('亚洲百人榜与英雄百人榜各自分页，换地区从第一名重新开始', (tester) async {
+    final sample = SampleFeeds()..rankedPlayers = 607;
+    final desk = await openAtlas(tester, sample: sample);
+    desk.select(Section.leaderboard);
+    await tester.pumpAndSettle();
+    await _tap(tester, _key('ladder-region'));
+    await _tap(tester, _key('ladder-region-asia'));
+    expect(find.textContaining('亚洲 1–100 名'), findsOneWidget);
+    expect(_key('ladder-player-42'), findsOneWidget);
+    expect(_key('ladder-player-43'), findsNothing);
+    await _tap(tester, find.byTooltip('下一页'));
+    expect(find.textContaining('亚洲 101–200 名'), findsOneWidget);
+    expect(_key('ladder-player-342'), findsOneWidget);
+    await _tap(tester, find.text('英雄排行'));
+    expect(find.textContaining('亚洲 1–100 名'), findsOneWidget);
+    expect(_key('ladder-player-42'), findsOneWidget);
+    await _tap(tester, find.byTooltip('下一页'));
+    await _tap(tester, _key('ladder-region'));
+    await _tap(tester, _key('ladder-region-northAmerica'));
+    expect(find.textContaining('北美 1–100 名'), findsOneWidget);
+    expect(_key('ladder-player-43'), findsOneWidget);
+    expect(
+      sample.requests.where((r) => r.path.endsWith('/region')),
+      hasLength(7),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('缺少赛季资料时允许重试，不改用近几天的数据', (tester) async {
+    final sample = _Partial()..missing.add('/v1/assets/ranked-seasons');
+    final desk = await openAtlas(tester, sample: sample);
+    desk.select(Section.leaderboard);
+    await tester.pumpAndSettle();
+    expect(sample.paths.where((s) => s.endsWith('/players')), isEmpty);
+    sample.missing.clear();
+    await _tap(tester, find.text('重试'));
+    expect(find.text('测试赛季 2'), findsOneWidget);
+    expect(_key('ladder-player-42'), findsOneWidget);
+  });
+
+  testWidgets('跨赛季查询失败可退回当前赛季，旧榜单不冒充新时段', (tester) async {
     final sample = _Partial();
     final desk = await openAtlas(tester, sample: sample);
     desk.select(Section.leaderboard);
     await tester.pumpAndSettle();
     sample.missing.add('/v1/analytics/scoreboards/players');
     await _tap(tester, _key('ladder-period'));
-    await _tap(tester, find.text('近 14 天'));
-    expect(find.textContaining('可切换到近 7 天'), findsOneWidget);
+    await _tap(tester, find.text('测试赛季 1'));
+    expect(find.textContaining('无法连接数据服务'), findsOneWidget);
     expect(_key('ladder-player-42'), findsNothing);
     await _tap(tester, _key('ladder-period'));
-    await _tap(tester, find.text('近 7 天'));
+    await _tap(tester, find.text('测试赛季 2'));
     expect(_key('ladder-player-42'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -242,7 +289,7 @@ void main() {
     );
     expect(_key('ladder-player-42'), findsOneWidget);
     await _tap(tester, find.byTooltip('下一页'));
-    expect(boards.last.queryParameters['start'], '101');
+    expect(boards, hasLength(1));
     expect(find.text('101'), findsOneWidget);
     expect(_key('ladder-player-142'), findsOneWidget);
     await _tap(tester, _key('ladder-player-142'));
@@ -252,10 +299,10 @@ void main() {
     final page = _key('ladder-page-input');
     await tester.enterText(page, '3');
     await tester.pumpAndSettle();
-    expect(boards, hasLength(2));
+    expect(boards, hasLength(1));
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
-    expect(boards.last.queryParameters['start'], '201');
+    expect(boards, hasLength(1));
     expect(batch.last.queryParameters['account_ids']!.split(','), hasLength(7));
     expect(_key('ladder-player-242'), findsOneWidget);
     expect(
@@ -267,10 +314,10 @@ void main() {
     await tester.enterText(page, '40');
     await _tap(tester, _key('ladder-page-go'));
     expect(find.text('本页没有排名'), findsOneWidget);
-    expect(boards.last.queryParameters['start'], '3901');
+    expect(boards.last.queryParameters['start'], '3001');
     await _tap(tester, find.byTooltip('返回第一页'));
     expect(_key('ladder-player-42'), findsOneWidget);
-    expect(boards, hasLength(4));
+    expect(boards, hasLength(2));
     await _tap(tester, find.byTooltip('下一页'));
     await _tap(tester, find.text('英雄排行'));
     expect(boards.last.queryParameters['start'], isNull);

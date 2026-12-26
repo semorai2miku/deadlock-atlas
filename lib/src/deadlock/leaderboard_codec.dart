@@ -22,7 +22,10 @@ List<LadderPeriod> periodsFrom(Object? data, {DateTime? now}) {
   final stamp = (now ?? DateTime.now()).millisecondsSinceEpoch ~/ 1000;
   final periods = <int, LadderPeriod>{};
   for (final row in rows(data)) {
-    final name = plain(row['name']);
+    final name = plain(row['name']).replaceFirstMapped(
+      RegExp(r'^测试赛季\s*(\d+)$'),
+      (match) => '测试赛季 ${match[1]}',
+    );
     if (name.isEmpty) continue;
     final intervals = rows(row['intervals'] ?? const []);
     for (final span in intervals) {
@@ -162,7 +165,7 @@ Map<int, LadderRegion> ladderRegionsFrom(Object? data) => {
 
 /// 公开接口返回的是近期主要服务器集群，不推测玩家所在地。
 LadderRegion _region(String code) {
-  final cluster = code.toLowerCase().replaceFirst(RegExp(r'^dpkt-'), '');
+  final cluster = code.toLowerCase().replaceFirst(RegExp(r'^(dpkt-|mp_)+'), '');
   if (cluster.startsWith('us_')) return LadderRegion.northAmerica;
   if (cluster.startsWith('eu_')) return LadderRegion.europe;
   return switch (cluster) {
@@ -176,6 +179,7 @@ LadderRegion _region(String code) {
     'dubai' ||
     'taiwan' ||
     'tokyo' => LadderRegion.asia,
+    'europe' ||
     'london' ||
     'poland' ||
     'spain' ||

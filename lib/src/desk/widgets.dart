@@ -66,9 +66,10 @@ class QueryView<T> extends StatefulWidget {
     this.onData,
     this.fallback,
     this.refreshKey = 0,
+    this.pauseWhenHidden = false,
     super.key,
   });
-  final Query<T> query;
+  final QuerySource<T> query;
   final Widget Function(
     BuildContext context,
     Snapshot<T> result,
@@ -83,6 +84,7 @@ class QueryView<T> extends StatefulWidget {
   )?
   fallback;
   final int refreshKey;
+  final bool pauseWhenHidden;
   @override
   State<QueryView<T>> createState() => _QueryViewState<T>();
 }
@@ -92,6 +94,25 @@ class _QueryViewState<T> extends State<QueryView<T>> {
   Snapshot<T>? _snapshot;
   Object? _error;
   bool _busy = false;
+  bool _paused = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncVisibility();
+  }
+
+  void _syncVisibility() {
+    _paused = widget.pauseWhenHidden && !TickerMode.valuesOf(context).enabled;
+    final listener = _listener;
+    if (listener == null || listener.isPaused == _paused) return;
+    if (_paused) {
+      listener.pause();
+    } else {
+      listener.resume();
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -101,8 +122,8 @@ class _QueryViewState<T> extends State<QueryView<T>> {
   @override
   void didUpdateWidget(QueryView<T> oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.query.resource.key != widget.query.resource.key ||
-        oldWidget.query.cache != widget.query.cache) {
+    if (oldWidget.pauseWhenHidden != widget.pauseWhenHidden) _syncVisibility();
+    if (oldWidget.query.identity != widget.query.identity) {
       _snapshot = null;
       _start(false);
     } else if (oldWidget.refreshKey != widget.refreshKey) {
@@ -132,6 +153,7 @@ class _QueryViewState<T> extends State<QueryView<T>> {
             });
           },
         );
+    if (_paused) _listener?.pause();
   }
 
   void _refresh() {
