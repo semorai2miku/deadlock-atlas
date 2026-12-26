@@ -1,10 +1,12 @@
 # 异锁图鉴 · Deadlock Atlas
 
-**Windows x64 预览版 0.6.0**。在一个 Flutter 客户端里查看赛后战绩、复盘、按补丁和段位统计英雄表现，查图鉴与社区出装。应用直接访问 [Deadlock API](https://api.deadlock-api.com/docs) 和 [Steam 官方公告](https://store.steampowered.com/news/app/1422450?l=schinese)，通过本机 SQLite 复用公开数据，无需自建服务器。
+**Windows x64 预览版 0.7.0**。用 Flutter 查看赛后战绩和玩家排行，按比赛时间复盘装备与技能，按补丁和段位统计英雄表现，查图鉴与社区出装。应用直接访问 [Deadlock API](https://api.deadlock-api.com/docs) 和 [Steam 官方公告](https://store.steampowered.com/news/app/1422450?l=schinese)，通过本机 SQLite 复用公开数据，无需自建服务器。
 
 ![异锁图鉴的个人战绩](docs/previews/atlas-dark.png)
 
-[首页](docs/previews/atlas-home.png) · [组件吸附](docs/previews/atlas-snap.png) · [出装选英雄](docs/previews/atlas-guide-menu.png) · [更新日志](docs/previews/atlas-updates.png) · [收起侧栏](docs/previews/atlas-collapsed.png) · [浅色战绩](docs/previews/atlas-profile.png) · [整场记分板](docs/previews/atlas-match.png) · [经济走势](docs/previews/atlas-trend.png) · [英雄榜](docs/previews/atlas-stats.png) · [筛选段位](docs/previews/atlas-stats-range.png)
+[首页](docs/previews/atlas-home.png) · [组件吸附](docs/previews/atlas-snap.png) · [出装选英雄](docs/previews/atlas-guide-menu.png) · [更新日志](docs/previews/atlas-updates.png) · [收起侧栏](docs/previews/atlas-collapsed.png) · [浅色战绩](docs/previews/atlas-profile.png) · [整场记分板](docs/previews/atlas-match.png) · [经济走势](docs/previews/atlas-trend.png) · [英雄胜率](docs/previews/atlas-stats.png) · [筛选段位](docs/previews/atlas-stats-range.png)
+
+[全局段位榜](docs/previews/atlas-ranks-global.png) · [英雄玩家榜](docs/previews/atlas-ranks-hero.png) · [装备与技能回放](docs/previews/atlas-playback-wide.png) · [浅色回放](docs/previews/atlas-loadout-middle.png)
 
 [物品图鉴](docs/previews/atlas-items.png) · [宽屏](docs/previews/atlas-items-wide.png) · [浅色](docs/previews/atlas-items-light.png) · [窄窗](docs/previews/atlas-items-narrow.png) · [被动效果](docs/previews/atlas-item-detail.png) · [主动效果](docs/previews/atlas-item-active.png) · [合成材料](docs/previews/atlas-item-components.png)
 
@@ -21,12 +23,15 @@
 | 首页 | 拼接个人概览、最近对局、常用英雄、英雄胜率、收藏出装、公开对局、更新日志与快捷搜索 |
 | 我的 | 查看头像、段位和近期变化。按英雄和模式[筛选战绩](docs/previews/atlas-filtered.png)时，胜率、KDA 和近期走势同步更新。每页 10、20 或 50 场，输入页码按回车即可跳转 |
 | 搜索 | 通过昵称选择同名用户，或按数字 ID 查看玩家。按比赛号打开与战绩行相同的对局详情 |
-| 数据 | 按补丁、平均段位和模式查询英雄榜。选择英雄查看装备使用率、胜率、场次与购买时间 |
+| 数据 | 按补丁、平均段位和模式查询英雄胜率。选择英雄查看装备使用率、胜率、场次与购买时间 |
+| 排行 | 按全球段位积分查看玩家，或选定一个英雄查看其玩家排行。每页 100 人，支持跳页和本页筛选，点击玩家直接查看对应天梯战绩 |
 | 图鉴 | 查看英雄武器、成长和技能升级。按价格对照武器、元灵、活力装备，搜索属性和效果，在详情内查看合成关系 |
 | 出装 | 按头像、名称或拼音选择英雄，结合近期修改、收藏和实战样本查看社区方案。保存副本后可独立调整顺序和备注 |
 | 更新 | 启动时检查 Steam 官方简体中文公告，缺少译文时显示英文。可本地检索、离线阅读，同一事件的中英文支持切换 |
 
-**统计口径**　个人胜率按所选范围内去重且胜负明确的对局计算。最近胜率只看这个范围内最近 20 场中的明确结果。翻页不改变统计范围。全局英雄榜默认跟随最新官方补丁，按相邻补丁公告的时间划分版本，并向内取整到小时。对局开局时间决定归属，未单独公告的热修无法精确拆分。段位滑块按双方平均段位过滤。筛选范围与缺失数据的处理见 [Windows 使用说明](docs/windows.md)。
+**从排行看出装**　在「排行 → 英雄排行」选择英雄，点玩家，再从天梯战绩打开对局。记分板左侧头像和名字打开玩家战绩，同行的数值或空白处进入本局明细。拖动时间条查看当时的装备和技能，切换玩家可对比同一时刻的选择。返回键按打开顺序逐层返回。
+
+**统计口径**　个人胜率按所选范围内去重且胜负明确的对局计算。最近胜率只看这个范围内最近 20 场中的明确结果。翻页不改变统计范围。英雄胜率榜默认跟随最新官方补丁，按相邻补丁公告的时间划分版本，并向内取整到小时。对局开局时间决定归属，未单独公告的热修无法精确拆分。段位滑块按双方平均段位过滤。筛选范围与缺失数据的处理见 [Windows 使用说明](docs/windows.md)。
 
 **网络与本机数据**　首次读取需要网络，API 可能延迟、限频或缺少记录。查询会向 `api.deadlock-api.com` 发送玩家昵称或数字 ID、比赛号与筛选条件。图片来自官方素材接口、`assets-bucket.deadlock-api.com` 和 `avatars.steamstatic.com`。公告请求发往 `store.steampowered.com`，不携带玩家身份。昵称候选列表不入库。可分别清理最近查询和缓存，保留关联、首页布局、外观、个人出装和公告归档。应用不读取游戏内存，不注入游戏进程。
 
