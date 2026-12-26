@@ -182,7 +182,11 @@ void main() {
     await tap(tester, '炽焱');
     expect(find.text('燃烧弹'), findsOneWidget);
     await tap(tester, '查看出装');
+    expect(find.text('1,150 场  ·  胜率 53.7%'), findsOneWidget);
+    await tap(tester, '高分局');
+    expect(find.textContaining('平均段位 ≥ 幽虚影 I'), findsOneWidget);
     await tap(tester, '测试方案');
+    expect(find.text('技能解锁'), findsOneWidget);
     await tap(tester, '保存到本机');
     expect(desk.library.guides.single.sections.first.items, [2, 3]);
     await tap(tester, '编辑我的副本');
@@ -192,6 +196,8 @@ void main() {
     await tap(tester, '保存修改');
     expect(desk.library.guides.single.sections.first.items, [3, 2]);
     expect(desk.library.guides.single.note, '新备注');
+    expect(desk.library.guides.single.unlocks, [1]);
+    expect(desk.library.guides.single.levels, [1, 1]);
     expect(tester.takeException(), isNull);
   });
 }

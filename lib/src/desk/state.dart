@@ -43,7 +43,7 @@ class AtlasState extends ChangeNotifier {
   final navigation = ValueNotifier(Section.home);
   Section get section => navigation.value;
   int selectedHero = 1;
-  int guideRequest = 0;
+  bool personalGuides = false;
   final _playerVersions = <int, int>{};
   int versionOf(int account) => _playerVersions[account] ?? 0;
   void refreshPlayer(int account) {
@@ -122,8 +122,14 @@ class AtlasState extends ChangeNotifier {
     });
   }
 
+  void showSavedGuides() {
+    personalGuides = true;
+    notifyListeners();
+    select(Section.guides);
+  }
+
   void showBuilds(int hero) {
-    guideRequest++;
+    personalGuides = false;
     selectedHero = hero;
     notifyListeners();
     select(Section.guides);

@@ -104,9 +104,9 @@ List<RankedGuide> recentGuides(
       continue;
     }
     if (catalog != null &&
-        !guide.sections
+        guide.sections
             .expand((s) => s.items)
-            .any((id) => catalog.byId[id]?.inShop == true)) {
+            .any((id) => catalog.byId[id]?.inShop != true)) {
       continue;
     }
     result.add((guide: guide, sample: usage[guide.id]));

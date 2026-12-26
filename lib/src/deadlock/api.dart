@@ -177,21 +177,33 @@ final class DeadlockApi {
         'hero_ids': '$hero',
       });
 
-  Query<Map<int, Results>> buildStats(int hero, SampleWindow period) => _get(
+  Query<Map<int, Results>> buildStats(
+    int hero,
+    SampleWindow period, {
+    bool highRank = false,
+  }) => _get(
     'analytics/hero-build-stats',
     (json) => buildSamplesFrom(json, hero),
-    {..._scope(period), 'hero_ids': '$hero', 'min_matches': '5'},
+    {
+      ..._scope(period),
+      'hero_ids': '$hero',
+      'min_matches': '5',
+      if (highRank) 'min_average_badge': '91',
+    },
   );
 
-  Query<List<Guide>> builds(int hero, {SampleWindow? period}) =>
-      _get('builds', (json) => guidesFrom(json, hero), {
-        'hero_id': '$hero',
-        'only_latest': 'true',
-        'sort_by': 'weekly_favorites',
-        'sort_direction': 'desc',
-        'min_unix_timestamp': '${(period ?? SampleWindow()).timestamp}',
-        'limit': '30',
-      });
+  Query<List<Guide>> builds(
+    int hero, {
+    SampleWindow? period,
+    bool newest = false,
+  }) => _get('builds', (json) => guidesFrom(json, hero), {
+    'hero_id': '$hero',
+    'only_latest': 'true',
+    'sort_by': newest ? 'updated_at' : 'weekly_favorites',
+    'sort_direction': 'desc',
+    'min_unix_timestamp': '${(period ?? SampleWindow()).timestamp}',
+    'limit': '30',
+  });
 
   Query<List<MatchReport>> latest() => _get('matches/metadata', reportsFrom, {
     'include_player_info': 'true',

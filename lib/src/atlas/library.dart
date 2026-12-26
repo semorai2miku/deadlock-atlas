@@ -7,21 +7,40 @@ import 'package:luma/src/atlas/matches.dart';
 
 /// 本地保存出装副本。远端更新和清理公开缓存都不覆盖用户修改。
 final class SavedGuide {
-  const SavedGuide(this.hero, this.id, this.name, this.note, this.sections);
-  factory SavedGuide.copy(Guide guide) =>
-      SavedGuide(guide.hero, guide.id, guide.title, guide.note, guide.sections);
+  const SavedGuide(
+    this.hero,
+    this.id,
+    this.name,
+    this.note,
+    this.sections, {
+    this.unlocks = const [],
+    this.levels = const [],
+  });
+  factory SavedGuide.copy(Guide guide) => SavedGuide(
+    guide.hero,
+    guide.id,
+    guide.title,
+    guide.note,
+    guide.sections,
+    unlocks: guide.unlocks,
+    levels: guide.levels,
+  );
 
   final int hero;
   final int id;
   final String name;
   final String note;
   final List<GuideSection> sections;
+  final List<int> unlocks;
+  final List<int> levels;
 
   Map<String, Object> toJson() => {
     'hero': hero,
     'id': id,
     'name': name,
     'note': note,
+    'unlocks': unlocks,
+    'levels': levels,
     'sections': [
       for (final section in sections)
         {'name': section.name, 'items': section.items, 'note': section.note},
@@ -48,7 +67,19 @@ final class SavedGuide {
           );
         }
       }
-      return SavedGuide(hero, id, name, note, result);
+      List<int> abilities(String field) => switch (value[field]) {
+        final List<dynamic> list => list.whereType<int>().take(24).toList(),
+        _ => const [],
+      };
+      return SavedGuide(
+        hero,
+        id,
+        name,
+        note,
+        result,
+        unlocks: abilities('unlocks'),
+        levels: abilities('levels'),
+      );
     }
     return null;
   }

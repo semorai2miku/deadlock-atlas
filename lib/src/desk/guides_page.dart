@@ -4,25 +4,20 @@ import 'package:luma/luma_ui.dart';
 import 'package:luma/src/atlas/catalog.dart';
 import 'package:luma/src/atlas/library.dart';
 import 'package:luma/src/desk/catalog_page.dart';
+import 'package:luma/src/desk/community_guides.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/desk/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
-class GuidesPage extends StatefulWidget {
+class GuidesPage extends StatelessWidget {
   const GuidesPage({super.key});
-  @override
-  State<GuidesPage> createState() => _GuidesPageState();
-}
-
-class _GuidesPageState extends State<GuidesPage> {
-  bool _saved = false;
   @override
   Widget build(BuildContext context) {
     final desk = AtlasScope.of(context);
     final active = desk.selectedHero;
     final heroes = desk.heroes;
     final local = desk.library.guides;
-    final saved = _saved && desk.guideRequest == _lastSelection;
+    final saved = desk.personalGuides;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -35,10 +30,8 @@ class _GuidesPageState extends State<GuidesPage> {
               ButtonSegment(value: true, label: Text('我的出装')),
             ],
             selected: {saved},
-            onSelectionChanged: (v) => setState(() {
-              _saved = v.first;
-              _lastSelection = desk.guideRequest;
-            }),
+            onSelectionChanged: (v) =>
+                v.first ? desk.showSavedGuides() : desk.showBuilds(active),
           ),
         ),
         if (!saved) ...[
@@ -97,97 +90,17 @@ class _GuidesPageState extends State<GuidesPage> {
                             ),
                         ],
                       )
-              : QueryView<List<Guide>>(
-                  query: desk.api.builds(active),
-                  builder: (context, data, reload) {
-                    return ReadingPage(
-                      children: [
-                        Wrap(
-                          alignment: WrapAlignment.spaceBetween,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            Text('按每周收藏量排序', style: context.type.titleSmall),
-                            IconButton(
-                              tooltip: '刷新社区方案',
-                              onPressed: data.refreshing ? null : reload,
-                              icon: const Icon(Icons.refresh_rounded),
-                            ),
-                          ],
-                        ),
-                        if (data.value.isEmpty)
-                          const LumaPanel(
-                            child: LumaStatus.empty(title: '这个英雄暂时没有可用方案'),
-                          ),
-                        for (final guide in data.value)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 12),
-                            child: LumaPanel(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                                vertical: 8,
-                              ),
-                              child: InkWell(
-                                borderRadius: BorderRadius.circular(12),
-                                onTap: () => pushPage(
-                                  context,
-                                  GuideDetails(
-                                    SavedGuide.copy(guide),
-                                    personal: false,
-                                  ),
-                                ),
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 4,
-                                    vertical: 8,
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              guide.title.isEmpty
-                                                  ? '出装 #${guide.id}'
-                                                  : guide.title,
-                                              maxLines: 2,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: context.type.titleMedium,
-                                            ),
-                                            const SizedBox(height: 6),
-                                            Text(
-                                              '每周收藏 ${amount(guide.favorites)}  ·  ${guide.sections.length} 组装备  ·  ${guide.updated == null ? '暂无日期' : '${dateText(guide.updated!, withYear: true)} 更新'}',
-                                              style: context.type.bodySmall,
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                      if (desk.library.find(active, guide.id) !=
-                                          null)
-                                        Icon(
-                                          Icons.bookmark_rounded,
-                                          color: context.colors.primary,
-                                        ),
-                                      const SizedBox(width: 12),
-                                      const Icon(Icons.chevron_right_rounded),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        SyncLine(data),
-                      ],
-                    );
-                  },
+              : CommunityGuides(
+                  hero: active,
+                  onSelect: (item) => pushPage(
+                    context,
+                    GuideDetails(SavedGuide.copy(item), personal: false),
+                  ),
                 ),
         ),
       ],
     );
   }
-
-  int _lastSelection = 0;
 }
 
 class GuideDetails extends StatefulWidget {
@@ -217,10 +130,18 @@ class _GuideDetailsState extends State<GuideDetails> {
     if (remove && !await ask(context, '删除本地出装？', '个人调整和备注将一并删除。', '删除')) return;
     if (!mounted) return;
     setState(() => _saving = true);
-    final snapshot = SavedGuide(entry.hero, entry.id, entry.name, _note.text, [
-      for (final g in _groups)
-        GuideSection(g.name, List.unmodifiable(g.items), g.note),
-    ]);
+    final snapshot = SavedGuide(
+      entry.hero,
+      entry.id,
+      entry.name,
+      _note.text,
+      [
+        for (final g in _groups)
+          GuideSection(g.name, List.unmodifiable(g.items), g.note),
+      ],
+      unlocks: entry.unlocks,
+      levels: entry.levels,
+    );
     final ok = await desk.change((l) => l.put(snapshot, remove: remove));
     if (!mounted) return;
     setState(() {
@@ -354,6 +275,12 @@ class _GuideDetailsState extends State<GuideDetails> {
   Widget _sections(BuildContext context, ItemCatalog? catalog) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
+      if (catalog != null &&
+          (widget.guide.unlocks.isNotEmpty || widget.guide.levels.isNotEmpty))
+        Padding(
+          padding: EdgeInsets.only(bottom: context.luma.gap),
+          child: GuideSkills(widget.guide, catalog),
+        ),
       for (final group in _groups)
         Padding(
           padding: EdgeInsets.only(bottom: context.luma.gap),

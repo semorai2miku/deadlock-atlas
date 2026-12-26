@@ -139,6 +139,8 @@ void main() {
     expect(equipment.any((e) => catalog.byId[e.item]?.inShop == true), isTrue);
     final usage = await read(api.buildStats(1, period));
     expect(usage, isNotEmpty);
+    final high = await read(api.buildStats(1, period, highRank: true));
+    expect(high, isNotEmpty);
     final guides = await read(api.builds(1, period: period));
     final ordered = recentGuides(
       guides,
@@ -150,6 +152,10 @@ void main() {
     expect(ordered, isNotEmpty);
     expect(ordered.first.sample?.total, isPositive);
     expect(guides, isNotEmpty);
+    expect(
+      guides.any((g) => g.unlocks.isNotEmpty && g.levels.isNotEmpty),
+      isTrue,
+    );
     expect(
       guides.first.sections
           .expand((s) => s.items)

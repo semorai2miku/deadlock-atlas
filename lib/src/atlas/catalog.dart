@@ -70,6 +70,8 @@ final class Guide {
     required this.updated,
     required this.favorites,
     required this.sections,
+    this.unlocks = const [],
+    this.levels = const [],
   });
   final int id;
   final int hero;
@@ -78,4 +80,6 @@ final class Guide {
   final DateTime? updated;
   final int favorites;
   final List<GuideSection> sections;
+  final List<int> unlocks;
+  final List<int> levels;
 }

@@ -103,7 +103,15 @@ class _HomeTile extends StatelessWidget {
       title: title ?? entry.label,
       trailing: IconButton(
         tooltip: '查看更多${title ?? entry.label}',
-        onPressed: () => desk.select(section),
+        onPressed: () {
+          if (section == Section.guides && desk.library.guides.isNotEmpty) {
+            desk.showSavedGuides();
+          } else if (section == Section.matches) {
+            desk.viewPlayer(null);
+          } else {
+            desk.select(section);
+          }
+        },
         icon: const Icon(Icons.arrow_forward_rounded, size: 19),
         visualDensity: VisualDensity.compact,
       ),
@@ -262,7 +270,7 @@ class _HomeTile extends StatelessWidget {
                     ),
                     const SizedBox(height: 18),
                     FilledButton.tonalIcon(
-                      onPressed: () => desk.select(Section.guides),
+                      onPressed: () => desk.showBuilds(desk.selectedHero),
                       icon: const Icon(Icons.layers_outlined, size: 18),
                       label: const Text('浏览社区出装'),
                     ),

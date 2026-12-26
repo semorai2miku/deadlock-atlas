@@ -303,6 +303,15 @@ class SampleFeeds implements DocumentClient {
               'last_updated_timestamp':
                   DateTime.now().millisecondsSinceEpoch ~/ 1000,
               'details': {
+                'ability_order': {
+                  'currency_changes': [
+                    for (var repeat = 0; repeat < 2; repeat++) ...[
+                      {'ability_id': 1, 'currency_type': 2, 'delta': -1},
+                      {'ability_id': 1, 'currency_type': 1, 'delta': -1},
+                      {'ability_id': 1, 'currency_type': 1, 'delta': -2},
+                    ],
+                  ],
+                },
                 'mod_categories': [
                   {
                     'name': '开局',

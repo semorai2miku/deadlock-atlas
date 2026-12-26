@@ -285,7 +285,18 @@ List<Guide> guidesFrom(Object? data, int hero) {
         );
       }
     }
-    if (sections.isEmpty) continue;
+    if (sections.isEmpty || build['development_build'] == true) continue;
+    final abilityOrder = fields(fields(build['details'])['ability_order']);
+    final unlocks = <int>{};
+    final stages = <(int, int)>{};
+    // 同一个方案可能同时包含旧的顺序和交错顺序。同一技能的同一档只计一次。
+    for (final change in rows(abilityOrder['currency_changes'] ?? [])) {
+      final ability = number(change['ability_id']);
+      final delta = number(change['delta']);
+      if (ability == null || delta == null || delta >= 0) continue;
+      if (change['currency_type'] == 2) unlocks.add(ability);
+      if (change['currency_type'] == 1) stages.add((ability, delta));
+    }
     guides.add(
       Guide(
         id: positive(build['hero_build_id']),
@@ -295,6 +306,8 @@ List<Guide> guidesFrom(Object? data, int hero) {
         updated: instant(build['last_updated_timestamp']),
         favorites: number(row['num_weekly_favorites']) ?? 0,
         sections: sections,
+        unlocks: unlocks.toList(),
+        levels: [for (final step in stages) step.$1],
       ),
     );
   }
@@ -357,6 +370,9 @@ String compactResponse(
     reportsFrom(json);
     return body;
   }
+  if (path.endsWith('/builds')) {
+    return jsonEncode([for (final row in rows(json)) _compactBuild(row)]);
+  }
   if (path.endsWith('/heroes')) {
     heroesFrom(json);
     return jsonEncode([
@@ -395,4 +411,41 @@ String compactResponse(
   }
   rows(json);
   return body;
+}
+
+Json _compactBuild(Json row) {
+  final guide = fields(row['hero_build']);
+  final details = fields(guide['details']);
+  final steps = fields(details['ability_order']);
+  return {
+    'num_weekly_favorites': row['num_weekly_favorites'],
+    'hero_build': {
+      ...pick(guide, [
+        'hero_build_id',
+        'hero_id',
+        'name',
+        'description',
+        'last_updated_timestamp',
+        'development_build',
+      ]),
+      'details': {
+        'ability_order': {
+          'currency_changes': [
+            for (final step in rows(steps['currency_changes'] ?? []))
+              pick(step, ['ability_id', 'currency_type', 'delta']),
+          ],
+        },
+        'mod_categories': [
+          for (final section in rows(details['mod_categories'] ?? []))
+            {
+              ...pick(section, ['name', 'description']),
+              'mods': [
+                for (final mod in rows(section['mods'] ?? []))
+                  pick(mod, ['ability_id']),
+              ],
+            },
+        ],
+      },
+    },
+  };
 }
