@@ -15,7 +15,6 @@ class GuidesPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final desk = AtlasScope.of(context);
     final active = desk.selectedHero;
-    final heroes = desk.heroes;
     final local = desk.library.guides;
     final saved = desk.personalGuides;
     return Column(
@@ -34,31 +33,6 @@ class GuidesPage extends StatelessWidget {
                 v.first ? desk.showSavedGuides() : desk.showBuilds(active),
           ),
         ),
-        if (!saved) ...[
-          Row(
-            children: [
-              HeroIcon(active, size: 44),
-              const SizedBox(width: 12),
-              Expanded(
-                child: DropdownButton<int>(
-                  isExpanded: true,
-                  menuMaxHeight: 420,
-                  underline: const SizedBox.shrink(),
-                  value: heroes.containsKey(active) ? active : null,
-                  hint: Text(desk.heroName(active)),
-                  items: [
-                    for (final hero in heroes.values)
-                      DropdownMenuItem(value: hero.id, child: Text(hero.name)),
-                  ],
-                  onChanged: (id) {
-                    if (id != null) desk.showBuilds(id);
-                  },
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: context.luma.gap),
-        ],
         Expanded(
           child: saved
               ? local.isEmpty

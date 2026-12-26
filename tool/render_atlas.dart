@@ -30,6 +30,38 @@ class _PreviewFeeds extends SampleFeeds {
     }
     final items = catalog;
     if (items == null || items.shop.length < 30) return input;
+    if (uri.path.endsWith('/builds')) {
+      final hero = int.parse(uri.queryParameters['hero_id']!);
+      return [
+        for (final (i, title) in [
+          '灵活对线 · 灵力消耗',
+          '持续输出 · 快速换弹',
+          '节奏推进 · 团队续航',
+        ].indexed)
+          {
+            'num_weekly_favorites': 621 - i * 153,
+            'hero_build': {
+              'hero_id': hero,
+              'hero_build_id': 2772 + i,
+              'name': title,
+              'description': '示例方案',
+              'last_updated_timestamp':
+                  DateTime.now().millisecondsSinceEpoch ~/ 1000 - i * 86400,
+              'details': {
+                'mod_categories': [
+                  {
+                    'name': '开局',
+                    'mods': [
+                      for (final item in items.shop.skip(i * 6).take(8))
+                        {'ability_id': item.id},
+                    ],
+                  },
+                ],
+              },
+            },
+          },
+      ];
+    }
     if (uri.path.endsWith('/item-stats')) {
       return [
         for (final (i, item) in items.shop.take(18).indexed)
@@ -173,6 +205,12 @@ void main() {
     await tester.tap(find.text('幽虚影及以上'));
     await shot('ranks');
     await tester.tap(find.text('取消'));
+    await tester.pumpAndSettle();
+    desk.select(Section.guides);
+    await shot('guides');
+    await tester.tap(find.byKey(const Key('guide-hero')));
+    await shot('guide-menu');
+    await tester.tapAt(const Offset(3, 3));
     await tester.pumpAndSettle();
     desk.select(Section.updates);
     await shot('updates');

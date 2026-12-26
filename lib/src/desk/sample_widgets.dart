@@ -12,20 +12,13 @@ class PeriodChoice extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Tooltip(
     message: '按 UTC 自然日统计，包含今天',
-    child: DropdownButton<int>(
+    child: LumaSelect<int>(
       key: const Key('sample-days'),
       value: period.days,
-      borderRadius: BorderRadius.circular(14),
-      underline: const SizedBox.shrink(),
-      items: const [
-        DropdownMenuItem(value: 7, child: Text('近 7 天')),
-        DropdownMenuItem(value: 30, child: Text('近 30 天')),
-      ],
-      onChanged: (days) {
-        if (days != null && days != period.days) {
-          onChanged(SampleWindow(days: days));
-        }
-      },
+      width: 108,
+      options: const [7, 30],
+      label: (days) => '近 $days 天',
+      onChanged: (days) => onChanged(SampleWindow(days: days)),
     ),
   );
 }

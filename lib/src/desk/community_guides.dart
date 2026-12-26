@@ -30,33 +30,39 @@ class _CommunityGuidesState extends State<CommunityGuides> {
 
   @override
   Widget build(BuildContext context) {
-    final api = AtlasScope.read(context).api;
+    final desk = AtlasScope.of(context);
+    final api = desk.api;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Wrap(
-          spacing: 18,
-          runSpacing: 4,
+          spacing: 10,
+          runSpacing: 6,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            PeriodChoice(_period, (value) => setState(() => _period = value)),
-            DropdownButton<BuildOrder>(
-              underline: const SizedBox.shrink(),
-              value: _order,
-              items: const [
-                DropdownMenuItem(
-                  value: BuildOrder.popular,
-                  child: Text('实战场次优先'),
-                ),
-                DropdownMenuItem(value: BuildOrder.newest, child: Text('最近更新')),
-                DropdownMenuItem(
-                  value: BuildOrder.favorites,
-                  child: Text('每周收藏'),
-                ),
-              ],
-              onChanged: (value) {
-                if (value != null) setState(() => _order = value);
+            HeroChoice(
+              key: const Key('guide-hero'),
+              value: widget.hero,
+              ids: desk.heroes.keys.toList(),
+              onChanged: (id) {
+                if (id != null) desk.showBuilds(id);
               },
+            ),
+            PeriodChoice(_period, (value) => setState(() => _period = value)),
+            LumaSelect<BuildOrder>(
+              value: _order,
+              width: 142,
+              options: const [
+                BuildOrder.popular,
+                BuildOrder.newest,
+                BuildOrder.favorites,
+              ],
+              label: (order) => switch (order) {
+                BuildOrder.popular => '实战场次优先',
+                BuildOrder.newest => '最近更新',
+                BuildOrder.favorites => '每周收藏',
+              },
+              onChanged: (order) => setState(() => _order = order),
             ),
             Tooltip(
               message: '对局平均段位至少为幽虚影 I，且该方案至少收录 5 场',
@@ -76,7 +82,7 @@ class _CommunityGuidesState extends State<CommunityGuides> {
             ),
           ],
         ),
-        const SizedBox(height: 6),
+        SizedBox(height: context.luma.gap),
         Expanded(
           child: QueryView<List<Guide>>(
             query: api.builds(

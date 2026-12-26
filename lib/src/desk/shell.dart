@@ -244,23 +244,14 @@ class _Settings extends StatelessWidget {
               LumaTile(
                 icon: Icons.contrast_rounded,
                 title: '主题',
-                trailing: DropdownButton<AppearanceMode>(
+                trailing: LumaSelect<AppearanceMode>(
                   value: appearance.mode,
-                  underline: const SizedBox.shrink(),
-                  items: const [
-                    DropdownMenuItem(
-                      value: AppearanceMode.system,
-                      child: Text('跟随系统'),
-                    ),
-                    DropdownMenuItem(
-                      value: AppearanceMode.light,
-                      child: Text('浅色'),
-                    ),
-                    DropdownMenuItem(
-                      value: AppearanceMode.dark,
-                      child: Text('深色'),
-                    ),
-                  ],
+                  options: AppearanceMode.values,
+                  label: (mode) => switch (mode) {
+                    AppearanceMode.system => '跟随系统',
+                    AppearanceMode.light => '浅色',
+                    AppearanceMode.dark => '深色',
+                  },
                   onChanged: (mode) =>
                       onChange(appearance.copyWith(mode: mode)),
                 ),

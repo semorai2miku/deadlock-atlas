@@ -34,21 +34,15 @@ class _ResultsDialogState extends State<_ResultsDialog> {
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           const Text('常用英雄'),
-          DropdownButton<bool>(
+          LumaSelect<bool>(
             value: _all,
-            isDense: true,
-            underline: const SizedBox.shrink(),
-            items: [
-              DropdownMenuItem(
-                value: false,
-                child: Text('近 ${history.recent.length} 场'),
-              ),
-              DropdownMenuItem(
-                value: true,
-                child: Text('全部收录 (${history.games.length})'),
-              ),
-            ],
-            onChanged: (value) => setState(() => _all = value ?? true),
+            width: 184,
+            menuWidth: 210,
+            options: const [true, false],
+            label: (all) => all
+                ? '全部收录 (${history.games.length})'
+                : '近 ${history.recent.length} 场',
+            onChanged: (value) => setState(() => _all = value),
           ),
         ],
       ),

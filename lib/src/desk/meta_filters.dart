@@ -194,23 +194,13 @@ class MetaControls extends StatelessWidget {
           ),
         ),
         RankFilter(query.ranks, filters.selectRanks),
-        DropdownButton<MetaMode>(
+        LumaSelect<MetaMode>(
           key: const Key('meta-mode'),
           value: query.mode,
-          isDense: true,
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-          borderRadius: BorderRadius.circular(12),
-          underline: const SizedBox.shrink(),
-          items: [
-            for (final mode in MetaMode.values)
-              DropdownMenuItem(
-                value: mode,
-                child: Text(mode.label, style: context.type.bodyMedium),
-              ),
-          ],
-          onChanged: (value) {
-            if (value != null) filters.selectMode(value);
-          },
+          width: 118,
+          options: MetaMode.values,
+          label: (mode) => mode.label,
+          onChanged: filters.selectMode,
         ),
       ],
     );

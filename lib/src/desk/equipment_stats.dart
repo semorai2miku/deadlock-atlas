@@ -106,40 +106,21 @@ class _EquipmentStatsState extends State<EquipmentStats> {
                                 ),
                               ),
                             ),
-                            DropdownButton<String>(
-                              underline: const SizedBox.shrink(),
+                            LumaSelect<String>(
                               value: _category,
-                              items: [
-                                for (final category in ['全部', '武器', '活力', '元灵'])
-                                  DropdownMenuItem(
-                                    value: category,
-                                    child: Text(category),
-                                  ),
-                              ],
-                              onChanged: (name) {
-                                if (name != null) {
-                                  setState(() => _category = name);
-                                }
-                              },
+                              options: const ['全部', '武器', '活力', '元灵'],
+                              width: 84,
+                              label: (category) => category,
+                              onChanged: (category) =>
+                                  setState(() => _category = category),
                             ),
-                            DropdownButton<bool>(
-                              underline: const SizedBox.shrink(),
+                            LumaSelect<bool>(
                               value: _byWins,
-                              items: const [
-                                DropdownMenuItem(
-                                  value: false,
-                                  child: Text('按使用率'),
-                                ),
-                                DropdownMenuItem(
-                                  value: true,
-                                  child: Text('按胜率'),
-                                ),
-                              ],
-                              onChanged: (wins) {
-                                if (wins != null) {
-                                  setState(() => _byWins = wins);
-                                }
-                              },
+                              width: 112,
+                              options: const [false, true],
+                              label: (wins) => wins ? '按胜率' : '按使用率',
+                              onChanged: (wins) =>
+                                  setState(() => _byWins = wins),
                             ),
                           ],
                         ),

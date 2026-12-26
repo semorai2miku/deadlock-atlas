@@ -169,19 +169,13 @@ class _StatsPageState extends State<StatsPage> {
                 ),
               ),
               const SizedBox(width: 10),
-              DropdownButton<HeroOrder>(
+              LumaSelect<HeroOrder>(
                 key: const Key('stats-order'),
-                underline: const SizedBox.shrink(),
                 value: _order,
-                items: [
-                  for (final order in HeroOrder.values)
-                    DropdownMenuItem(value: order, child: Text(order.label)),
-                ],
-                onChanged: (order) {
-                  if (order != null) {
-                    setState(() => _order = order);
-                  }
-                },
+                width: 108,
+                options: HeroOrder.values,
+                label: (order) => order.label,
+                onChanged: (order) => setState(() => _order = order),
               ),
             ],
           ),

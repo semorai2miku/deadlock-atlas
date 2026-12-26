@@ -309,6 +309,46 @@ class ItemIcon extends StatelessWidget {
   }
 }
 
+/// 战绩仅列出使用过的英雄，出装页使用完整的可选英雄列表。
+class HeroChoice extends StatelessWidget {
+  const HeroChoice({
+    required this.value,
+    required this.ids,
+    required this.onChanged,
+    this.includeAll = false,
+    super.key,
+  });
+  final List<int> ids;
+  final int? value;
+  final ValueChanged<int?> onChanged;
+  final bool includeAll;
+  @override
+  Widget build(BuildContext context) {
+    final desk = AtlasScope.of(context);
+    return LumaSelect<int?>(
+      value: value,
+      options: [if (includeAll) null, ...ids],
+      width: includeAll ? 166 : 208,
+      menuWidth: 248,
+      label: (id) => id == null ? '全部英雄' : desk.heroName(id),
+      leading: (id) => id == null
+          ? const SizedBox.square(
+              dimension: 26,
+              child: Icon(Icons.groups_outlined, size: 21),
+            )
+          : HeroIcon(id, size: 26),
+      accent: includeAll && value != null,
+      optionKey: (id) => Key('hero-option-$id'),
+      searchKey: Key(includeAll ? 'filter-hero-search' : 'guide-hero-search'),
+      searchHint: '搜索英雄或拼音',
+      matches: (id, text) =>
+          id != null &&
+          (desk.heroes[id]?.matches(text) ?? desk.heroName(id).contains(text)),
+      onChanged: onChanged,
+    );
+  }
+}
+
 class HeroIcon extends StatelessWidget {
   const HeroIcon(this.id, {this.size = 40, super.key});
   final int id;

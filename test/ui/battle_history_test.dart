@@ -33,7 +33,7 @@ Future<void> choose(WidgetTester tester, String id, String label) async {
   await tester.tap(find.byKey(Key('filter-$id')));
   await tester.pumpAndSettle();
   final option = find.descendant(
-    of: find.byType(MenuItemButton),
+    of: find.byKey(const Key('luma-options')),
     matching: find.text(label),
   );
   await tester.tap(option.hitTestable().first);

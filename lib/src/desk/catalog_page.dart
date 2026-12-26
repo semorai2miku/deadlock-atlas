@@ -118,74 +118,40 @@ class _CatalogPageState extends State<CatalogPage> {
                                   child: Row(
                                     children: [
                                       if (!wide) ...[
-                                        DropdownButton<ItemKind>(
+                                        LumaSelect<ItemKind>(
                                           key: const Key('item-kind'),
                                           value: _kind,
-                                          underline: const SizedBox.shrink(),
-                                          items: [
-                                            for (final kind in ItemKind.values)
-                                              DropdownMenuItem(
-                                                value: kind,
-                                                child: Text(kind.title),
-                                              ),
-                                          ],
-                                          onChanged: (v) {
-                                            if (v != null) choose(v);
-                                          },
+                                          width: 128,
+                                          options: ItemKind.values,
+                                          label: (kind) => kind.title,
+                                          onChanged: choose,
                                         ),
                                         const SizedBox(width: 12),
                                       ],
-                                      DropdownButton<String>(
+                                      LumaSelect<String>(
                                         value: _type,
-                                        underline: const SizedBox.shrink(),
-                                        items: [
-                                          for (final type in [
-                                            '全部',
-                                            '武器',
-                                            '活力',
-                                            '元灵',
-                                          ])
-                                            DropdownMenuItem(
-                                              value: type,
-                                              child: Text(
-                                                type == '全部' ? '全部类型' : type,
-                                              ),
-                                            ),
-                                        ],
-                                        onChanged: (value) {
-                                          if (value != null) {
-                                            setState(() => _type = value);
-                                          }
-                                        },
+                                        options: const ['全部', '武器', '活力', '元灵'],
+                                        label: (type) =>
+                                            type == '全部' ? '全部类型' : type,
+                                        onChanged: (type) =>
+                                            setState(() => _type = type),
                                       ),
-                                      const SizedBox(width: 14),
+                                      const SizedBox(width: 12),
                                       if (_kind != ItemKind.legendary)
-                                        DropdownButton<int>(
+                                        LumaSelect<int>(
                                           value: _tier,
-                                          underline: const SizedBox.shrink(),
-                                          items: [
-                                            const DropdownMenuItem(
-                                              value: 0,
-                                              child: Text('全部阶级'),
-                                            ),
-                                            for (
-                                              var tier = 1;
-                                              tier <=
-                                                  (_kind == ItemKind.enhanced
-                                                      ? 5
-                                                      : 4);
-                                              tier++
-                                            )
-                                              DropdownMenuItem(
-                                                value: tier,
-                                                child: Text('T$tier'),
-                                              ),
+                                          options: [
+                                            0,
+                                            1,
+                                            2,
+                                            3,
+                                            4,
+                                            if (_kind == ItemKind.enhanced) 5,
                                           ],
-                                          onChanged: (value) {
-                                            if (value != null) {
-                                              setState(() => _tier = value);
-                                            }
-                                          },
+                                          label: (tier) =>
+                                              tier == 0 ? '全部阶级' : 'T$tier',
+                                          onChanged: (tier) =>
+                                              setState(() => _tier = tier),
                                         ),
                                       const SizedBox(width: 16),
                                       Text(

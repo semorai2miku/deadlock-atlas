@@ -1,7 +1,6 @@
 import 'package:luma/luma_ui.dart';
 import 'package:luma/src/atlas/battle_log.dart';
 import 'package:luma/src/atlas/matches.dart';
-import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/desk/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -21,47 +20,31 @@ class BattleFilters extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final desk = AtlasScope.of(context);
     final hero = value.hero;
     return Wrap(
       spacing: 8,
       runSpacing: 6,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        _Selector(
-          id: 'hero',
-          width: 150,
-          selected: hero != null,
-          text: hero == null ? '全部英雄' : desk.heroName(hero),
-          menu: (controller) => [
-            _HeroChoices(
-              ids: history.allHeroes.map((entry) => entry.key).toList(),
-              selected: hero,
-              onSelect: (id) {
-                controller.close();
-                onChanged((hero: id, mode: value.mode));
-              },
-            ),
-          ],
+        HeroChoice(
+          key: const Key('filter-hero'),
+          value: hero,
+          ids: history.allHeroes.map((entry) => entry.key).toList(),
+          includeAll: true,
+          onChanged: (id) => onChanged((hero: id, mode: value.mode)),
         ),
-        _Selector(
-          id: 'mode',
-          width: 116,
-          selected: value.mode != null,
-          text: value.mode?.label ?? '全部模式',
-          menu: (_) => [
-            for (final kind in <MatchKind?>[
-              null,
-              MatchKind.ranked,
-              MatchKind.casual,
-              MatchKind.brawl,
-            ])
-              _Option(
-                label: kind?.label ?? '全部模式',
-                checked: value.mode == kind,
-                onTap: () => onChanged((hero: hero, mode: kind)),
-              ),
+        LumaSelect<MatchKind?>(
+          key: const Key('filter-mode'),
+          value: value.mode,
+          options: const [
+            null,
+            MatchKind.ranked,
+            MatchKind.casual,
+            MatchKind.brawl,
           ],
+          label: (kind) => kind?.label ?? '全部模式',
+          onChanged: (kind) => onChanged((hero: hero, mode: kind)),
+          accent: value.mode != null,
         ),
         if (value != noFilters)
           TextButton.icon(
@@ -74,200 +57,6 @@ class BattleFilters extends StatelessWidget {
             label: const Text('重置'),
           ),
       ],
-    );
-  }
-}
-
-class _Selector extends StatefulWidget {
-  const _Selector({
-    required this.id,
-    required this.text,
-    required this.width,
-    required this.menu,
-    this.selected = false,
-  });
-  final String id;
-  final String text;
-  final double width;
-  final bool selected;
-  final List<Widget> Function(MenuController) menu;
-
-  @override
-  State<_Selector> createState() => _SelectorState();
-}
-
-class _SelectorState extends State<_Selector> {
-  final _controller = MenuController();
-
-  @override
-  Widget build(BuildContext context) {
-    final tint = widget.selected
-        ? context.colors.primary
-        : context.colors.onSurface;
-    return MenuAnchor(
-      controller: _controller,
-      alignmentOffset: const Offset(0, 5),
-      menuChildren: widget.menu(_controller),
-      builder: (_, controller, _) => SizedBox(
-        width:
-            widget.width *
-            (MediaQuery.textScalerOf(context).scale(14) / 14).clamp(1, 1.5),
-        child: OutlinedButton(
-          key: Key('filter-${widget.id}'),
-          onPressed: () =>
-              controller.isOpen ? controller.close() : controller.open(),
-          style: OutlinedButton.styleFrom(
-            backgroundColor: widget.selected
-                ? context.luma.selection
-                : context.luma.panel,
-            foregroundColor: tint,
-            side: BorderSide(
-              color: widget.selected
-                  ? tint.withValues(alpha: .45)
-                  : context.luma.line,
-            ),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-            ),
-            minimumSize: const Size(0, 38),
-            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  widget.text,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              const SizedBox(width: 6),
-              Icon(Icons.keyboard_arrow_down_rounded, size: 18, color: tint),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Option extends StatelessWidget {
-  const _Option({
-    required this.label,
-    required this.onTap,
-    required this.checked,
-  });
-  final String label;
-  final VoidCallback onTap;
-  final bool checked;
-
-  @override
-  Widget build(BuildContext context) => MenuItemButton(
-    onPressed: onTap,
-    trailingIcon: checked
-        ? Icon(Icons.check_rounded, size: 17, color: context.colors.primary)
-        : null,
-    child: Text(label),
-  );
-}
-
-class _HeroChoices extends StatefulWidget {
-  const _HeroChoices({
-    required this.ids,
-    required this.selected,
-    required this.onSelect,
-  });
-  final List<int> ids;
-  final int? selected;
-  final ValueChanged<int?> onSelect;
-  @override
-  State<_HeroChoices> createState() => _HeroChoicesState();
-}
-
-class _HeroChoicesState extends State<_HeroChoices> {
-  String _text = '';
-  @override
-  Widget build(BuildContext context) {
-    final desk = AtlasScope.of(context);
-    final list = <int?>[
-      if (_text.isEmpty) null,
-      for (final id in widget.ids)
-        if (desk.heroes[id]?.matches(_text) ??
-            desk.heroName(id).contains(_text))
-          id,
-    ];
-    return SizedBox(
-      width: 245,
-      height: (MediaQuery.sizeOf(context).height * .52).clamp(168, 360),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(10, 6, 10, 8),
-            child: TextField(
-              key: const Key('filter-hero-search'),
-              autofocus: true,
-              onChanged: (s) => setState(() => _text = s.trim()),
-              onSubmitted: (_) {
-                if (list.isNotEmpty) widget.onSelect(list.first);
-              },
-              decoration: const InputDecoration(
-                isDense: true,
-                hintText: '搜索英雄或拼音',
-                prefixIcon: Icon(Icons.search_rounded, size: 19),
-              ),
-            ),
-          ),
-          Expanded(
-            child: list.isEmpty
-                ? const Center(child: Text('没有用过该英雄'))
-                : ListView.builder(
-                    primary: false,
-                    key: ValueKey(_text),
-                    itemCount: list.length,
-                    itemBuilder: (context, index) {
-                      final id = list[index];
-                      return InkWell(
-                        key: Key('hero-option-$id'),
-                        onTap: () => widget.onSelect(id),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 15,
-                            vertical: 8,
-                          ),
-                          child: Row(
-                            children: [
-                              if (id == null)
-                                const SizedBox.square(
-                                  dimension: 28,
-                                  child: Icon(Icons.groups_outlined),
-                                )
-                              else
-                                HeroIcon(id, size: 28),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Text(
-                                  id == null ? '全部英雄' : desk.heroName(id),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                              if (widget.selected == id)
-                                Icon(
-                                  Icons.check_rounded,
-                                  size: 17,
-                                  color: context.colors.primary,
-                                ),
-                            ],
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-          ),
-        ],
-      ),
     );
   }
 }
@@ -298,18 +87,13 @@ class BattlePager extends StatelessWidget {
               const SizedBox(width: 14),
             ],
             if (layout.sizes)
-              _Selector(
-                id: 'size',
-                text: '${page.size} 场 / 页',
-                width: 124,
-                menu: (_) => [
-                  for (final size in [10, 20, 50])
-                    _Option(
-                      label: '$size 场 / 页',
-                      checked: size == page.size,
-                      onTap: () => onSize(size),
-                    ),
-                ],
+              LumaSelect<int>(
+                key: const Key('filter-size'),
+                value: page.size,
+                options: const [10, 20, 50],
+                width: 126,
+                label: (size) => '$size 场 / 页',
+                onChanged: onSize,
               ),
             const Spacer(),
             IconButton(
