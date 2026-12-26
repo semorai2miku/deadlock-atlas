@@ -30,12 +30,11 @@ class HeroDetails extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     AtlasImage(
                       hero.card ?? hero.icon,
-                      size: MediaQuery.sizeOf(context).width < 600 ? 64 : 122,
-                      radius: 17,
+                      size: 62,
+                      radius: 14,
                       label: hero.name,
                     ),
                     SizedBox(width: context.luma.gap),
@@ -43,47 +42,21 @@ class HeroDetails extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            hero.role.isEmpty ? hero.name : hero.role,
-                            style: context.type.titleLarge,
-                          ),
-                          const SizedBox(height: 10),
-                          Text(
-                            hero.description,
-                            style: context.type.bodyLarge?.copyWith(
-                              height: 1.6,
-                            ),
-                          ),
-                          if (hero.complexity != null) ...[
-                            const SizedBox(height: 9),
+                          Text('初始属性', style: context.type.titleLarge),
+                          if (hero.complexity != null)
                             Text(
                               '操作难度  ${hero.complexity}',
                               style: context.type.bodySmall,
                             ),
-                          ],
                         ],
                       ),
                     ),
                   ],
                 ),
-                if (hero.lore.isNotEmpty)
-                  ExpansionTile(
-                    tilePadding: EdgeInsets.zero,
-                    title: const Text('角色故事'),
-                    children: [
-                      SelectableText(
-                        hero.lore,
-                        style: context.type.bodyLarge?.copyWith(height: 1.7),
-                      ),
-                    ],
-                  ),
+                if (hero.stats.isNotEmpty) ...[gap, AttributeGrid(hero.stats)],
               ],
             ),
           ),
-          if (hero.stats.isNotEmpty) ...[
-            gap,
-            LumaPanel(title: '初始属性', child: AttributeGrid(hero.stats)),
-          ],
           gap,
           QueryView<ItemCatalog>(
             query: desk.api.items(),

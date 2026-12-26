@@ -99,12 +99,11 @@ class _CatalogPageState extends State<CatalogPage> {
                       return _GridButton(
                         leading: AtlasImage(
                           hero.icon,
-                          size: 58,
+                          size: 52,
                           label: hero.name,
                           radius: 14,
                         ),
                         title: hero.name,
-                        subtitle: hero.role,
                         onTap: () => pushPage(context, HeroDetails(hero)),
                       );
                     },
@@ -124,13 +123,13 @@ class _CatalogGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
     return LumaResponsive(
-      select: (width) => (width / 250).floor().clamp(1, 5),
+      select: (width) => (width / 212).floor().clamp(1, 6),
       builder: (columns) {
         return GridView.builder(
           padding: const EdgeInsets.only(bottom: 24),
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: columns,
-            mainAxisExtent: 100 * scale.clamp(1, 2),
+            mainAxisExtent: 80 * scale.clamp(1, 1.6),
             crossAxisSpacing: 12,
             mainAxisSpacing: 12,
           ),
@@ -146,12 +145,10 @@ class _GridButton extends StatelessWidget {
   const _GridButton({
     required this.leading,
     required this.title,
-    required this.subtitle,
     required this.onTap,
   });
   final Widget leading;
   final String title;
-  final String subtitle;
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) => Material(
@@ -161,29 +158,17 @@ class _GridButton extends StatelessWidget {
     child: InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(12),
         child: Row(
           children: [
             leading,
             const SizedBox(width: 14),
             Expanded(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: context.type.titleMedium,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    subtitle,
-                    style: context.type.bodySmall,
-                    overflow: TextOverflow.ellipsis,
-                    maxLines: 2,
-                  ),
-                ],
+              child: Text(
+                title,
+                style: context.type.titleMedium,
+                overflow: TextOverflow.ellipsis,
+                maxLines: 2,
               ),
             ),
           ],

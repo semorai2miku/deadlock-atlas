@@ -21,7 +21,6 @@ Map<int, HeroEntry> heroesFrom(Object? data) {
   for (final row in rows(data)) {
     final id = positive(row['id']);
     final images = fields(row['images']);
-    final description = fields(row['description']);
     final items = fields(row['items']);
     heroes[id] = HeroEntry(
       id: id,
@@ -29,15 +28,12 @@ Map<int, HeroEntry> heroesFrom(Object? data) {
       alias: plain(row['search_name']),
       icon: picture(images['icon_image_small_webp']),
       card: picture(images['icon_hero_card_webp']),
-      role: plain(description['role']),
-      lore: plain(description['lore']),
       weapon: items['weapon_primary'] is String
           ? items['weapon_primary'] as String
           : null,
       complexity: number(row['complexity']),
       stats: _heroLines(fields(row['starting_stats']), _starting),
       growth: _heroLines(fields(row['standard_level_up_upgrades']), _growth),
-      description: plain(description['playstyle']),
       skills: [
         for (var j = 1; j <= 4; j++)
           if (items['signature$j'] case final String name) name,
@@ -92,7 +88,7 @@ List<PropertyLine> _heroLines(
 List<Json> compactHeroes(Object? data) => [
   for (final row in rows(data))
     {
-      ...pick(row, ['id', 'name', 'search_name', 'complexity', 'description']),
+      ...pick(row, ['id', 'name', 'search_name', 'complexity']),
       'images': pick(fields(row['images']), [
         'icon_image_small_webp',
         'icon_hero_card_webp',

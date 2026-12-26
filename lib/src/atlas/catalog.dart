@@ -50,12 +50,9 @@ final class HeroEntry {
     required this.alias,
     required this.icon,
     required this.card,
-    required this.role,
-    required this.description,
     required this.skills,
     this.weapon,
     this.complexity,
-    this.lore = '',
     this.stats = const [],
     this.growth = const [],
   });
@@ -64,12 +61,9 @@ final class HeroEntry {
   final String alias;
   final String? icon;
   final String? card;
-  final String role;
-  final String description;
   final List<String> skills;
   final String? weapon;
   final int? complexity;
-  final String lore;
   final List<PropertyLine> stats;
   final List<PropertyLine> growth;
 

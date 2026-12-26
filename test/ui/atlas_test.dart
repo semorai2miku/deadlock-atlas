@@ -200,7 +200,11 @@ void main() {
     await tap(tester, '图鉴');
     await tester.enterText(find.byType(TextField), 'chiyan');
     await tester.pumpAndSettle();
+    expect(find.text('测试英雄'), findsNothing);
     await tap(tester, '炽焱');
+    expect(find.text('测试英雄'), findsNothing);
+    expect(find.textContaining('测试用的英雄介绍'), findsNothing);
+    expect(find.text('角色故事'), findsNothing);
     expect(find.text('初始属性'), findsOneWidget);
     expect(find.text('54.5'), findsOneWidget);
     expect(find.textContaining('燃烧弹'), findsOneWidget);
