@@ -146,142 +146,150 @@ class _HistoryViewState extends State<_HistoryView> {
     final refresh = desk.versionOf(account);
     final empty = history.games.isEmpty;
     final gap = context.luma.gap;
-    return LumaResponsive(
+    final historyList = LumaResponsive(
       select: (width) => (
         columns: battleColumns(width),
         inline: width >= 748,
         roomy: width >= 880,
       ),
-      builder: (layout) {
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(
-              child: CustomScrollView(
-                key: const Key('history-scroll'),
-                controller: _scroll,
-                slivers: [
-                  SliverToBoxAdapter(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        PlayerHeader(
-                          account,
-                          refresh: refresh,
-                          trend: history.rankedTrend,
-                          title: widget.title,
-                          leading: widget.onBack == null
-                              ? null
-                              : IconButton(
-                                  tooltip: '返回查询',
-                                  onPressed: widget.onBack,
-                                  icon: const Icon(Icons.arrow_back_rounded),
-                                ),
-                          action: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              if (!empty)
-                                IconButton(
-                                  tooltip: '常用英雄',
-                                  onPressed: () =>
-                                      showHeroResults(context, history),
-                                  icon: const Icon(Icons.groups_outlined),
-                                ),
-                              IconButton(
-                                tooltip: '刷新战绩',
-                                onPressed: widget.data.refreshing
-                                    ? null
-                                    : () => desk.refreshPlayer(account),
-                                icon: const Icon(Icons.refresh_rounded),
-                              ),
-                              ?widget.accountAction,
-                            ],
-                          ),
+      builder: (layout) => CustomScrollView(
+        key: const Key('history-scroll'),
+        controller: _scroll,
+        slivers: [
+          SliverToBoxAdapter(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                PlayerHeader(
+                  account,
+                  refresh: refresh,
+                  trend: history.rankedTrend,
+                  title: widget.title,
+                  leading: widget.onBack == null
+                      ? null
+                      : IconButton(
+                          tooltip: '返回查询',
+                          onPressed: widget.onBack,
+                          icon: const Icon(Icons.arrow_back_rounded),
                         ),
-                        SizedBox(height: gap),
-                        const Divider(),
-                        if (!empty) ...[
-                          Padding(
-                            padding: EdgeInsets.symmetric(vertical: gap + 5),
-                            child: _Overview(
-                              _log.selection,
-                              filtered: _filter != noFilters,
-                              account: account,
-                              inline: layout.inline,
-                              roomy: layout.roomy,
-                            ),
-                          ),
-                          Row(
-                            children: [
-                              Text(
-                                '最近对局',
-                                style: context.type.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              const SizedBox(width: 16),
-                              Expanded(
-                                child: Align(
-                                  alignment: Alignment.centerRight,
-                                  child: SyncLine(widget.data),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 10),
-                          BattleFilters(
-                            history: history,
-                            value: _filter,
-                            onChanged: _setFilter,
-                          ),
-                          const SizedBox(height: 12),
-                        ],
-                      ],
+                  action: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (!empty)
+                        IconButton(
+                          tooltip: '常用英雄',
+                          onPressed: () => showHeroResults(context, history),
+                          icon: const Icon(Icons.groups_outlined),
+                        ),
+                      IconButton(
+                        tooltip: '刷新战绩',
+                        onPressed: widget.data.refreshing
+                            ? null
+                            : () => desk.refreshPlayer(account),
+                        icon: const Icon(Icons.refresh_rounded),
+                      ),
+                      ?widget.accountAction,
+                    ],
+                  ),
+                ),
+                SizedBox(height: gap),
+                const Divider(),
+                if (!empty) ...[
+                  Padding(
+                    padding: EdgeInsets.symmetric(vertical: gap + 5),
+                    child: _Overview(
+                      _log.selection,
+                      filtered: _filter != noFilters,
+                      account: account,
+                      inline: layout.inline,
+                      roomy: layout.roomy,
                     ),
                   ),
-                  if (_page.games.isEmpty)
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 30),
-                        child: Column(
-                          children: [
-                            LumaStatus.empty(
-                              title: empty ? '暂无公开战绩' : '没有符合条件的对局',
-                              message: empty
-                                  ? '请核对账号，刚结束的比赛可能还未收录。'
-                                  : '可更换英雄或对局模式。',
-                            ),
-                            TextButton(
-                              onPressed: empty
-                                  ? () => desk.refreshPlayer(account)
-                                  : () => _setFilter(noFilters),
-                              child: Text(empty ? '重新查询' : '清空筛选'),
-                            ),
-                          ],
+                  Row(
+                    children: [
+                      Text(
+                        '最近对局',
+                        style: context.type.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
-                    )
-                  else
-                    BattleTable(
-                      api: desk.api,
-                      account: account,
-                      page: _page,
-                      columns: layout.columns,
-                      refresh: refresh,
-                    ),
-                  const SliverToBoxAdapter(child: SizedBox(height: 10)),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: SyncLine(widget.data),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  BattleFilters(
+                    history: history,
+                    value: _filter,
+                    onChanged: _setFilter,
+                  ),
+                  const SizedBox(height: 12),
                 ],
+              ],
+            ),
+          ),
+          if (_page.games.isEmpty)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 30),
+                child: Column(
+                  children: [
+                    LumaStatus.empty(
+                      title: empty ? '暂无公开战绩' : '没有符合条件的对局',
+                      message: empty ? '请核对账号，刚结束的比赛可能还未收录。' : '可更换英雄或对局模式。',
+                    ),
+                    TextButton(
+                      onPressed: empty
+                          ? () => desk.refreshPlayer(account)
+                          : () => _setFilter(noFilters),
+                      child: Text(empty ? '重新查询' : '清空筛选'),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          else
+            BattleTable(
+              api: desk.api,
+              account: account,
+              page: _page,
+              columns: layout.columns,
+              refresh: refresh,
+            ),
+          const SliverToBoxAdapter(child: SizedBox(height: 10)),
+        ],
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          // 滚动条覆盖外层留白，表头、走势和对局行都用扣除留白后的宽度排版。
+          child: Scrollbar(
+            key: const Key('history-scrollbar'),
+            controller: _scroll,
+            child: ScrollConfiguration(
+              behavior: ScrollConfiguration.of(context)
+                  .copyWith(scrollbars: false),
+              child: Padding(
+                padding: const EdgeInsetsDirectional.only(end: 20),
+                child: historyList,
               ),
             ),
-            if (_page.total > 0)
-              BattlePager(
-                page: _page,
-                onPage: _turn,
-                onSize: (n) => _turn(1, size: n),
-              ),
-          ],
-        );
-      },
+          ),
+        ),
+        if (_page.total > 0)
+          BattlePager(
+            page: _page,
+            onPage: _turn,
+            onSize: (n) => _turn(1, size: n),
+          ),
+      ],
     );
   }
 }

@@ -4,6 +4,7 @@ import 'package:luma/src/atlas/battle_log.dart';
 import 'package:luma/src/atlas/library.dart';
 import 'package:luma/src/atlas/matches.dart';
 import 'package:luma/src/desk/battle_filters.dart';
+import 'package:luma/src/desk/profile.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -45,6 +46,35 @@ Future<void> choose(WidgetTester tester, String id, String label) async {
 }
 
 void main() {
+  testWidgets('个人页和临时战绩的滚动条均独占右侧留白，底部时间列可见', (tester) async {
+    final sample = SampleFeeds()..games = 55;
+    await openHistory(tester, sample: sample, size: const Size(1340, 800));
+    final viewport = find.byKey(const Key('history-scroll'));
+    final bar = find.byKey(const Key('history-scrollbar'));
+    Future<void> check() async {
+      final box = tester.getRect(viewport);
+      final track = tester.getRect(bar);
+      expect(track.right - box.right, greaterThanOrEqualTo(18));
+      expect(
+        find.descendant(of: viewport, matching: find.byType(Scrollbar)),
+        findsNothing,
+      );
+      final scroll = tester.widget<CustomScrollView>(viewport).controller!;
+      expect(tester.widget<Scrollbar>(bar).controller, same(scroll));
+      scroll.jumpTo(scroll.position.maxScrollExtent);
+      await settleStats(tester);
+      final last = tester.getRect(find.byKey(const Key('match-100045')));
+      expect(last.right, lessThanOrEqualTo(box.right));
+      expect(last.bottom, lessThanOrEqualTo(box.bottom));
+      expect(tester.takeException(), isNull);
+    }
+
+    await check();
+    openPlayerHistory(tester.element(viewport), 43);
+    await settleStats(tester);
+    await check();
+  });
+
   testWidgets('小窗口只查基础信息，放宽后才加载战斗数据', (tester) async {
     final sample = SampleFeeds();
     await openHistory(tester, sample: sample, size: const Size(520, 660));
