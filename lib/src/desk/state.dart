@@ -17,6 +17,7 @@ enum Section {
   guides,
   updates,
   settings,
+  about,
 }
 
 class StatFilters extends ChangeNotifier {
@@ -139,6 +140,7 @@ class AtlasState extends ChangeNotifier {
     mountedPages.add(next);
     navigation.value = next;
     if (next != Section.settings &&
+        next != Section.about &&
         heroes.isEmpty &&
         !loadingHeroes &&
         !heroError) {

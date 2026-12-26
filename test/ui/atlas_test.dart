@@ -140,6 +140,7 @@ void main() {
     expect(desk.library.recent, [88]);
     expect(find.text('好友代码  77'), findsOneWidget);
     await tap(tester, '设置');
+    await tap(tester, '本地数据');
     await tap(tester, '清除最近查询');
     await tap(tester, '清除');
     expect(desk.library.recent, isEmpty);

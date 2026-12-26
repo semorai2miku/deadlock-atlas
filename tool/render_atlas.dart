@@ -5,8 +5,11 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:luma/foundation.dart';
+import 'package:luma/src/app/appearance_controller.dart';
+import 'package:luma/src/appearance/appearance.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -40,7 +43,7 @@ void main() {
         );
       }
     }
-    final samples = PreviewFeeds()..rankedPlayers = 207;
+    final samples = PreviewFeeds()..rankedPlayers = 607;
     final desk = await openAtlas(
       tester,
       key: key,
@@ -75,15 +78,35 @@ void main() {
       expect(tester.takeException(), isNull, reason: name);
     }
 
+    Future<void> mode(AppearanceMode mode) async {
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(MaterialApp)),
+        listen: false,
+      );
+      final prefs = container.read(appearanceProvider).requireValue.value;
+      await container
+          .read(appearanceProvider.notifier)
+          .apply(prefs.copyWith(mode: mode));
+      await tester.pumpAndSettle();
+    }
+
     Future<void> leaders() async {
       desk.select(Section.leaderboard);
       await shot('ranks-global');
+      await tester.tap(find.byKey(const Key('ladder-region')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('ladder-region-asia')));
+      await shot('asia');
+      await tester.tap(find.byKey(const Key('ladder-region')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('ladder-region-null')));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('英雄排行'));
       await shot('ranks-hero');
     }
 
     if (const bool.fromEnvironment('ATLAS_PREVIEW_LEADERS')) {
-      await tester.tap(find.byTooltip('深色'));
+      await mode(AppearanceMode.dark);
       await leaders();
       tester.view.physicalSize = const Size(1400, 930);
       await shot('ranks-wide');
@@ -95,7 +118,7 @@ void main() {
     }
     if (const bool.fromEnvironment('ATLAS_PREVIEW_PLAYBACK')) {
       await desk.change((l) => l.link(42));
-      await tester.tap(find.byTooltip('深色'));
+      await mode(AppearanceMode.dark);
       desk.select(Section.profile);
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('match-100024')));
@@ -110,7 +133,7 @@ void main() {
       return;
     }
     if (const bool.fromEnvironment('ATLAS_PREVIEW_ITEMS')) {
-      await tester.tap(find.byTooltip('深色'));
+      await mode(AppearanceMode.dark);
       await tester.pumpAndSettle();
     } else {
       await shot('welcome');
@@ -146,7 +169,7 @@ void main() {
       await tester.pumpAndSettle();
       desk.select(Section.profile);
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('深色'));
+      await mode(AppearanceMode.dark);
       await shot('dark');
       desk.select(Section.home);
       await tester.pumpAndSettle();
@@ -222,14 +245,14 @@ void main() {
     await shot('items-wide');
     tester.view.physicalSize = const Size(1180, 800);
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('浅色'));
+    await mode(AppearanceMode.light);
     await shot('items-light');
     await tester.enterText(find.byKey(const Key('item-search')), '英雄光环');
     await tester.pumpAndSettle();
     await itemPreview('英雄光环', 'item-active');
     await tester.enterText(find.byKey(const Key('item-search')), '');
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('深色'));
+    await mode(AppearanceMode.dark);
     await tester.pumpAndSettle();
     tester.view.physicalSize = const Size(406, 720);
     await shot('items-narrow');
@@ -237,5 +260,21 @@ void main() {
     await tester.pumpAndSettle();
     desk.select(Section.settings);
     await shot('settings');
+    await tester.tap(find.text('退出时最小化'));
+    await shot('minimize');
+    await tester.tap(find.text('外观'));
+    await shot('appearance');
+    await tester.tap(find.byKey(const ValueKey('tint-purple')));
+    await shot('purple');
+    await tester.tap(find.byTooltip('自定义颜色'));
+    await shot('color-picker');
+    await tester.tap(find.text('取消'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('重置主题色彩'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('本地数据'));
+    await shot('storage');
+    desk.select(Section.about);
+    await shot('about');
   }, skip: !Platform.isWindows);
 }

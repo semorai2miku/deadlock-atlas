@@ -5,6 +5,7 @@ import 'package:luma/luma_ui.dart';
 import 'package:luma/src/app/appearance_controller.dart';
 import 'package:luma/src/app/providers.dart';
 import 'package:luma/src/app/steam_account.dart';
+import 'package:luma/src/app/windows_desktop.dart';
 import 'package:luma/src/app/windows_viewport.dart';
 import 'package:luma/src/appearance/appearance.dart';
 import 'package:luma/src/atlas/library.dart';
@@ -41,21 +42,68 @@ final atlasProvider = Provider<AtlasState>((ref) {
   return state;
 });
 
-class AtlasApp extends ConsumerWidget {
+class AtlasApp extends ConsumerStatefulWidget {
   const AtlasApp({super.key});
-  static final _themes = <Brightness, ThemeData>{};
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<AtlasApp> createState() => _AtlasAppState();
+}
+
+class _AtlasAppState extends ConsumerState<AtlasApp> {
+  final _desktop = WindowsDesktop();
+  final _themes = <Brightness, ThemeData>{};
+  (int, DynamicSchemeVariant)? _palette;
+
+  @override
+  void initState() {
+    super.initState();
+    _desktop.addListener(_accentChanged);
+    ref.listenManual(
+      appearanceProvider.select((state) {
+        final value = state.value?.value;
+        return value != null && value.minimizeOnClose
+            ? value.minimizeTarget
+            : null;
+      }),
+      (_, target) => _desktop.configure(target),
+      fireImmediately: true,
+    );
+  }
+
+  void _accentChanged() => setState(() {});
+
+  @override
+  void dispose() {
+    _desktop.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final desk = ref.watch(atlasProvider);
     final preferences = ref.watch(appearanceProvider).value;
     final appearance = preferences?.value ?? const Appearance();
     final animate =
         appearance.animate && !MediaQuery.disableAnimationsOf(context);
+    final seed = appearance.themeColor(_desktop.value);
+    final variant = switch (appearance.paletteStyle) {
+      PaletteStyle.monochrome => DynamicSchemeVariant.monochrome,
+      _ when appearance.tint == ThemeTint.gray =>
+        DynamicSchemeVariant.monochrome,
+      PaletteStyle.vivid => DynamicSchemeVariant.vibrant,
+      PaletteStyle.balanced => DynamicSchemeVariant.tonalSpot,
+      PaletteStyle.soft => DynamicSchemeVariant.neutral,
+    };
+    // 只保留当前配色的明暗两套主题，避免反复自定义颜色时无界增长。
+    if (_palette != (seed, variant)) {
+      _themes.clear();
+      _palette = (seed, variant);
+    }
     ThemeData theme(Brightness brightness) => _themes.putIfAbsent(
       brightness,
       () => LumaTheme.build(
-        seed: const Color(0xFF186BD5),
+        seed: Color(seed),
+        variant: variant,
         brightness: brightness,
       ),
     );
@@ -89,6 +137,8 @@ class AtlasApp extends ConsumerWidget {
         ),
       ),
       home: AtlasShell(
+        systemAccent: _desktop.value,
+        quit: _desktop.supported ? _desktop.quit : null,
         appearance: appearance,
         appearanceIssue: preferences?.issue != null,
         onAppearance: (next) =>

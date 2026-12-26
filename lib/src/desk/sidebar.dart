@@ -13,6 +13,7 @@ extension SectionLabel on Section {
     Section.guides => '出装',
     Section.updates => '更新',
     Section.settings => '设置',
+    Section.about => '关于',
   };
   IconData get icon => switch (this) {
     Section.home => Icons.dashboard_rounded,
@@ -24,6 +25,7 @@ extension SectionLabel on Section {
     Section.catalog => Icons.menu_book_rounded,
     Section.guides => Icons.layers_outlined,
     Section.settings => Icons.settings_outlined,
+    Section.about => Icons.info_outline_rounded,
   };
 }
 
@@ -33,7 +35,6 @@ class AtlasSidebar extends StatelessWidget {
     required this.expanded,
     required this.section,
     required this.onToggle,
-    required this.onTheme,
     required this.select,
     super.key,
   });
@@ -41,17 +42,15 @@ class AtlasSidebar extends StatelessWidget {
   final bool expanded;
   final Section section;
   final VoidCallback onToggle;
-  final VoidCallback onTheme;
   final ValueChanged<Section> select;
   static const rail = 68.0;
   static const full = 222.0;
-  static const accent = Color(0xFF2595FF);
 
   @override
   Widget build(BuildContext context) {
     final dark = context.colors.brightness == Brightness.dark;
     final panel = dark ? const Color(0xFF1C1C1F) : context.luma.panel;
-    final selected = dark ? const Color(0xFF2D2D31) : context.luma.selection;
+    final selected = context.luma.selection;
     final slide = context.reduceMotion
         ? Duration.zero
         : const Duration(milliseconds: 205);
@@ -99,7 +98,7 @@ class AtlasSidebar extends StatelessWidget {
               ),
             ),
             for (final s in Section.values)
-              if (s != Section.settings) item(s),
+              if (s != Section.settings && s != Section.about) item(s),
           ],
         ),
         Column(
@@ -134,14 +133,7 @@ class AtlasSidebar extends StatelessWidget {
               ),
             ),
             item(Section.settings),
-            _RailRow(
-              expanded: expanded,
-              label: dark ? '浅色' : '深色',
-              color: context.colors.onSurfaceVariant,
-              icon: dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
-              onTap: onTheme,
-              showTooltip: true,
-            ),
+            item(Section.about),
             const SizedBox(height: 14),
           ],
         ),
@@ -235,7 +227,6 @@ class _RailRow extends StatelessWidget {
     required this.color,
     required this.onTap,
     this.active = false,
-    this.showTooltip = false,
     this.background = Colors.transparent,
   });
   final bool expanded;
@@ -244,7 +235,6 @@ class _RailRow extends StatelessWidget {
   final IconData icon;
   final VoidCallback onTap;
   final bool active;
-  final bool showTooltip;
   final Color background;
 
   @override
@@ -253,11 +243,11 @@ class _RailRow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
       child: Semantics(
-        label: expanded && !showTooltip ? label : null,
+        label: expanded ? label : null,
         button: true,
         selected: active,
         child: Tooltip(
-          message: !expanded || showTooltip ? label : '',
+          message: expanded ? '' : label,
           child: Material(
             color: background,
             animationDuration: context.reduceMotion
@@ -273,14 +263,16 @@ class _RailRow extends StatelessWidget {
                   alignment: Alignment.centerLeft,
                   children: [
                     if (active)
-                      const Positioned(
+                      Positioned(
                         left: 0,
                         child: DecoratedBox(
                           decoration: BoxDecoration(
-                            color: AtlasSidebar.accent,
-                            borderRadius: BorderRadius.all(Radius.circular(3)),
+                            color: context.colors.primary,
+                            borderRadius: const BorderRadius.all(
+                              Radius.circular(3),
+                            ),
                           ),
-                          child: SizedBox(width: 4, height: 20),
+                          child: const SizedBox(width: 4, height: 20),
                         ),
                       ),
                     Positioned(
