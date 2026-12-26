@@ -1,0 +1,122 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:isolate';
+
+import 'package:dio/dio.dart';
+import 'package:luma/foundation.dart';
+import 'package:luma/src/network/cache_headers.dart';
+
+/// 使用单独的公开资源连接池，不能复用带登录态的客户端。
+final class DioDocumentClient implements DocumentClient {
+  DioDocumentClient({HttpClientAdapter? adapter})
+    : _dio = Dio(
+        BaseOptions(
+          connectTimeout: const Duration(seconds: 8),
+          receiveTimeout: const Duration(seconds: 20),
+          responseType: ResponseType.plain,
+          followRedirects: false,
+          validateStatus: (code) => code != null,
+        ),
+      ) {
+    if (adapter != null) _dio.httpClientAdapter = adapter;
+  }
+
+  final Dio _dio;
+
+  void close() => _dio.close(force: true);
+
+  @override
+  Future<DocumentResponse> fetch(
+    PublicResource resource, {
+    String? etag,
+  }) async {
+    try {
+      final response = await _dio.getUri<String>(
+        resource.uri,
+        options: Options(
+          headers: {
+            'accept': 'application/json',
+            if (resource.language.isNotEmpty)
+              'accept-language': resource.language,
+            'if-none-match': ?etag,
+          },
+        ),
+      );
+      final status = response.statusCode;
+      if (status != 200 && status != 304) {
+        throw _failure(status, response.headers);
+      }
+
+      final headers = CacheHeaders(response.headers);
+      if (status == 304) {
+        if (etag == null) throw const ResourceFailure(FailureKind.invalid);
+        return DocumentResponse.notModified(
+          etag: headers.etag,
+          age: headers.age,
+          lifetime: headers.lifetime,
+          storable: headers.storable,
+          staleIfError: headers.staleIfError,
+        );
+      }
+
+      final text = response.data;
+      if (text == null || text.isEmpty) {
+        throw const ResourceFailure(FailureKind.invalid);
+      }
+      // 错误页或被截断的正文不可覆盖上一次成功的快照。
+      if (text.length > 128 * 1024) {
+        await Isolate.run(() => _validateJson(text));
+      } else {
+        _validateJson(text);
+      }
+      return DocumentResponse.modified(
+        text,
+        etag: headers.etag,
+        age: headers.age,
+        lifetime: headers.lifetime,
+        storable: headers.storable,
+        staleIfError: headers.staleIfError,
+      );
+    } on FormatException {
+      throw const ResourceFailure(FailureKind.invalid);
+    } on DioException catch (error) {
+      if (error.type == DioExceptionType.badCertificate) {
+        throw const ResourceFailure(FailureKind.restricted);
+      }
+      throw const ResourceFailure(FailureKind.offline);
+    }
+  }
+
+  static void _validateJson(String text) {
+    jsonDecode(text);
+  }
+
+  static ResourceFailure _failure(int? status, Headers headers) {
+    final kind = switch (status ?? 0) {
+      401 || 403 || 410 => FailureKind.restricted,
+      429 => FailureKind.throttled,
+      408 || >= 500 => FailureKind.unavailable,
+      _ => FailureKind.invalid,
+    };
+    return ResourceFailure(
+      kind,
+      status: status,
+      retryAfter: status == 429 || status == 503
+          ? _retryAfter(headers.value('retry-after'))
+          : null,
+    );
+  }
+
+  static Duration? _retryAfter(String? value) {
+    if (value == null) return null;
+    final delay = CacheHeaders.seconds(value);
+    if (delay != null) return delay;
+    try {
+      final remaining = HttpDate.parse(value)
+          .difference(DateTime.now().toUtc());
+      return remaining.isNegative ? Duration.zero : remaining;
+    } on HttpException {
+      return null;
+    }
+  }
+}
