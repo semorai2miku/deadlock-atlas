@@ -16,11 +16,14 @@ import 'package:luma/src/atlas/library.dart';
 import 'package:luma/src/deadlock/api.dart';
 import 'package:luma/src/deadlock/update_feed.dart';
 import 'package:luma/src/desk/battle_filters.dart';
+import 'package:luma/src/desk/battle_history.dart';
 import 'package:luma/src/desk/journal_controller.dart';
+import 'package:luma/src/desk/loadout_playback.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../test/support/sample_feeds.dart';
+import 'preview_feeds.dart';
 import 'windows/hidden_probe.dart';
 
 final _frames = <FrameTiming>[];
@@ -246,6 +249,100 @@ Future<void> _rankDrag(AtlasState state) async {
   );
 }
 
+/// 在本进程里从百人榜进入第一名的天梯战绩，再进入这一局的个人数据。
+Future<void> _review(AtlasState state, PreviewFeeds feeds) async {
+  feeds.catalog = (await state.api.items().open().last).value;
+  feeds.rankedPlayers = 207;
+  state.showHeroRanking(1);
+  await _wait(1650);
+  final list = _widget<CustomScrollView>(const Key('ladder-list')).controller!;
+  if (list.position.maxScrollExtent <= 0) throw StateError('Empty ranking');
+  await _sample('ladderScroll', () async {
+    for (var i = 0; i < 4; i++) {
+      await list.animateTo(
+        i.isEven ? list.position.maxScrollExtent : 0,
+        duration: const Duration(milliseconds: 860),
+        curve: Curves.easeInOut,
+      );
+      if (i.isEven && list.offset < 2000) {
+        throw StateError('Ranking did not scroll');
+      }
+    }
+  });
+  final queries = feeds.paths
+      .where((p) => p.endsWith('/scoreboards/players'))
+      .length;
+  _measurements['rankingQueries'] = queries;
+  if (queries != 1) throw StateError('Ranking queries: $queries');
+  final top = _element((w) => w.key == const Key('ladder-player-42'));
+  (_element((w) => w is InkWell, root: top).widget as InkWell).onTap!();
+  await _wait(1050);
+  final history = _element((w) => w is BattleHistory);
+  final game = _element(
+    (w) =>
+        w is InkWell &&
+        w.key is ValueKey<String> &&
+        (w.key! as ValueKey<String>).value.startsWith('match-'),
+    root: history,
+  );
+  (game.widget as InkWell).onTap!();
+  await _wait(750);
+  _widget<InkWell>(const Key('report-inspect-0')).onTap!();
+  await _wait(550);
+  final control = _element(
+    (w) => w is Slider && w.key == const Key('loadout-slider'),
+  );
+  await Scrollable.ensureVisible(control, alignment: .38);
+  await _wait(1450);
+  final playback = _widget<LoadoutPlayback>();
+  _measurements['skillEvents'] = playback.loadout.skills.length;
+  _measurements['allEvents'] = playback.loadout.history.length;
+  final before = feeds.requests.length;
+  await _scrub(control);
+  final extra = feeds.paths
+      .skip(before)
+      .where(
+        (p) =>
+            p.endsWith('/metadata') ||
+            p.endsWith('/items') ||
+            p.endsWith('/match-history'),
+      )
+      .length;
+  _measurements['extraReviewQueries'] = extra;
+  if (extra != 0) throw StateError('Additional review queries: $extra');
+}
+
+Future<void> _scrub(Element slider) async {
+  final box = slider.findRenderObject()! as RenderBox;
+  final origin = box.localToGlobal(Offset(22, box.size.height / 2));
+  final distance = box.size.width - 44;
+  final binding = WidgetsBinding.instance;
+  final end = (slider.widget as Slider).max;
+  var highest = 0.0;
+  var lowest = end;
+  var previous = origin;
+  await _sample('reviewDrag', () async {
+    binding.handlePointerEvent(PointerDownEvent(pointer: 23, position: origin));
+    for (var i = 0; i < 240; i++) {
+      final part = 1 - ((i % 60) - 30).abs() / 30;
+      final point = origin + Offset(distance * part, 0);
+      binding.handlePointerEvent(
+        PointerMoveEvent(pointer: 23, position: point, delta: point - previous),
+      );
+      previous = point;
+      await _wait(8);
+      final value = (slider.widget as Slider).value;
+      if (value > highest) highest = value;
+      if (value < lowest) lowest = value;
+    }
+    binding.handlePointerEvent(PointerUpEvent(pointer: 23, position: previous));
+  });
+  _measurements['playedSeconds'] = [lowest, highest, end];
+  if (lowest > end * .1 || highest < end * .9) {
+    throw StateError('Scrub failed: $lowest / $highest / $end');
+  }
+}
+
 Future<void> main() async {
   final binding = WidgetsFlutterBinding.ensureInitialized();
   binding.addTimingsCallback(_frames.addAll);
@@ -281,7 +378,9 @@ Future<void> main() async {
         );
       }
     }
-    final feeds = SampleFeeds()..games = 2000;
+    final mode = Platform.environment['ATLAS_WINDOW_PROBE'] ?? 'all';
+    final feeds = (mode == 'review' ? PreviewFeeds() : SampleFeeds())
+      ..games = 2000;
     final client = GameDocuments(feeds);
     final state = AtlasState(
       api: DeadlockApi(ResourceCache(docs, client)),
@@ -304,10 +403,11 @@ Future<void> main() async {
     _measurements['window'] = size;
     _measurements['games'] = feeds.games;
     _measurements['fixtures'] = previews.existsSync();
-    final mode = Platform.environment['ATLAS_WINDOW_PROBE'] ?? 'all';
     // SC_MAXIMIZE changes the hidden window's presentation state. The steady
     // run skips it to preserve the same conditions as older frame samples.
-    if (mode == 'rank') {
+    if (mode == 'review') {
+      await _review(state, feeds as PreviewFeeds);
+    } else if (mode == 'rank') {
       await _rankDrag(state);
     } else if (mode == 'items') {
       state.select(Section.catalog);

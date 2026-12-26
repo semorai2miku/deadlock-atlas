@@ -17,9 +17,14 @@
 | 导航 | [AtlasShell](../lib/src/desk/shell.dart) 按需挂载，切页只发出导航通知。[LumaRetainedPage](../lib/src/ui/responsive.dart) 让不可见的页面停用焦点和动画，并沿用上次布局尺寸 |
 | 首页 | [布局模型](../lib/src/atlas/dashboard.dart) 保存模块标识、顺序与宽度。[编辑器](../lib/src/desk/dashboard_editor.dart)在草稿中预览磁吸落位，保存后生效。首页直接复用玩家头部、排名行、更新条目与查询 |
 | 战绩与单局 | [BattleLog](../lib/src/atlas/battle_log.dart) 先筛选已去重的记录，概览与近期走势使用同一份筛选结果。翻页只切片，输入页码在提交时才触发跳转。[MatchReport](../lib/src/atlas/reports.dart) 根据队伍和采样时刻计算总量。[MatchDetails](../lib/src/desk/report_page.dart) 在比赛号、首页和玩家详情间复用 |
+| 玩家排行 | [LadderFilter 和 LadderPage](../lib/src/atlas/leaderboard.dart) 按 UTC 时段、天梯模式、英雄和名次分页。每次取 101 条来判断下一页，只有本页 100 个账号进入[资料批量查询](../lib/src/desk/leaderboard_rows.dart)。[解析器](../lib/src/deadlock/leaderboard_codec.dart)只保留账号和必要的汇总字段 |
 | 版本与段位 | [PatchPeriod 和 RankSpan](../lib/src/atlas/meta.dart) 决定开局时间与段位闭区间。相同的 MetaQuery 生成英雄、装备统计两组参数，避免分母错配。默认跟随最新公告，手选版本与段位保留到本次退出 |
 | 图鉴与装备 | [素材映射](../lib/src/deadlock/catalog_codec.dart) 和 [属性转换](../lib/src/deadlock/item_properties.dart) 解析中文素材。图鉴、实战装备、社区出装、统计面板共享同一份 ItemCatalog。对局内的技能与物品使用 [Loadout](../lib/src/atlas/loadout.dart) 区分 |
 | 公告 | [JournalController](../lib/src/desk/journal_controller.dart) 合并启动检查。[UpdateFeed](../lib/src/deadlock/update_feed.dart) 请求固定来源，[解析器](../lib/src/deadlock/updates_codec.dart) 校验游戏、发布方和事件编号。[Journal](../lib/src/atlas/updates.dart) 按事件归并不同语言的正文 |
+
+[玩家战绩](../lib/src/desk/profile.dart)从记分板、单局个人详情或排行打开时，向现有路由栈压入独立页面。返回只关闭最上面一层，搜索状态与关联账号互相独立。英雄排行传递天梯模式和所选英雄，个人页仍可清空筛选。两种列表共用[页码输入](../lib/src/desk/page_jump.dart)。战绩有本机总页数，排行按起始名次查询，不推算总人数。
+
+[出装回放](../lib/src/desk/loadout_playback.dart)由对局页持有当前秒数。每次更换玩家或图鉴时，按时间整理获得、移除、解锁与升级事件。一个时间点内处理完全部变动再冻结快照，按来源区分重新购买的同一物品。拖动时二分定位快照，同一快照期间复用装备与技能组件。切换玩家或打开战绩再返回仍保留对局时刻。
 
 对局列表的附加战斗指标随当前页批量查询。快速翻页期间会取消尚未发出的查询。详情页一次读取整场数据，并批量补充公开昵称。时间线只使用事件时间、目标与参与者，缓存不保存地图坐标。原始素材在入库前裁减，较大的 JSON 交给独立的 Dart isolate 解析。图鉴按响应正文复用最近一次解析结果，清缓存时释放对应引用。
 
@@ -97,7 +102,7 @@
 
 目前数据库版本为 2。从第 1 版升级只新增公告归档表，保留偏好和缓存。参见[归档和迁移测试](../test/atlas/journal_test.dart)。修改现有表时提升 `schemaVersion`，提供从旧版开始的迁移并用旧库样本做重开测试。同步更新生成文件。不要以删除数据库代替升级。
 
-可先读[版本和段位筛选测试](../test/ui/dashboard_test.dart)、[对局详情测试](../test/ui/report_test.dart)、[角色与出装流程](../test/ui/atlas_test.dart)、[界面缩放测试](../test/ui/atlas_layout_test.dart)、[缓存测试](../test/foundation/resource_cache_test.dart)和[偏好测试](../test/app/appearance_test.dart)。HTTP 测试把脚本化响应交给真实 Dio 适配器，SQLite 测试包含内存库和关闭后重开的文件库。
+可先读[排行与战绩往返测试](../test/ui/leaderboard_test.dart)、[装备和技能时序测试](../test/atlas/reports_test.dart)、[版本和段位筛选测试](../test/ui/dashboard_test.dart)、[对局详情测试](../test/ui/report_test.dart)、[角色与出装流程](../test/ui/atlas_test.dart)、[界面缩放测试](../test/ui/atlas_layout_test.dart)、[缓存测试](../test/foundation/resource_cache_test.dart)和[偏好测试](../test/app/appearance_test.dart)。HTTP 测试把脚本化响应交给真实 Dio 适配器，SQLite 测试包含内存库和关闭后重开的文件库。
 
 ## Windows 窗口缩放
 
@@ -130,6 +135,7 @@ Get-Content -LiteralPath .\build\windows-frame-times.json -Encoding utf8
 | `busy` | 在回收前向本进程窗口发送鼠标移动消息，核对操作中保留绘制区域并在停止后释放 |
 | `steady` | 跨页导航、侧栏收展、战绩滚动、两组连续拖动、出装下拉菜单、紧凑布局。战绩每页显示 50 场 |
 | `items` | 切换到物品图鉴，记录普通物品数量，再执行相同的两组拖动 |
+| `review` | 在英雄榜上下滚动两轮，从第一名的战绩进入一场比赛，在应用内快速来回拖动装备时间条。记录帧时序、实际到达的秒数和附加请求数 |
 | `rank` | 打开英雄榜段位选择器，约每 8 毫秒发送一次指针移动，共 240 次，往返 4 轮。记录拖动帧耗时、滑块位置和快捷选项是否复用 |
 | `all` | 默认模式。先测试最大化和拖动，再执行 `steady` 的操作。系统最大化会改变窗口状态，单测连续操作时使用 `steady` |
 
@@ -145,6 +151,17 @@ Get-Content -LiteralPath .\build\windows-frame-times.json -Encoding utf8
 | 调整后 | 0.75 ms | 1.07 ms | 2.88 ms | 9.90 ms |
 
 构建 P95 降低约 48%，光栅化 P95 基本持平。此处记录 Flutter 各阶段耗时，实际手感还受机器负载和显示器影响。
+
+### 百人排行与对局复盘
+
+0.7.0 在本机用 1457 × 953 的 Windows Profile 窗口，模拟 2,000 场战绩、207 名上榜玩家和一局 28 分 14 秒的比赛。[示例数据](../tool/preview_feeds.dart)和界面预览共用，运行前载入本机已有图鉴和缩略图。表中为一次测量，单位为毫秒。
+
+| 操作 | 帧数 | 构建 P95 | 绘制 P95 | 构建峰值 | 绘制峰值 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 百人榜上下滚动两轮 | 694 | 1.47 | 2.63 | 3.99 | 9.54 |
+| 时间条快速往返四轮 | 285 | 2.62 | 2.21 | 3.79 | 3.37 |
+
+榜单共请求一次排名。时间条每隔约 8 毫秒发出一次指针移动，共 240 次，经过 30 条变动记录，其中 16 条为解锁或升级。实测覆盖第 13 至 1,694 秒，拖动期间未重新请求对局、战绩或图鉴。帧计时只覆盖界面构建和绘制，首次联网、外部 API 延迟和显示器呈现不计入结果。
 
 ### 首次操作
 
