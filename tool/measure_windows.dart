@@ -80,7 +80,7 @@ Future<void> main() async {
   FlutterError.onError = (error) {
     if (_errors.length < 3) _errors.add(error.exceptionAsString());
   };
-  final timer = Timer(const Duration(seconds: 55), () {
+  final timer = Timer(const Duration(seconds: 82), () {
     _errors.add('Timed out waiting for desktop frames');
     _write();
     exit(2);
@@ -161,6 +161,37 @@ Future<void> main() async {
           duration: const Duration(milliseconds: 640),
           curve: Curves.easeInOut,
         );
+      }
+    });
+    await _sample('resize', () async {
+      final result = await Process.run('powershell.exe', [
+        '-NoProfile',
+        '-NonInteractive',
+        '-File',
+        'tool/windows/resize_sample.ps1',
+        '-RunnerId',
+        '$pid',
+      ]);
+      if (result.exitCode != 0) throw StateError(result.stderr.toString());
+      final times = (jsonDecode(result.stdout.toString()) as List).cast<num>();
+      final gaps = [
+        for (int i = 1; i < times.length; i++) times[i] - times[i - 1],
+      ]..sort();
+      _measurements['resizeWindow'] = {
+        'steps': times.length,
+        'elapsedMs': times.last.round(),
+        'p95GapMs': gaps[(gaps.length * .95).ceil() - 1],
+        'maxGapMs': gaps.last,
+      };
+    });
+    state.select(Section.settings);
+    await _wait(1450);
+    await _sample('density', () async {
+      for (var i = 0; i < 6; i++) {
+        await container
+            .read(appearanceProvider.notifier)
+            .apply(appearance.copyWith(compact: i.isEven));
+        await _wait(400);
       }
     });
     _measurements['historyRequests'] = feeds.paths
