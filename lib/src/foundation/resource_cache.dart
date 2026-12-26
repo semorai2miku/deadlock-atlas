@@ -36,17 +36,24 @@ final class ResourceCache {
   Stream<String?> watch(PublicResource resource) =>
       watchDocument(resource).map((value) => value?.body).distinct();
 
-  Future<ResourceResult> load(PublicResource resource, {bool force = false}) {
+  /// 当客户端存储格式升级时，需要原始正文重新解析，旧 ETag 无法完成这一步。
+  Future<ResourceResult> load(
+    PublicResource resource, {
+    bool force = false,
+    bool requireBody = false,
+  }) {
     final key = resource.key;
     final running = _active[key];
     if (running != null) return running;
 
     final generation = _generation;
-    final task = _load(resource, force, generation).whenComplete(() {
-      if (_generation == generation) {
-        final _ = _active.remove(key);
-      }
-    });
+    final task = _load(resource, force, generation, requireBody).whenComplete(
+      () {
+        if (_generation == generation) {
+          final _ = _active.remove(key);
+        }
+      },
+    );
     _active[key] = task;
     return task;
   }
@@ -62,11 +69,12 @@ final class ResourceCache {
     PublicResource resource,
     bool force,
     int generation,
+    bool requireBody,
   ) async {
     final key = resource.key;
     final local = await _store.read(key);
     final now = _now;
-    if (!force && local != null && local.isFresh(now)) {
+    if (!force && !requireBody && local != null && local.isFresh(now)) {
       return ResourceResult(local, CacheOrigin.local);
     }
 
@@ -79,7 +87,10 @@ final class ResourceCache {
         );
       }
       _retryAt.removeWhere((_, until) => !until.isAfter(now));
-      final reply = await _client.fetch(resource, etag: local?.etag);
+      final reply = await _client.fetch(
+        resource,
+        etag: requireBody ? null : local?.etag,
+      );
       final next = _merge(reply, local);
       if (generation == _generation) {
         if (reply.storable) {

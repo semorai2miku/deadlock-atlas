@@ -104,6 +104,9 @@ final class DeadlockApi {
     ),
     parse,
     reuseDecoded: route == 'assets/items',
+    needsUpgrade: route == 'assets/items'
+        ? (value) => value is ItemCatalog && value.legacy
+        : null,
   );
 
   Query<List<GameUpdate>> updates({required bool chinese}) =>

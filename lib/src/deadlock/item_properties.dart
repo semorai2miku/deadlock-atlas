@@ -1,14 +1,26 @@
 import 'package:luma/src/deadlock/json_fields.dart';
 import 'package:luma/src/deadlock/winter_items.dart';
 
+/// 去掉行内图标留下的换行，保留句末换行和段落。
+String effectText(Object? value) => plain(value)
+    .replaceAllMapped(RegExp(r'([^\n。！？：；])\n(?=[^\n])'), (match) => match[1]!);
+
 /// 属性以可显示的字段裁剪入库，去除模型、图标 SVG 与未使用的引擎参数。
 Json itemProperties(Json item) {
   final properties = fields(item['properties']);
   final ability = item['type'] == 'ability';
   final description = fields(item['description']);
-  final desc = plain(description['desc']);
-  final details = <String>{};
-  final selected = <String>{};
+  final desc = effectText(description['desc']);
+  final primary = item['is_active_item'] == true ? 'active' : 'passive';
+  final details = <String, String>{};
+  final selected = <String, String?>{};
+  final attributes = <String, List<Json>>{};
+  String? scope(Object? value) => switch (value) {
+    'active' => 'active',
+    'passive' => 'passive',
+    'innate' => 'innate',
+    _ => null,
+  };
   final important = <String>{
     'AbilityCooldown',
     'AbilityDuration',
@@ -18,10 +30,10 @@ Json itemProperties(Json item) {
     'AbilityChannelTime',
     'AbilityCastDelay',
   };
-  void register(Object? list) {
+  void register(Object? list, [String? section]) {
     if (list is! List) return;
     for (final name in list) {
-      if (name is String) selected.add(name);
+      if (name is String) selected[name] ??= section;
       if (name is Json) {
         for (final key in [
           'important_property',
@@ -29,28 +41,31 @@ Json itemProperties(Json item) {
           'property',
           'name',
         ]) {
-          if (name[key] case final String value) selected.add(value);
+          if (name[key] case final String value) selected[value] ??= section;
         }
       }
     }
   }
 
-  void readBlock(Json block) {
-    final text = plain(block['loc_string']);
-    if (text.isNotEmpty && text != desc && text.length > 3) details.add(text);
+  void readBlock(Json block, [String? section]) {
+    final text = effectText(block['loc_string']);
+    if (text.isNotEmpty && !text.startsWith('#') && text.length > 3) {
+      section ??= primary;
+      details[text] = section;
+    }
     for (final key in [
       'properties',
       'elevated_properties',
       'important_properties',
       'basic_properties',
     ]) {
-      register(block[key]);
+      register(block[key], section);
     }
   }
 
   for (final section in rows(item['tooltip_sections'] ?? [])) {
     for (final block in rows(section['section_attributes'] ?? [])) {
-      readBlock(block);
+      readBlock(block, scope(section['section_type']));
     }
   }
   if (ability) {
@@ -63,17 +78,21 @@ Json itemProperties(Json item) {
       }
     }
   }
+  if (desc.isNotEmpty) details[desc] ??= primary;
+  // 优先遵循游戏提示框。额外的内部标记、动画帧数等不作为装备属性展示。
+  final listed = selected.isNotEmpty;
   for (final MapEntry(:key, :value) in properties.entries) {
     final prop = fields(value);
-    if (prop['tooltip_section'] != null ||
-        prop['provided_property_type'] != null ||
-        (prop['label'] != null && !important.contains(key))) {
-      selected.add(key);
+    final section = scope(prop['tooltip_section']);
+    if (section != null ||
+        ((ability || !listed) &&
+            (prop['provided_property_type'] != null ||
+                (prop['label'] != null && !important.contains(key))))) {
+      selected[key] ??= section;
     }
   }
 
-  final values = <Json>[];
-  for (final key in {...important, ...selected}) {
+  for (final key in {...important, ...selected.keys}) {
     if (!properties.containsKey(key)) continue;
     final property = fields(properties[key]);
     final raw = property['value'];
@@ -81,10 +100,11 @@ Json itemProperties(Json item) {
     if (raw == null ||
         raw == '' ||
         number == 0 ||
+        (important.contains(key) && number != null && number < 0) ||
         property['disable_value'] == true) {
       continue;
     }
-    if (!selected.contains(key)) {
+    if (!selected.containsKey(key)) {
       if (key == 'AbilityCharges' && number == 1) continue;
       if (!ability &&
           item['is_active_item'] != true &&
@@ -116,7 +136,11 @@ Json itemProperties(Json item) {
       sign: plain(property['prefix']).contains('sign'),
     );
     if (attr.isEmpty) continue;
-    values.add({
+    final section =
+        selected[key] ??
+        scope(property['tooltip_section']) ??
+        (important.contains(key) ? primary : 'innate');
+    (attributes[ability ? 'skill' : section] ??= []).add({
       'label': label,
       'value': attr,
       if (note.isNotEmpty) 'detail': note.join('  ·  '),
@@ -168,10 +192,22 @@ Json itemProperties(Json item) {
       );
     }
   }
+  Json sectionData(String name) {
+    final lines = details.keys.where((s) => details[s] == name).toList();
+    return {'stats': ?attributes[name], if (lines.isNotEmpty) 'effects': lines};
+  }
+
   return {
     'description': {'desc': desc},
-    if (values.isNotEmpty) 'stats': values,
-    if (details.isNotEmpty) 'effects': details.toList(),
+    if (ability) ...{
+      'stats': ?attributes['skill'],
+      if (details.isNotEmpty)
+        'effects': details.keys.where((s) => s != desc).toList(),
+    } else
+      'sections': {
+        for (final name in {...attributes.keys, ...details.values})
+          name: sectionData(name),
+      },
     if (enhanced.isNotEmpty) 'enhanced': enhanced,
     if (corrupted.isNotEmpty) 'corrupted': corrupted,
     if (levels.any((list) => list.isNotEmpty)) 'levels': levels,
@@ -189,6 +225,10 @@ String _label(Json property, String key) {
 }
 
 const _common = {
+  'HealthThreshold': '生命值阈值',
+  'DamageThresholdDuration': '伤害统计时长',
+  'ChannelMoveSpeed': '引导时移速',
+  'DazeMoveSpeed': '眩晕时移速',
   'AbilityCooldown': '冷却时间',
   'AbilityDuration': '持续时间',
   'AbilityCharges': '充能数',
@@ -211,7 +251,11 @@ const _common = {
 String _unit(Json property, String key) {
   final unit = plain(property['postfix']);
   if (unit.isNotEmpty) return unit;
-  if (key.endsWith('Percent') || key.endsWith('Pct')) return '%';
+  if (key == 'HealthThreshold' ||
+      key.endsWith('Percent') ||
+      key.endsWith('Pct')) {
+    return '%';
+  }
   if (property['value'].toString().endsWith('m')) return '米';
   if (key.endsWith('Duration') ||
       key.endsWith('Cooldown') ||

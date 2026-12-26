@@ -18,7 +18,15 @@ final class Snapshot<T> {
 }
 
 final class Query<T> {
-  Query(this.cache, this.resource, this.parse, {this.reuseDecoded = false});
+  Query(
+    this.cache,
+    this.resource,
+    this.parse, {
+    this.reuseDecoded = false,
+    this.needsUpgrade,
+  });
+  final bool Function(T value)? needsUpgrade;
+  bool _upgradeAttempted = false;
   final bool reuseDecoded;
   (String, Future<T>)? _last;
   final ResourceCache cache;
@@ -52,17 +60,18 @@ final class Query<T> {
     Snapshot<T>? first;
     final now = DateTime.now().toUtc();
     var reload = force;
+    var requireBody = false;
     if (local != null &&
         (local.isFresh(now) ||
             local.staleUntil == null ||
             local.canRecoverAt(now))) {
       try {
-        final fresh = local.isFresh(now) && !force;
-        first = Snapshot(
-          await _decode(local.body),
-          local.checkedAt,
-          refreshing: !fresh,
-        );
+        final value = await _decode(local.body);
+        // 新旧快照共用一个键。首次读取旧格式时先交付本地内容，再补齐新增字段。
+        requireBody = needsUpgrade?.call(value) ?? false;
+        final fresh =
+            local.isFresh(now) && !force && (!requireBody || _upgradeAttempted);
+        first = Snapshot(value, local.checkedAt, refreshing: !fresh);
         yield first;
         if (fresh) return;
       } on ResourceFailure {
@@ -70,7 +79,12 @@ final class Query<T> {
       }
     }
     try {
-      final result = await cache.load(resource, force: reload);
+      if (requireBody) _upgradeAttempted = true;
+      final result = await cache.load(
+        resource,
+        force: reload,
+        requireBody: requireBody,
+      );
       final doc = result.document;
       final value = first != null && doc.body == local?.body
           ? first.value

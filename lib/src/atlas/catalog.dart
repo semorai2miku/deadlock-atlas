@@ -78,6 +78,15 @@ final class HeroEntry {
       alias.toLowerCase().contains(text.trim().toLowerCase());
 }
 
+/// 数值与说明按触发条件归组。同一件物品可以同时拥有主动和被动效果。
+enum ItemSectionType { innate, passive, active, legacy }
+
+typedef ItemSection = ({
+  ItemSectionType type,
+  List<PropertyLine> stats,
+  List<String> effects,
+});
+
 final class ItemEntry {
   const ItemEntry({
     required this.id,
@@ -92,11 +101,10 @@ final class ItemEntry {
     this.tier,
     this.kind,
     this.components = const [],
-    this.stats = const [],
+    this.sections = const [],
     this.enhanced = const [],
     this.corrupted = const [],
     this.skillLevels = const [],
-    this.effects = const [],
     this.translated = false,
     this.variantOf,
     this.isAbility = false,
@@ -116,8 +124,11 @@ final class ItemEntry {
   final String? variantOf;
   final bool translated;
   final List<String> components;
-  final List<PropertyLine> stats;
-  final List<String> effects;
+  final List<ItemSection> sections;
+  List<PropertyLine> get stats => [
+    for (final section in sections) ...section.stats,
+  ];
+  Iterable<String> get effects => sections.expand((s) => s.effects);
   final List<PropertyLine> enhanced;
   final List<PropertyLine> corrupted;
   final List<List<PropertyLine>> skillLevels;
@@ -131,14 +142,26 @@ final class ItemEntry {
     final needle = query.toLowerCase().trim();
     return name.toLowerCase().contains(needle) ||
         key.replaceAll('_', ' ').contains(needle) ||
-        stats.any((line) => line.label.toLowerCase().contains(needle));
+        sections.any(
+          (s) =>
+              s.stats.any(
+                (line) => line.label.toLowerCase().contains(needle),
+              ) ||
+              s.effects.any((line) => line.toLowerCase().contains(needle)),
+        );
   }
 }
 
 final class ItemCatalog {
-  ItemCatalog(List<ItemEntry> entries, {this.weapons = const {}})
-    : byId = {for (final e in entries) e.id: e},
-      byName = {for (final e in entries) e.key: e};
+  ItemCatalog(
+    List<ItemEntry> entries, {
+    this.weapons = const {},
+    this.legacy = false,
+  }) : byId = {for (final e in entries) e.id: e},
+       byName = {for (final e in entries) e.key: e};
+
+  /// 旧版本地快照缺少触发条件，联网后可原位更新。
+  final bool legacy;
   final Map<String, WeaponStats> weapons;
   final Map<int, ItemEntry> byId;
   final Map<String, ItemEntry> byName;

@@ -167,8 +167,36 @@ List<PropertyLine> _lines(Object? value) => [
     ),
 ];
 
+List<ItemSection> _itemSections(Json row) {
+  final sections = fields(row['sections']);
+  if (row['sections'] is Json) {
+    return [
+      for (final type in ItemSectionType.values)
+        if (sections[type.name] case final Json section)
+          (
+            type: type,
+            stats: _lines(section['stats']),
+            effects: _strings(section['effects']),
+          ),
+    ];
+  }
+
+  // 旧缓存和英雄技能没有分组。离线时仍可查阅，不猜测属性的触发条件。
+  final stats = _lines(row['stats'])
+    ..removeWhere((line) => line.label == '充能冷却' && line.value == '-1秒');
+  final effects = <String>{
+    effectText(fields(row['description'])['desc']),
+    ..._strings(row['effects']).map(effectText),
+  }..remove('');
+  return [
+    if (stats.isNotEmpty || effects.isNotEmpty)
+      (type: ItemSectionType.legacy, stats: stats, effects: effects.toList()),
+  ];
+}
+
 ItemCatalog itemsFrom(Object? data) {
   final entries = <ItemEntry>[];
+  var legacy = false;
   final weapons = <String, WeaponStats>{};
   for (final row in rows(data)) {
     final key = plain(row['class_name']);
@@ -185,6 +213,7 @@ ItemCatalog itemsFrom(Object? data) {
     if (name.isEmpty || number(row['id']) == null) continue;
     final rank = number(row['item_tier']);
     final ability = row['type'] == 'ability';
+    if (!ability && !row.containsKey('sections')) legacy = true;
     final replaced = temporaryItems[key];
     final available =
         row['type'] == 'upgrade' &&
@@ -211,7 +240,7 @@ ItemCatalog itemsFrom(Object? data) {
         translated: translated,
         variantOf: replaced,
         image: picture(row['shop_image_webp'] ?? row['image_webp']),
-        description: plain(fields(row['description'])['desc']),
+        description: effectText(fields(row['description'])['desc']),
         category: switch (row['item_slot_type']) {
           'weapon' => '武器',
           'vitality' => '活力',
@@ -221,8 +250,7 @@ ItemCatalog itemsFrom(Object? data) {
         cost: kind == ItemKind.standard ? number(row['cost']) : null,
         inShop: kind == ItemKind.standard,
         components: _strings(row['component_items']),
-        effects: _strings(row['effects']),
-        stats: _lines(row['stats']),
+        sections: _itemSections(row),
         enhanced: _lines(row['enhanced']),
         corrupted: _lines(row['corrupted']),
         skillLevels: [
@@ -233,7 +261,7 @@ ItemCatalog itemsFrom(Object? data) {
     );
   }
   if (entries.isEmpty) throw const FormatException('装备列表为空');
-  return ItemCatalog(entries, weapons: weapons);
+  return ItemCatalog(entries, weapons: weapons, legacy: legacy);
 }
 
 WeaponStats? _weapon(Json row) {

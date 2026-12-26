@@ -140,6 +140,11 @@ void main() {
     await cache.load(PublicResource(Uri.parse(heroes[1]!.icon!)));
     if (const bool.fromEnvironment('ATLAS_PREVIEW_IMAGES')) {
       // 截图仅用公开素材与 Steam 的通用默认头像，不保存真实对局、玩家或个人资料。
+      final file = File('build/preview-icons.json');
+      final snapshots = file.existsSync()
+          ? (jsonDecode(await file.readAsString()) as Map)
+                .cast<String, String>()
+          : const <String, String>{};
       final data = <String, String>{icon.key: medal.body};
       final catalog = api.heroes().resource;
       data[catalog.key] = (await cache.load(catalog)).document.body;
@@ -151,9 +156,13 @@ void main() {
         ...heroes.values.map((v) => v.icon),
         DeadlockApi.rankIcon(const PlayerRank(9, 1, null)),
         DeadlockApi.rankIcon(const PlayerRank(11, 6, null)),
-        ...items.shop.take(30).map((i) => i.image),
+        ...items.shop.where((i) => (i.tier ?? 0) <= 2).map((i) => i.image),
         ...items.shop
-            .where((i) => const {'扩容弹匣', '快手连发'}.contains(i.name))
+            .where(
+              (i) =>
+                  const {'扩容弹匣', '快手连发', '火力渐升', '英雄光环'}.contains(i.name) ||
+                  i.components.contains('upgrade_intensifying_clip'),
+            )
             .map((i) => i.image),
         ...heroes[1]!.skills.map((s) => items.byName[s]?.image),
         ...[
@@ -166,7 +175,8 @@ void main() {
           icons.skip(i).take(4).map((url) async {
             final uri = PublicResource(Uri.parse(url));
             try {
-              data[uri.key] = (await cache.load(uri)).document.body;
+              data[uri.key] =
+                  snapshots[uri.key] ?? (await cache.load(uri)).document.body;
             } on ResourceFailure {
               // 实际应用同样允许个别图片缺失。
             }
@@ -174,7 +184,8 @@ void main() {
         );
       }
       expect(data.length, greaterThan(12));
-      await File('build/preview-icons.json').writeAsString(jsonEncode(data));
+      debugPrint('图鉴 ${items.shop.length} 件，预览公开资源 ${data.length} 项');
+      await file.writeAsString(jsonEncode(data));
     }
   }, timeout: const Timeout(Duration(minutes: 3)));
 

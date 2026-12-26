@@ -8,6 +8,15 @@ import 'package:luma/src/deadlock/codec.dart';
 
 import '../support/sample_feeds.dart';
 
+class _MigratingItems extends SampleFeeds {
+  String? receivedTag;
+  @override
+  Future<DocumentResponse> fetch(PublicResource resource, {String? etag}) {
+    receivedTag = etag;
+    return super.fetch(resource, etag: etag);
+  }
+}
+
 void main() {
   test('并行打开多个入口时共享图鉴数据，清理缓存后重新获取', () async {
     final feeds = SampleFeeds();
@@ -101,6 +110,119 @@ void main() {
     expect(item.stats.any((row) => row.value == '30%'), isTrue);
     expect(item.matches('弹药'), isTrue);
   });
+  test('属性与文字按基础、被动、主动分组，过滤计时占位符和内部标记', () {
+    final item = catalogOf([
+      {
+        'id': 1,
+        'class_name': 'sample',
+        'type': 'upgrade',
+        'name': '样品',
+        'shopable': true,
+        'is_active_item': true,
+        'description': {'desc': '攻击有几率触发电击。'},
+        'properties': {
+          'Resist': {'value': -12, 'label': '子弹抗性', 'postfix': '%'},
+          'Power': {'value': 45, 'label': '额外伤害', 'postfix': '%'},
+          'RequiredTime': {
+            'value': 2.5,
+            'label': '触发时间',
+            'tooltip_section': 'passive',
+          },
+          'AbilityCooldown': {'value': 20, 'label': '冷却', 'postfix': '秒'},
+          'AbilityCooldownBetweenCharge': {'value': -1, 'label': '充能冷却'},
+          'SkipFrames': {'value': 6, 'provided_property_type': 'ANIMATION'},
+        },
+        'tooltip_sections': [
+          {
+            'section_type': 'innate',
+            'section_attributes': [
+              {
+                'properties': ['Resist'],
+              },
+            ],
+          },
+          {
+            'section_type': 'passive',
+            'section_attributes': [
+              {
+                'important_properties': ['Power'],
+                'loc_string': '攻击有几率触发电击。',
+              },
+            ],
+          },
+          {
+            'section_type': 'active',
+            'section_attributes': [
+              {
+                'properties': ['AbilityCooldown'],
+                'loc_string': '为友军提供加速效果。',
+              },
+            ],
+          },
+        ],
+      },
+    ]).shop.single;
+    expect(item.sections.map((s) => s.type), [
+      ItemSectionType.innate,
+      ItemSectionType.passive,
+      ItemSectionType.active,
+    ]);
+    expect(item.sections.first.stats.single.value, '-12%');
+    expect(item.sections[1].stats.map((s) => s.value), ['45%', '2.5秒']);
+    expect(item.sections[1].effects.single, '攻击有几率触发电击。');
+    expect(item.sections[2].stats.single.value, '20秒');
+    expect(item.sections[2].effects.single, '为友军提供加速效果。');
+    expect(item.stats, hasLength(4));
+    expect(item.effects, hasLength(2));
+    expect(item.matches('电击'), isTrue);
+  });
+
+  test('旧快照离线仍能阅读，升级只重取物品正文且不会被旧 ETag 拦截', () async {
+    final feeds = _MigratingItems()..offline = true;
+    final store = MemoryDocuments();
+    final query = DeadlockApi(ResourceCache(store, GameDocuments(feeds)))
+        .items();
+    const lifetime = Duration(hours: 2);
+    final now = DateTime.now().toUtc();
+    final body = jsonEncode([
+      {
+        'id': 2,
+        'type': 'upgrade',
+        'shopable': true,
+        'class_name': 'mod2',
+        'name': '弹匣',
+        'stats': [
+          {'label': '弹药', 'value': '30%'},
+          {'label': '充能冷却', 'value': '-1秒'},
+        ],
+      },
+    ]);
+    await store.write(
+      query.resource.key,
+      CachedDocument(
+        body: body,
+        checkedAt: now,
+        expiresAt: now.add(lifetime),
+        lifetime: lifetime,
+        etag: '"legacy-v1"',
+      ),
+    );
+    final legacy = await query.open().last;
+    expect(legacy.value.shop.single.stats.single.value, '30%');
+    expect(legacy.value.legacy, isTrue);
+    expect(feeds.receivedTag, isNull);
+    await query.open().last;
+    expect(feeds.requests, hasLength(1));
+    feeds.offline = false;
+    final next = await query.open(force: true).last;
+    expect(next.value.legacy, isFalse);
+    expect(next.value.shop, hasLength(2));
+    expect(feeds.receivedTag, isNull);
+    await query.open().last;
+    expect(feeds.requests, hasLength(2));
+    expect(store.values, hasLength(1));
+  });
+
   test('武器射程使用米，连发和霰弹的秒伤分别计算', () {
     final catalog = catalogOf([
       {'id': 1, 'type': 'ability', 'class_name': 'skill', 'name': '技能'},
