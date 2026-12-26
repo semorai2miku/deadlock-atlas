@@ -1,5 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:luma/luma_ui.dart';
+import 'package:luma/src/atlas/battle_log.dart';
 import 'package:luma/src/atlas/library.dart';
+import 'package:luma/src/atlas/matches.dart';
+import 'package:luma/src/desk/battle_filters.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -133,6 +137,75 @@ void main() {
     await tester.tap(find.byKey(const Key('page-go')));
     await settleStats(tester);
     expect(number(), '1');
+  });
+
+  testWidgets('窄窗口可以直接跳页，放大字号和切换宽度后仍能定位当前页', (tester) async {
+    final sample = SampleFeeds()..games = 165;
+    await openHistory(tester, sample: sample, size: const Size(340, 490));
+    final input = find.byKey(const Key('page-input'));
+    final go = find.byKey(const Key('page-go'));
+    String currentPage() => tester.widget<TextField>(input).controller!.text;
+    expect(find.byKey(const Key('page-1')), findsNothing);
+    expect(go.hitTestable(), findsOneWidget);
+    await tester.enterText(input, '12');
+    await tester.tap(go);
+    await settleStats(tester);
+    expect(currentPage(), '12');
+    await tester.enterText(input, '');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await settleStats(tester);
+    expect(currentPage(), '12');
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    for (final (width, scale) in [(520.0, 1.0), (850.0, 1.5), (1450.0, 1.4)]) {
+      tester.view.physicalSize = Size(width, 780);
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      await settleStats(tester);
+      expect(go.hitTestable(), findsOneWidget);
+      expect(currentPage(), '12');
+      expect(tester.takeException(), isNull);
+    }
+  });
+
+  testWidgets('四位页码在各布局的最小宽度下都能跳转', (tester) async {
+    final history = MatchHistory([
+      for (var id = 1; id <= 11005; id++)
+        PlayedGame(
+          id: id,
+          time: DateTime.utc(2026),
+          hero: 1,
+          outcome: Outcome.win,
+        ),
+    ]);
+    final page = BattleLog(history).page(1099);
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1180, 720);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    for (final width in [290.0, 428.0, 576.0, 946.0]) {
+      int? target;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: LumaTheme.build(),
+          home: Scaffold(
+            body: SizedBox(
+              width: width,
+              child: BattlePager(
+                page: page,
+                onPage: (n) => target = n,
+                onSize: (_) {},
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final input = find.byKey(const Key('page-input'));
+      await tester.enterText(input, '1100');
+      await tester.tap(find.byKey(const Key('page-go')));
+      await tester.pumpAndSettle();
+      expect(target, 1100);
+      expect(tester.takeException(), isNull, reason: '宽度 $width');
+    }
   });
 
   testWidgets('按模式与英雄筛选时，胜率、KDA 和走势一起切换，翻页保持样本', (tester) async {

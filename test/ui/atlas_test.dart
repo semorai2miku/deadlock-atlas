@@ -13,6 +13,11 @@ Future<void> tap(WidgetTester tester, String label) async {
 }
 
 void main() {
+  Finder accountInput() => find.descendant(
+    of: find.byType(AlertDialog),
+    matching: find.byType(TextField),
+  );
+
   testWidgets('只有主动识别并确认后才查询关联账号，临时查看其他玩家不会串号', (tester) async {
     var calls = 0;
     final prefs = MemoryPreferences();
@@ -66,10 +71,10 @@ void main() {
     await tap(tester, '取消');
     expect(desk.library.linkedAccount, isNull);
     await tap(tester, '手动填写 ID');
-    await tester.enterText(find.byType(TextField), 'bad');
+    await tester.enterText(accountInput(), 'bad');
     await tap(tester, '确认关联');
     expect(find.textContaining('请输入有效'), findsOneWidget);
-    await tester.enterText(find.byType(TextField), '76561197960265770');
+    await tester.enterText(accountInput(), '76561197960265770');
     await tap(tester, '确认关联');
     expect(desk.library.linkedAccount, 42);
   });
@@ -117,14 +122,21 @@ void main() {
         .save(const Library(linkedAccount: 42, recent: [77, 88]));
     final desk = await openAtlas(tester, preferences: prefs, documents: docs);
     await tap(tester, '我的');
+    final page = find.byKey(const Key('page-input'));
+    String currentPage() => tester.widget<TextField>(page).controller!.text;
+    await tester.tap(find.byTooltip('下一页'));
+    await tester.pumpAndSettle();
+    expect(currentPage(), '2');
     await tester.tap(find.byTooltip('账号管理'));
     await tester.pumpAndSettle();
     await tap(tester, '更换账号');
-    await tester.enterText(find.byType(TextField), '77');
+    await tester.enterText(accountInput(), '77');
     await tester.pumpAndSettle();
+    expect(currentPage(), '2');
     expect(find.textContaining('将替换当前关联的 42'), findsOneWidget);
     await tap(tester, '确认关联');
     expect(desk.library.linkedAccount, 77);
+    expect(currentPage(), '1');
     expect(desk.library.recent, [88]);
     expect(find.text('好友代码  77'), findsOneWidget);
     await tap(tester, '设置');

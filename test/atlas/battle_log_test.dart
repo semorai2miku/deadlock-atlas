@@ -1,12 +1,29 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:luma/foundation.dart';
 import 'package:luma/src/atlas/battle_log.dart';
 import 'package:luma/src/atlas/matches.dart';
 import 'package:luma/src/deadlock/api.dart';
 import 'package:luma/src/deadlock/codec.dart';
 
+import '../support/sample_feeds.dart';
+
 void main() {
+  test('大历史经后台解析后可直达第 108 页，翻页无需再读历史', () async {
+    final sample = SampleFeeds()..games = 1105;
+    final api = DeadlockApi(
+      ResourceCache(MemoryDocuments(), GameDocuments(sample)),
+    );
+    final history = (await api.history(42).open().last).value;
+    final log = BattleLog(history);
+    final page = log.page(108);
+    expect(page.count, 111);
+    expect(page.games.first.id, 100034);
+    expect(log.page(111).games, hasLength(5));
+    expect(sample.paths, ['/v1/players/42/match-history']);
+  });
+
   test('天梯和匹配按 match_mode 分类，乱斗优先，未知类型不当作匹配', () {
     expect(kindFrom(4, 1), MatchKind.ranked);
     expect(kindFrom(1, 1), MatchKind.casual);

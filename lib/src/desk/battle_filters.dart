@@ -75,8 +75,15 @@ class BattlePager extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => LumaResponsive(
-    select: (width) =>
-        (full: width >= 770, count: width >= 500, sizes: width >= 380),
+    select: (width) {
+      // 按总页数预留数字空间，翻到长页码时不切换布局。
+      final extraDigits = (page.count.toString().length - 2).clamp(0, 5);
+      return (
+        full: width >= 770 + extraDigits * 88,
+        count: width >= 500 + extraDigits * 38,
+        sizes: width >= 380 + extraDigits * 24,
+      );
+    },
     builder: (layout) {
       final current = page.number;
       return Padding(
@@ -97,7 +104,7 @@ class BattlePager extends StatelessWidget {
                 onChanged: onSize,
               ),
             const Spacer(),
-            IconButton(
+            _PageButton(
               tooltip: '上一页',
               onPressed: current > 1 ? () => onPage(current - 1) : null,
               icon: const Icon(Icons.chevron_left_rounded),
@@ -144,7 +151,7 @@ class BattlePager extends StatelessWidget {
                       ),
                     ),
                   ),
-            IconButton(
+            _PageButton(
               tooltip: '下一页',
               onPressed: current < page.count
                   ? () => onPage(current + 1)
@@ -157,6 +164,30 @@ class BattlePager extends StatelessWidget {
         ),
       );
     },
+  );
+}
+
+class _PageButton extends StatelessWidget {
+  const _PageButton({
+    required this.tooltip,
+    required this.onPressed,
+    required this.icon,
+    super.key,
+  });
+
+  final String tooltip;
+  final VoidCallback? onPressed;
+  final Icon icon;
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: 36,
+    child: IconButton(
+      tooltip: tooltip,
+      onPressed: onPressed,
+      padding: EdgeInsets.zero,
+      icon: icon,
+    ),
   );
 }
 
@@ -203,6 +234,12 @@ class _PageJumpState extends State<_PageJump> {
   @override
   Widget build(BuildContext context) {
     final count = widget.page.count;
+    final shape = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(9),
+      borderSide: BorderSide(
+        color: context.colors.outline.withValues(alpha: .55),
+      ),
+    );
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -225,12 +262,19 @@ class _PageJumpState extends State<_PageJump> {
               ],
               onSubmitted: (_) => _submit(),
               style: context.type.labelLarge,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 hintText: '页码',
                 isDense: true,
-                contentPadding: EdgeInsets.symmetric(
+                enabledBorder: shape,
+                focusedBorder: shape.copyWith(
+                  borderSide: BorderSide(
+                    color: context.colors.primary,
+                    width: 1.6,
+                  ),
+                ),
+                contentPadding: const EdgeInsets.symmetric(
                   horizontal: 3,
-                  vertical: 8,
+                  vertical: 10,
                 ),
               ),
             ),
@@ -238,7 +282,7 @@ class _PageJumpState extends State<_PageJump> {
         ),
         const SizedBox(width: 6),
         Text('/ $count', style: context.type.labelLarge),
-        IconButton(
+        _PageButton(
           key: const Key('page-go'),
           tooltip: '跳转到指定页',
           onPressed: _submit,
