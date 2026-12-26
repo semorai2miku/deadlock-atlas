@@ -264,6 +264,10 @@ void main() {
 
     await itemPreview('火力渐升', 'item-detail');
     await itemPreview('先发强袭', 'item-components');
+    tester.view.physicalSize = const Size(1580, 940);
+    await shot('items-wide');
+    tester.view.physicalSize = const Size(1180, 800);
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('浅色'));
     await shot('items-light');
     await tester.enterText(find.byKey(const Key('item-search')), '英雄光环');

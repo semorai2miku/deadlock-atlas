@@ -44,13 +44,17 @@ class ItemBoard extends StatelessWidget {
                   : LumaResponsive(
                       select: (width) {
                         final lane = (width - 24) / visible.length - 12;
-                        final slots = (lane / 69).floor().clamp(1, 16);
-                        final cell = lane / slots;
-                        final icon = cell >= 90
-                            ? 68.0
-                            : cell >= 78
-                            ? 62.0
-                            : 54.0;
+                        // 并排时每栏最多四件，宽窗优先放大图标和名称。
+                        final slots = visible.length == 1
+                            ? (lane / 94).floor().clamp(1, 14)
+                            : (lane / 69).floor().clamp(1, 4);
+                        final icon = switch (lane / slots) {
+                          >= 106 => 86.0,
+                          >= 96 => 78.0,
+                          >= 86 => 68.0,
+                          >= 78 => 62.0,
+                          _ => 54.0,
+                        };
                         return (slots, icon);
                       },
                       builder: (layout) =>
@@ -261,7 +265,7 @@ class _Tile extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = itemTone(context, item.category);
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 2),
+      padding: EdgeInsets.symmetric(horizontal: size >= 68 ? 4 : 2),
       child: Material(
         color: color.withValues(alpha: .065),
         borderRadius: BorderRadius.circular(14),
@@ -318,6 +322,7 @@ class _Tile extends StatelessWidget {
                       item.name,
                       maxLines: 1,
                       style: context.type.labelLarge?.copyWith(
+                        fontSize: size >= 68 ? 15 : 14,
                         fontWeight: FontWeight.w600,
                         height: 1.2,
                       ),
