@@ -132,7 +132,7 @@ void main() {
     await _tap(tester, find.textContaining('游戏版本  ·'));
     await _tap(tester, find.text('Previous update'));
     await _tap(tester, filters);
-    await _tap(tester, find.textContaining('段位  ·'));
+    await _tap(tester, find.text('段位  ·  全部段位').hitTestable());
     await _tap(tester, find.byKey(const ValueKey('rank-tier-9')));
     await _tap(tester, find.byKey(const Key('rank-min')));
     await _tap(tester, find.text('幽虚影 II').hitTestable());

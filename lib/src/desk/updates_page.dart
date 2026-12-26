@@ -329,7 +329,10 @@ class UpdateReader extends StatelessWidget {
                     Wrap(
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        Text('正文暂不可用，以下为专栏摘要', style: context.type.bodySmall),
+                        Text(
+                          '${messageFor(error)}。以下为专栏摘要。',
+                          style: context.type.bodySmall,
+                        ),
                         TextButton(onPressed: retry, child: const Text('重试')),
                       ],
                     ),

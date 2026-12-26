@@ -1,3 +1,4 @@
+import 'package:luma/foundation.dart';
 import 'package:luma/src/atlas/updates.dart';
 import 'package:luma/src/deadlock/json_fields.dart';
 
@@ -30,6 +31,13 @@ String _reading(Object? value) {
 
 Json _success(Object? json) {
   final root = fields(json);
+  if (root['code'] == -509) {
+    // 部分请求 HTTP 为 200，限流信息却在响应体里。该响应没有给出重试时间。
+    throw const ResourceFailure(
+      FailureKind.throttled,
+      retryAfter: Duration(minutes: 5),
+    );
+  }
   final data = fields(root['data']);
   if (root['code'] != 0 || data.isEmpty) throw const FormatException('专栏暂不可用');
   return data;
@@ -95,6 +103,8 @@ Json compactArticle(Object? json, int? requested) {
       article.isEmpty ||
       data['private_pub'] == 1 ||
       data['only_fans'] == true ||
+      data['only_fans'] == 1 ||
+      data['private_pub'] == true ||
       fields(data['list'])['id'] != 881299) {
     throw const FormatException('正文不可用');
   }

@@ -9,7 +9,42 @@ import 'package:luma/src/deadlock/updates_codec.dart';
 
 import '../support/sample_feeds.dart';
 
+class _LimitedFeeds extends SampleFeeds {
+  bool limited = true;
+  @override
+  Object sample(Uri uri) {
+    if (limited && uri.path == '/x/article/view') return {'code': -509};
+    return super.sample(uri);
+  }
+}
+
 void main() {
+  test('正文限频后保留目录并在不同文章间共享退避，等待结束后可重试', () async {
+    final feeds = _LimitedFeeds();
+    var now = DateTime.utc(2026, 12, 26);
+    final api = DeadlockApi(
+      ResourceCache(
+        MemoryDocuments(),
+        GameDocuments(feeds, clock: () => now),
+        clock: () => now,
+      ),
+    );
+    final limited = throwsA(
+      isA<ResourceFailure>().having(
+        (e) => e.kind,
+        'kind',
+        FailureKind.throttled,
+      ),
+    );
+    await expectLater(api.article(80009).open().last, limited);
+    await expectLater(api.article(80001).open(force: true).last, limited);
+    expect(feeds.paths, hasLength(1));
+    expect((await api.updates(chinese: true).open().last).value, isNotEmpty);
+    now = now.add(const Duration(minutes: 6));
+    feeds.limited = false;
+    expect((await api.article(80009).open().last).value, isNotEmpty);
+    expect(feeds.paths, hasLength(3));
+  });
   test('日志倒序显示，只请求选中正文，去除富文本和无关字段', () async {
     final sample = SampleFeeds();
     final client = ThumbnailClient(GameDocuments(sample));

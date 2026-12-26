@@ -16,7 +16,10 @@ import 'package:luma/src/deadlock/updates_codec.dart';
 
 /// 公开响应在写入缓存前完成校验和字段裁减。
 final class GameDocuments implements DocumentClient {
-  const GameDocuments(this.transport);
+  GameDocuments(this.transport, {DateTime Function()? clock})
+    : _clock = clock ?? DateTime.now;
+  final DateTime Function() _clock;
+  DateTime? _nextArticle;
   final DocumentClient transport;
 
   @override
@@ -24,6 +27,32 @@ final class GameDocuments implements DocumentClient {
     PublicResource resource, {
     String? etag,
   }) async {
+    if (resource.uri.path != '/x/article/view') return _request(resource, etag);
+    // 正文限流按接口生效，切换文章不能绕过等待期。目录与比赛请求互不影响。
+    final after = _nextArticle;
+    final now = _clock();
+    if (after != null && after.isAfter(now)) {
+      throw ResourceFailure(
+        FailureKind.throttled,
+        retryAfter: after.difference(now),
+      );
+    }
+    try {
+      return await _request(resource, etag);
+    } on ResourceFailure catch (error) {
+      if (error.kind == FailureKind.throttled) {
+        _nextArticle = _clock().add(
+          error.retryAfter ?? const Duration(minutes: 5),
+        );
+      }
+      rethrow;
+    }
+  }
+
+  Future<DocumentResponse> _request(
+    PublicResource resource,
+    String? etag,
+  ) async {
     final response = await transport.fetch(resource, etag: etag);
     final raw = response.body;
     if (raw == null) return response;
