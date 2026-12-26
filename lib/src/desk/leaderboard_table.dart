@@ -140,11 +140,7 @@ class LadderPlayerRow extends StatelessWidget {
     final record = result == null ? '—' : '${result.wins} / ${result.losses}';
     final name = profile?.name ?? 'ID ${entry.account}';
     final favorites = form?.favorites ?? const <int>[];
-    final info = [
-      if (me) '我',
-      if (region != null) region!.label,
-      if (region == null && !me) '地区未知',
-    ].join('  ·  ');
+    final info = [if (me) '我', if (region != null) region!.label].join('  ·  ');
     final player = Tooltip(
       message: '$name  ·  ID ${entry.account}',
       child: Row(
@@ -153,6 +149,7 @@ class LadderPlayerRow extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Column(
+              mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
@@ -163,17 +160,19 @@ class LadderPlayerRow extends StatelessWidget {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  info,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.type.bodySmall?.copyWith(
-                    color: me
-                        ? context.colors.primary
-                        : context.colors.onSurfaceVariant,
+                if (info.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    info,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.type.bodySmall?.copyWith(
+                      color: me
+                          ? context.colors.primary
+                          : context.colors.onSurfaceVariant,
+                    ),
                   ),
-                ),
+                ],
               ],
             ),
           ),

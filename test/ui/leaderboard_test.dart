@@ -222,6 +222,8 @@ void main() {
     await _tap(tester, _key('ladder-region'));
     await _tap(tester, _key('ladder-region-asia'));
     expect(find.textContaining('亚洲 1–100 名'), findsOneWidget);
+    expect(find.text('亚洲'), findsOneWidget);
+    expect(find.text('地区未知'), findsNothing);
     expect(_key('ladder-player-42'), findsOneWidget);
     expect(_key('ladder-player-43'), findsNothing);
     await _tap(tester, find.byTooltip('下一页'));

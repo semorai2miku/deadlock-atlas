@@ -139,7 +139,7 @@ class LadderRows extends StatelessWidget {
                 entry: entry,
                 hero: filter.hero,
                 profile: profiles.values[id],
-                region: filter.region ?? regions.values[id],
+                region: regions.values[id],
                 form: forms.values[id],
               );
             },
