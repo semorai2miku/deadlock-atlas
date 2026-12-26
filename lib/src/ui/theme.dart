@@ -131,23 +131,30 @@ abstract final class LumaTheme {
     Color seed = defaultSeed,
     Brightness brightness = Brightness.light,
     LumaDensity density = LumaDensity.comfortable,
+    DynamicSchemeVariant variant = DynamicSchemeVariant.tonalSpot,
   }) {
     final dark = brightness == Brightness.dark;
     final compact = density == LumaDensity.compact;
     final scheme = ColorScheme.fromSeed(
       seedColor: seed,
       brightness: brightness,
+      dynamicSchemeVariant: variant,
     );
+    final tintSeed = variant == DynamicSchemeVariant.monochrome
+        ? scheme.primary
+        : seed;
     final neutral = dark ? const Color(0xFF131719) : Colors.white;
     Color tint(Color color, double amount) =>
         Color.lerp(neutral, color, amount)!;
 
     final panel = dark ? tint(scheme.primary, .065) : neutral;
     final tokens = LumaTokens(
-      canvas: dark ? neutral : Color.lerp(const Color(0xFFF6F7F8), seed, .018)!,
+      canvas: dark
+          ? neutral
+          : Color.lerp(const Color(0xFFF6F7F8), tintSeed, .018)!,
       panel: panel,
       inset: dark ? tint(scheme.primary, .12) : tint(scheme.primary, .055),
-      selection: dark ? tint(scheme.primary, .22) : tint(seed, .14),
+      selection: dark ? tint(scheme.primary, .22) : tint(tintSeed, .14),
       line: Color.lerp(panel, scheme.onSurface, dark ? .13 : .092)!,
       gap: compact ? 12 : 18,
       padding: compact ? 16 : 22,
@@ -157,7 +164,7 @@ abstract final class LumaTheme {
       surface: panel,
       onSurface: dark
           ? scheme.onSurface
-          : Color.lerp(const Color(0xFF1A2527), seed, .09)!,
+          : Color.lerp(const Color(0xFF1A2527), tintSeed, .09)!,
       surfaceContainerLow: tokens.canvas,
       surfaceContainerHighest: tokens.inset,
       outlineVariant: tokens.line,

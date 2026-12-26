@@ -40,6 +40,11 @@ void main() {
         compact: true,
         animate: false,
         sidebarExpanded: false,
+        tint: ThemeTint.custom,
+        customColor: 0xFF1299AD,
+        paletteStyle: PaletteStyle.soft,
+        minimizeOnClose: true,
+        minimizeTarget: MinimizeTarget.tray,
       ),
     );
     final stored = await LocalAppearance(DriftPreferences(db)).load();
@@ -48,6 +53,12 @@ void main() {
     expect(stored.mode, AppearanceMode.dark);
     expect(stored.compact, isTrue);
     expect(stored.animate, isFalse);
+    expect(stored.tint, ThemeTint.custom);
+    expect(stored.customColor, 0xFF1299AD);
+    expect(stored.themeColor(0xFF336611), 0xFF1299AD);
+    expect(stored.paletteStyle, PaletteStyle.soft);
+    expect(stored.minimizeOnClose, isTrue);
+    expect(stored.minimizeTarget, MinimizeTarget.tray);
     await preferences.write(
       LocalAppearance.key,
       '{"accent": "unknown", "mode": "light", "extra": true}',
@@ -56,6 +67,20 @@ void main() {
     expect(recovered.sidebarExpanded, isNull);
     expect(recovered.accent, Accent.jade);
     expect(recovered.mode, AppearanceMode.light);
+    expect(recovered.tint, ThemeTint.automatic);
+    expect(recovered.themeColor(0xFF336611), 0xFF336611);
+    expect(recovered.minimizeOnClose, isFalse);
+    await preferences.write(
+      LocalAppearance.key,
+      '{"tint":"custom","customColor":-1,"paletteStyle":"invalid","minimizeTarget":"gone","minimizeOnClose":"true","compact":true}',
+    );
+    final invalid = await repository.load();
+    expect(invalid.tint, ThemeTint.automatic);
+    expect(invalid.customColor, isNull);
+    expect(invalid.paletteStyle, PaletteStyle.vivid);
+    expect(invalid.minimizeTarget, MinimizeTarget.taskbar);
+    expect(invalid.minimizeOnClose, isFalse);
+    expect(invalid.compact, isTrue);
     for (final text in ['{broken', 'null', '42', '{"compact": "true"}']) {
       await preferences.write(LocalAppearance.key, text);
       expect((await repository.load()).compact, isFalse);

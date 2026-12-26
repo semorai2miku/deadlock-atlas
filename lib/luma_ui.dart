@@ -2,6 +2,7 @@
 library;
 
 export 'src/ui/adaptive_shell.dart';
+export 'src/ui/color_picker.dart';
 export 'src/ui/controls.dart';
 export 'src/ui/feedback.dart';
 export 'src/ui/panels.dart';

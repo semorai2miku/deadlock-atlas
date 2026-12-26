@@ -16,6 +16,11 @@ final class LocalAppearance implements AppearanceRepository {
     try {
       final data = jsonDecode(raw);
       if (data is! Map<String, dynamic>) return const Appearance();
+      final color = data['customColor'];
+      final custom = color is int && color >= 0xFF000000 && color <= 0xFFFFFFFF
+          ? color
+          : null;
+      final tint = ThemeTint.values.asNameMap()[data['tint']];
       return Appearance(
         accent: Accent.values.asNameMap()[data['accent']] ?? Accent.jade,
         mode:
@@ -23,6 +28,17 @@ final class LocalAppearance implements AppearanceRepository {
             AppearanceMode.system,
         compact: data['compact'] == true,
         animate: data['animate'] != false,
+        tint: tint == ThemeTint.custom && custom == null
+            ? ThemeTint.automatic
+            : tint ?? ThemeTint.automatic,
+        customColor: custom,
+        paletteStyle:
+            PaletteStyle.values.asNameMap()[data['paletteStyle']] ??
+            PaletteStyle.vivid,
+        minimizeOnClose: data['minimizeOnClose'] == true,
+        minimizeTarget:
+            MinimizeTarget.values.asNameMap()[data['minimizeTarget']] ??
+            MinimizeTarget.taskbar,
         sidebarExpanded: data['sidebarExpanded'] is bool
             ? data['sidebarExpanded'] as bool
             : null,
@@ -40,6 +56,11 @@ final class LocalAppearance implements AppearanceRepository {
       'mode': value.mode.name,
       'compact': value.compact,
       'animate': value.animate,
+      'tint': value.tint.name,
+      'customColor': ?value.customColor,
+      'paletteStyle': value.paletteStyle.name,
+      'minimizeOnClose': value.minimizeOnClose,
+      'minimizeTarget': value.minimizeTarget.name,
       if (value.sidebarExpanded != null)
         'sidebarExpanded': value.sidebarExpanded,
     }),
