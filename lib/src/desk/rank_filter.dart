@@ -23,7 +23,11 @@ class RankFilter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Tooltip(
-    message: '按双方队伍的平均段位筛选',
+    message: value.all
+        ? '按双方队伍的平均段位筛选，含未定级对局'
+        : value.low == value.high
+        ? value.label
+        : '${PlayerRank.badgeName(value.low!)} 至 ${PlayerRank.badgeName(value.high!)}',
     child: OutlinedButton(
       key: const Key('meta-rank'),
       onPressed: () => open(context, value, onChange),

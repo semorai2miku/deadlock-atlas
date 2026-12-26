@@ -221,6 +221,7 @@ class AtlasImage extends StatelessWidget {
     this.radius = 10,
     this.label = '?',
     this.fit = BoxFit.cover,
+    this.loading,
     this.fallback,
     super.key,
   });
@@ -229,6 +230,7 @@ class AtlasImage extends StatelessWidget {
   final double size;
   final double radius;
   final BoxFit fit;
+  final Widget? loading;
   final Widget? fallback;
 
   @override
@@ -270,7 +272,7 @@ class AtlasImage extends StatelessWidget {
                 ),
                 fit: fit,
                 frameBuilder: (context, child, frame, _) =>
-                    frame == null ? const SizedBox.shrink() : child,
+                    frame == null ? loading ?? const SizedBox.shrink() : child,
                 errorBuilder: (_, _, _) => placeholder,
               ),
       ),

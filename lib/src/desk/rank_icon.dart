@@ -20,6 +20,7 @@ class RankIcon extends StatelessWidget {
       size: size,
       radius: 0,
       fit: BoxFit.contain,
+      loading: placeholder,
       fallback: fallback,
     );
     return image(badge, badge == tier ? placeholder : image(tier, placeholder));

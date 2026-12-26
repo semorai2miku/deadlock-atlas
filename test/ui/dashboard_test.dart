@@ -169,6 +169,14 @@ void main() {
         greaterThan(tester.getRect(label).right),
       );
       expect(tester.getRect(button).contains(tester.getCenter(right)), isTrue);
+      // 该测试数据源不提供图片，双端在断网回退后也必须保持可见。
+      expect(
+        find.descendant(
+          of: button,
+          matching: find.byIcon(Icons.military_tech_outlined),
+        ),
+        findsNWidgets(2),
+      );
     }
     desk.statistics.selectRanks(RankSpan(94, 94));
     await tester.pumpAndSettle();
