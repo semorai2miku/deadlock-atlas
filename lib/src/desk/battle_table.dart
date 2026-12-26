@@ -331,6 +331,7 @@ class _Columns extends StatelessWidget {
       fontWeight: FontWeight.w600,
       fontFeatures: const [FontFeature.tabularFigures()],
     );
+    final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
     Widget cell(
       String label,
       String value,
@@ -345,9 +346,16 @@ class _Columns extends StatelessWidget {
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       );
+      // 额外宽度留给列间距。侧栏推移时短数字保持稳定宽度，无需逐帧排版。
       return Expanded(
         flex: flex,
-        child: hint == null ? text : Tooltip(message: hint, child: text),
+        child: Align(
+          alignment: end ? Alignment.centerRight : Alignment.centerLeft,
+          child: SizedBox(
+            width: flex * scale,
+            child: hint == null ? text : Tooltip(message: hint, child: text),
+          ),
+        ),
       );
     }
 

@@ -213,8 +213,9 @@ final class PlayerRank {
   }
 
   static int badgeAt(int step) {
-    if (step < 0 || step >= count)
+    if (step < 0 || step >= count) {
       throw RangeError.range(step, 0, count - 1, 'step');
+    }
     return (step ~/ divisions + 1) * 10 + step % divisions + 1;
   }
 
