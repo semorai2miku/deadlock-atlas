@@ -5,6 +5,13 @@ import 'package:material_ui/material_ui.dart';
 import '../support/gallery_host.dart';
 
 void main() {
+  testWidgets('320 宽度下色样仍保持在同一行', (tester) async {
+    await openGallery(tester, size: const Size(320, 640));
+    final left = tester.getCenter(find.byTooltip('青屿'));
+    final right = tester.getCenter(find.byTooltip('琥珀'));
+    expect(right.dy, left.dy);
+  });
+
   testWidgets('移动端总览的可点击元素具备文本标签和触控空间', (tester) async {
     await openGallery(tester, size: const Size(412, 915));
     await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));

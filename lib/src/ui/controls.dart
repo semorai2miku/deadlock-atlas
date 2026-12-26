@@ -58,7 +58,7 @@ class LumaSwatches<T extends Object> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Wrap(
-    spacing: 2,
+    spacing: 1,
     runSpacing: 4,
     children: [
       for (final entry in options.entries)
