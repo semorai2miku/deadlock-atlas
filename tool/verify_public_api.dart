@@ -109,14 +109,26 @@ void main() {
     expect(heroes[1]?.icon, isNotNull);
     await cache.load(PublicResource(Uri.parse(heroes[1]!.icon!)));
     if (const bool.fromEnvironment('ATLAS_PREVIEW_IMAGES')) {
-      // 只给本地截图工具准备公开英雄小图。不要保存对局、玩家或个人资料。
+      // 截图仅用公开素材与 Steam 的通用默认头像，不保存真实对局、玩家或个人资料。
       final data = <String, String>{icon.key: medal.body};
       final catalog = api.heroes().resource;
       data[catalog.key] = (await cache.load(catalog)).document.body;
-      final icons = heroes.values
-          .map((v) => v.icon)
-          .whereType<String>()
-          .toList();
+      final items = await read(api.items());
+      final itemResource = api.items().resource;
+      data[itemResource.key] = (await cache.load(itemResource)).document.body;
+      final icons = <String?>{
+        'https://avatars.steamstatic.com/fef49e7fa7e1997310d705b2a6158ff8dc1cdfeb_medium.jpg',
+        ...heroes.values.map((v) => v.icon),
+        ...items.shop.take(30).map((i) => i.image),
+        ...items.shop
+            .where((i) => const {'扩容弹匣', '快手连发'}.contains(i.name))
+            .map((i) => i.image),
+        ...heroes[1]!.skills.map((s) => items.byName[s]?.image),
+        ...[
+          for (var i = 1; i <= 11; i++)
+            DeadlockApi.rankIcon(PlayerRank(i, 0, null), tierOnly: true),
+        ],
+      }.whereType<String>().toList();
       for (var i = 0; i < icons.length; i += 4) {
         await Future.wait(
           icons.skip(i).take(4).map((url) async {

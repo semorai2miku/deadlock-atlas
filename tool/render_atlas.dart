@@ -7,14 +7,68 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:luma/foundation.dart';
+import 'package:luma/src/atlas/catalog.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../test/support/atlas_host.dart';
 import 'render_previews.dart' show loadWindowsFonts;
 
+/// 仅给演示数据匹配已缓存的素材。截图中没有真实用户或真实比赛数据。
+class _PreviewFeeds extends SampleFeeds {
+  ItemCatalog? catalog;
+  @override
+  Object sample(Uri uri) {
+    final input = super.sample(uri);
+    if (uri.path.endsWith('/steam') && input is List && input.length == 1) {
+      return [
+        {
+          ...(input.single as Map<String, dynamic>),
+          'avatarmedium': 'https://avatars.steamstatic.com/fef49e7fa7e1997310d705b2a6158ff8dc1cdfeb_medium.jpg',
+        },
+      ];
+    }
+    final items = catalog;
+    if (items == null || items.shop.length < 30) return input;
+    if (uri.path.endsWith('/item-stats')) {
+      return [
+        for (final (i, item) in items.shop.take(18).indexed)
+          {
+            'item_id': item.id,
+            'matches': 4800 - i * 208,
+            'wins': 2486 - i * 110 + (i * 23) % 170,
+            'losses': 2314 - i * 98 - (i * 23) % 170,
+            'avg_buy_time_s': 248 + i * 43,
+          },
+      ];
+    }
+    if (uri.path.endsWith('/metadata') &&
+        uri.queryParameters['include_player_items'] == 'true') {
+      final lookup = {
+        1: items.byName['ability_incendiary_projectile']?.id,
+        2: items.shop.where((v) => v.name == '扩容弹匣').firstOrNull?.id,
+        3: items.shop.where((v) => v.name == '快手连发').firstOrNull?.id,
+      };
+      final match = (input as List).first as Map<String, dynamic>;
+      for (final p in (match['players'] as List).cast<Map<String, dynamic>>()) {
+        final changes = (p['items'] as List).cast<Map<String, dynamic>>();
+        for (final row in changes) {
+          row['item_id'] = lookup[row['item_id']] ?? row['item_id'];
+        }
+        for (final (index, entry) in items.shop.skip(3).take(9).indexed) {
+          changes.add(<String, int>{
+            'item_id': entry.id,
+            'game_time_s': 651 + index * 104,
+          });
+        }
+      }
+    }
+    return input;
+  }
+}
+
 void main() {
-  testWidgets('Windows 首版界面快照', (tester) async {
+  testWidgets('Windows 版界面快照', (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.windows;
     debugDisableShadows = false;
     addTearDown(() {
@@ -38,12 +92,28 @@ void main() {
         );
       }
     }
-    final desk = await openAtlas(tester, key: key, documents: documents);
-    Future<void> shot(String name) async {
-      await tester.pumpAndSettle();
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 500)),
+    final samples = _PreviewFeeds();
+    final desk = await openAtlas(
+      tester,
+      key: key,
+      documents: documents,
+      sample: samples,
+    );
+    if (icons.existsSync()) {
+      samples.catalog = await tester.runAsync(
+        () async => (await desk.api.items().open().last).value,
       );
+    }
+    Future<void> shot(String name) async {
+      // 首帧订阅资料后让真实 isolate 的 Future 有机会返回，再等待界面动画结束。
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 80));
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 115)),
+        );
+      }
       await tester.pumpAndSettle();
       final box = tester.renderObject<RenderRepaintBoundary>(find.byKey(key));
       await tester.runAsync(() async {
@@ -73,7 +143,15 @@ void main() {
     desk.viewPlayer(42);
     await shot('matches');
     await tester.tap(find.byKey(const Key('match-100024')));
+    tester.view.physicalSize = const Size(1340, 980);
     await shot('match');
+    await tester.tap(find.text('装备与技能'));
+    await shot('loadout');
+    await tester.tap(find.text('经济与伤害'));
+    await shot('trend');
+    await tester.tap(find.text('时间线'));
+    await shot('timeline');
+    tester.view.physicalSize = const Size(1180, 800);
     await tester.tap(find.byTooltip('返回'));
     await tester.pumpAndSettle();
     desk.select(Section.profile);
@@ -90,10 +168,18 @@ void main() {
     await tester.pumpAndSettle();
     desk.select(Section.stats);
     await shot('stats');
+    await tester.tap(find.byKey(const Key('meta-rank')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('幽虚影及以上'));
+    await shot('ranks');
+    await tester.tap(find.text('取消'));
+    await tester.pumpAndSettle();
     desk.select(Section.updates);
     await shot('updates');
     desk.select(Section.catalog);
     await shot('catalog');
+    await tester.tap(find.text('物品'));
+    await shot('items');
     desk.select(Section.settings);
     await shot('settings');
   }, skip: !Platform.isWindows);
