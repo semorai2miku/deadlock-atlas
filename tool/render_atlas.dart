@@ -231,7 +231,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('幽虚影及以上'));
     await shot('ranks');
-    await tester.tap(find.text('取消'));
+    await tester.tap(find.byKey(const Key('apply-ranks')));
+    await shot('stats-range');
     await tester.pumpAndSettle();
     desk.select(Section.guides);
     await shot('guides');

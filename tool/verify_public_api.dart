@@ -149,6 +149,8 @@ void main() {
       final icons = <String?>{
         'https://avatars.steamstatic.com/fef49e7fa7e1997310d705b2a6158ff8dc1cdfeb_medium.jpg',
         ...heroes.values.map((v) => v.icon),
+        DeadlockApi.rankIcon(const PlayerRank(9, 1, null)),
+        DeadlockApi.rankIcon(const PlayerRank(11, 6, null)),
         ...items.shop.take(30).map((i) => i.image),
         ...items.shop
             .where((i) => const {'扩容弹匣', '快手连发'}.contains(i.name))

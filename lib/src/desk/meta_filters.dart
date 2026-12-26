@@ -162,7 +162,7 @@ class MetaControls extends StatelessWidget {
           ),
           PopupMenuItem(
             value: 'rank',
-            child: Text('段位  ·  ${query.ranks.label}'),
+            child: RankSpanLabel(query.ranks, prefix: '段位  ·  '),
           ),
           const PopupMenuDivider(),
           for (final mode in MetaMode.values)

@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:luma/src/atlas/dashboard.dart';
 import 'package:luma/src/atlas/library.dart';
+import 'package:luma/src/atlas/meta.dart';
+import 'package:luma/src/desk/rank_icon.dart';
 import 'package:luma/src/desk/sidebar.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:material_ui/material_ui.dart';
@@ -136,6 +138,46 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('统计筛选展示左右端点的真实徽章，小段重合时只显示一枚', (tester) async {
+    final desk = await openAtlas(tester);
+    desk.select(Section.stats);
+    await tester.pumpAndSettle();
+    final button = find.byKey(const Key('meta-rank'));
+    final left = find.byKey(const Key('rank-lower'));
+    final right = find.byKey(const Key('rank-upper'));
+    final icons = find.descendant(of: button, matching: find.byType(RankIcon));
+    expect(icons, findsNWidgets(2));
+    expect(tester.widget<RankIcon>(left).rank.tier, 1);
+    expect(tester.widget<RankIcon>(right).rank.tier, 11);
+    for (final span in [
+      RankSpan(91, 116),
+      RankSpan(84, 114),
+      RankSpan.tier(10),
+      RankSpan(92, 95),
+    ]) {
+      desk.statistics.selectRanks(span);
+      await tester.pumpAndSettle();
+      expect(tester.widget<RankIcon>(left).rank.badge, span.low);
+      expect(tester.widget<RankIcon>(right).rank.badge, span.high);
+      final label = find.descendant(
+        of: button,
+        matching: find.text(span.label),
+      );
+      expect(tester.getRect(left).right, lessThan(tester.getRect(label).left));
+      expect(
+        tester.getRect(right).left,
+        greaterThan(tester.getRect(label).right),
+      );
+      expect(tester.getRect(button).contains(tester.getCenter(right)), isTrue);
+    }
+    desk.statistics.selectRanks(RankSpan(94, 94));
+    await tester.pumpAndSettle();
+    expect(icons, findsOneWidget);
+    expect(tester.widget<RankIcon>(left).rank.badge, 94);
+    expect(right, findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('双端滑块可分别拖动、取消和精调到同一小段，应用前不发送请求', (tester) async {
     final sample = SampleFeeds();
     final desk = await openAtlas(tester, sample: sample);
@@ -204,6 +246,15 @@ void main() {
     await _tap(tester, find.byKey(const Key('apply-ranks')));
     expect(desk.statistics.ranks.low, 92);
     expect(desk.statistics.ranks.high, 96);
+    await _tap(tester, filters);
+    expect(
+      tester.widget<RankIcon>(find.byKey(const Key('rank-lower'))).rank.badge,
+      92,
+    );
+    expect(
+      tester.widget<RankIcon>(find.byKey(const Key('rank-upper'))).rank.badge,
+      96,
+    );
     expect(tester.takeException(), isNull);
   });
 

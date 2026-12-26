@@ -2,7 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:luma/luma_ui.dart';
 import 'package:luma/src/atlas/battle_log.dart';
 import 'package:luma/src/atlas/matches.dart';
-import 'package:luma/src/deadlock/api.dart';
+import 'package:luma/src/desk/rank_icon.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/desk/widgets.dart';
 import 'package:material_ui/material_ui.dart';
@@ -203,31 +203,13 @@ class _RankBadge extends StatelessWidget {
     final secondary = context.type.bodySmall?.copyWith(
       color: context.colors.onSurfaceVariant,
     );
-    final url = DeadlockApi.rankIcon(rank);
-    final basic = DeadlockApi.rankIcon(rank, tierOnly: true);
     return Tooltip(
       message: hint,
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (url != null) ...[
-            AtlasImage(
-              url,
-              size: 58,
-              radius: 0,
-              fit: BoxFit.contain,
-              fallback: basic != url
-                  ? AtlasImage(
-                      basic,
-                      size: 58,
-                      radius: 0,
-                      fit: BoxFit.contain,
-                      fallback: const SizedBox.shrink(),
-                    )
-                  : const SizedBox.shrink(),
-            ),
-            const SizedBox(width: 9),
-          ],
+          RankIcon(rank, size: 58),
+          const SizedBox(width: 9),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

@@ -1,8 +1,7 @@
 import 'package:luma/luma_ui.dart';
 import 'package:luma/src/atlas/matches.dart';
 import 'package:luma/src/atlas/meta.dart';
-import 'package:luma/src/deadlock/api.dart';
-import 'package:luma/src/desk/widgets.dart';
+import 'package:luma/src/desk/rank_icon.dart';
 import 'package:material_ui/material_ui.dart';
 
 class RankFilter extends StatelessWidget {
@@ -25,27 +24,55 @@ class RankFilter extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Tooltip(
     message: '按双方队伍的平均段位筛选',
-    child: OutlinedButton.icon(
+    child: OutlinedButton(
       key: const Key('meta-rank'),
       onPressed: () => open(context, value, onChange),
-      icon: value.all
-          ? const Icon(Icons.military_tech_outlined, size: 19)
-          : _Badge(value.low! ~/ 10),
-      label: Text(value.label, maxLines: 1, overflow: TextOverflow.ellipsis),
+      style: OutlinedButton.styleFrom(
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+      ),
+      child: RankSpanLabel(value),
     ),
   );
 }
 
-class _Badge extends StatelessWidget {
-  const _Badge(this.tier);
-  final int tier;
+/// 「全部段位」含未定级对局，首尾仅表示段位图谱两端，不附加查询参数。
+class RankSpanLabel extends StatelessWidget {
+  const RankSpanLabel(this.value, {this.prefix = '', super.key});
+  final RankSpan value;
+  final String prefix;
 
   @override
-  Widget build(BuildContext context) => AtlasImage(
-    DeadlockApi.rankIcon(PlayerRank(tier, 0, null), tierOnly: true),
-    size: 24,
-    label: PlayerRank.tiers[tier],
-  );
+  Widget build(BuildContext context) {
+    final first = value.low;
+    final last = value.high;
+    PlayerRank rank(int badge) => PlayerRank(badge ~/ 10, badge % 10, null);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        RankIcon(
+          first == null ? const PlayerRank(1, 0, null) : rank(first),
+          key: const Key('rank-lower'),
+        ),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Text(
+            '$prefix${value.label}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+        if (value.all || first != last) ...[
+          const SizedBox(width: 6),
+          RankIcon(
+            last == null
+                ? PlayerRank(PlayerRank.tiers.length - 1, 0, null)
+                : rank(last),
+            key: const Key('rank-upper'),
+          ),
+        ],
+      ],
+    );
+  }
 }
 
 class _RankDialog extends StatefulWidget {
@@ -101,7 +128,7 @@ class _RankDialogState extends State<_RankDialog> {
             for (var tier = 1; tier <= 11; tier++)
               ChoiceChip(
                 key: ValueKey('rank-tier-$tier'),
-                avatar: _Badge(tier),
+                avatar: RankIcon(PlayerRank(tier, 0, null)),
                 showCheckmark: false,
                 label: Text(PlayerRank.tiers[tier]),
                 selected: _value.covers(tier),
@@ -133,7 +160,9 @@ class _RankDialogState extends State<_RankDialog> {
           startLabel: '最低段位',
           endLabel: '最高段位',
           label: (index) => PlayerRank.badgeName(PlayerRank.badgeAt(index)),
-          icon: (index) => _Badge(PlayerRank.badgeAt(index) ~/ 10),
+          // 拖动时复用上方已有的大段徽章。应用后再请求准确的小段图标。
+          icon: (index) =>
+              RankIcon(PlayerRank(PlayerRank.badgeAt(index) ~/ 10, 0, null)),
           onChanged: (a, b) =>
               _choose(RankSpan(PlayerRank.badgeAt(a), PlayerRank.badgeAt(b))),
         ),
