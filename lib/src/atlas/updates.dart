@@ -76,19 +76,7 @@ final class Journal {
       ..sort((a, b) => b.published.compareTo(a.published));
     official = List.unmodifiable(ordered.where((e) => !e.chinese));
     chinese = List.unmodifiable(ordered.where((e) => e.chinese));
-    _translations = {};
-    final times = <int, List<GameUpdate>>{};
-    for (final entry in official) {
-      (times[_minute(entry.published)] ??= []).add(entry);
-    }
-    for (final entry in chinese) {
-      final at = _origin(entry.articleText);
-      if (at == null) continue;
-      final candidates = times[_minute(at)];
-      if (candidates != null && candidates.length == 1) {
-        _translations.putIfAbsent(candidates.single.link, () => entry);
-      }
-    }
+    _translations = _matchTranslations();
   }
 
   late final Map<Uri, GameUpdate> _entries;
@@ -129,13 +117,86 @@ final class Journal {
         row,
   ]);
 
+  // 时间或标题日期重复时不猜测。同一次更新可以对照阅读，其他文章仍在中文目录中。
+  static Map<K, GameUpdate?> _uniqueBy<K extends Object>(
+    List<GameUpdate> rows,
+    K? Function(GameUpdate) keyOf,
+  ) {
+    final result = <K, GameUpdate?>{};
+    for (final entry in rows) {
+      final key = keyOf(entry);
+      if (key == null) continue;
+      result[key] = result.containsKey(key) ? null : entry;
+    }
+    return result;
+  }
+
+  Map<Uri, GameUpdate> _matchTranslations() {
+    final result = <Uri, GameUpdate>{};
+    // 目录摘要可能已经带有更新时间，正文限频时仍然可以从官方页查看对应的中文摘要。
+    final stamps = {
+      for (final article in chinese)
+        article.link: _origin(article.articleText) ?? _origin(article.text),
+    };
+    final announcements = _uniqueBy(official, (row) => _minute(row.published));
+    final articles = _uniqueBy(chinese, (row) {
+      final at = stamps[row.link];
+      return at == null ? null : _minute(at);
+    });
+    for (final pair in announcements.entries) {
+      final original = pair.value;
+      final article = articles[pair.key];
+      if (original != null && article != null) result[original.link] = article;
+    }
+
+    // 早期专栏只在标题中标注版本日。官方标题日期可能与本地发布日期相差一天。
+    final patches = _uniqueBy(official, _titleDate);
+    final editions = _uniqueBy(chinese, _titleDate);
+    for (final (index, original) in official.indexed) {
+      if (result.containsKey(original.link)) continue;
+      final date = _titleDate(original);
+      if (date == null || patches[date] == null) continue;
+      final article = editions[date];
+      if (article == null || stamps[article.link] != null) continue;
+      final delay = article.published.difference(original.published);
+      if (delay.isNegative || delay >= const Duration(days: 2)) continue;
+      if (index > 0 &&
+          !article.published.isBefore(official[index - 1].published)) {
+        continue;
+      }
+      result[original.link] = article;
+    }
+    return result;
+  }
+
+  static final _officialDate = RegExp(
+    r'(?:^|\s)(\d{1,2})-(\d{1,2})-(20\d{2})(?!\d)',
+  );
+  static final _columnDate = RegExp(
+    r'(?:^|[^\d.])((?:20)?\d{2})\.(\d{1,2})\.(\d{1,2})(?![\d.])',
+  );
+
+  static DateTime? _titleDate(GameUpdate row) {
+    final pattern = row.chinese ? _columnDate : _officialDate;
+    final matches = pattern.allMatches(row.title);
+    if (matches.length != 1) return null;
+    final match = matches.single;
+    int part(int i) => int.parse(match[i]!);
+    final y = part(row.chinese ? 1 : 3);
+    final m = part(row.chinese ? 2 : 1);
+    final d = part(row.chinese ? 3 : 2);
+    final date = DateTime.utc(y < 100 ? 2000 + y : y, m, d);
+    if (date.month != m || date.day != d) return null;
+    return date;
+  }
+
   static int _minute(DateTime at) =>
       at.millisecondsSinceEpoch ~/ Duration.millisecondsPerMinute;
   static final _stamp = RegExp(
     r'(?:更新时间|更新日期|更新于)[：:\s]*(\d{4})[年.\-/](\d{1,2})[月.\-/](\d{1,2})日?\s+(\d{1,2})[:：](\d{2})\s*[（(]?北京时间',
   );
 
-  /// 专栏明确标出北京时间时，才把译文挂到对应的官方公告。
+  /// 优先使用专栏明确标注的北京时间，与官方发布时间统一到 UTC。
   static DateTime? _origin(String? text) {
     if (text == null) return null;
     final match = _stamp.firstMatch(

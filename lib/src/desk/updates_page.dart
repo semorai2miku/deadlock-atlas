@@ -241,7 +241,7 @@ class UpdateTile extends StatelessWidget {
         ? (entry.complete ? '中文已保存' : '专栏摘要')
         : translated == null
         ? entry.source.label
-        : '${entry.source.label}  ·  有中文';
+        : '${entry.source.label}  ·  ${translated!.complete ? '有中文' : '中文摘要'}';
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
       child: Material(

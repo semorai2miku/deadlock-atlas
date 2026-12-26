@@ -16,6 +16,19 @@ Future<void> _tap(WidgetTester tester, Finder target) async {
   await tester.pumpAndSettle();
 }
 
+class _PartialNews extends SampleFeeds {
+  @override
+  Object sample(Uri uri) {
+    if (uri.path.endsWith('/view')) return {'code': -509};
+    final data = super.sample(uri);
+    if (uri.path.endsWith('/articles')) {
+      final records = ((data as Map)['data'] as Map)['articles'] as List;
+      (records.last as Map)['summary'] = '更新时间：2026年12月23日 23:00（北京时间）\n专栏示例摘要';
+    }
+    return data;
+  }
+}
+
 void main() {
   testWidgets('首页按七个入口排列，修改组件、调整顺序和宽度后保存，取消不覆盖布局', (tester) async {
     final prefs = MemoryPreferences();
@@ -208,6 +221,22 @@ void main() {
     expect(desk.updates.pending, 7);
     await _tap(tester, find.text('冬日活动开放'));
     expect(sample.paths.where((s) => s.endsWith('/view')), hasLength(2));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('中文正文限频时保留完整官方日志，可对照对应的中文摘要且不会重复请求', (tester) async {
+    final source = _PartialNews();
+    final desk = await openAtlas(tester, sample: source);
+    desk.select(Section.updates);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Sample patch'), findsWidgets);
+    await _tap(tester, find.text('查看中文摘要'));
+    expect(find.textContaining('专栏示例摘要'), findsWidgets);
+    expect(find.textContaining('显示摘要'), findsOneWidget);
+    expect(find.text('已保存在本机'), findsNothing);
+    await _tap(tester, find.text('对照英文'));
+    expect(find.textContaining('Sample patch'), findsWidgets);
+    expect(source.paths.where((s) => s.endsWith('/view')), hasLength(1));
     expect(tester.takeException(), isNull);
   });
 

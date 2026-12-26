@@ -25,7 +25,7 @@ class UpdateReader extends StatefulWidget {
 }
 
 class _UpdateReaderState extends State<UpdateReader> {
-  bool _original = false;
+  bool? _preferChinese;
   String? _previous;
   List<NoteLine> _lines = [];
 
@@ -67,7 +67,10 @@ class _UpdateReaderState extends State<UpdateReader> {
       builder: (context, _) {
         final current = book.journal[widget.entry.link] ?? widget.entry;
         final translation = book.journal.translation(current);
-        final entry = _original ? current : translation ?? current;
+        final entry =
+            translation != null && (_preferChinese ?? translation.complete)
+            ? translation
+            : current;
         if (entry.content != _previous) {
           _previous = entry.content;
           _lines = NoteLine.parse(entry.content);
@@ -123,7 +126,7 @@ class _UpdateReaderState extends State<UpdateReader> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(entry.heading, style: context.type.headlineSmall),
-        if (translation != null && !_original) ...[
+        if (translation != null && entry.chinese) ...[
           const SizedBox(height: 5),
           Text(
             current.heading,
@@ -160,9 +163,16 @@ class _UpdateReaderState extends State<UpdateReader> {
           children: [
             if (translation != null)
               TextButton.icon(
-                onPressed: () => setState(() => _original = !_original),
+                onPressed: () =>
+                    setState(() => _preferChinese = !entry.chinese),
                 icon: const Icon(Icons.translate_rounded, size: 17),
-                label: Text(_original ? '阅读中文' : '对照英文'),
+                label: Text(
+                  entry.chinese
+                      ? '对照英文'
+                      : translation.complete
+                      ? '阅读中文'
+                      : '查看中文摘要',
+                ),
               ),
             TextButton.icon(
               onPressed: () => _open(context, entry),

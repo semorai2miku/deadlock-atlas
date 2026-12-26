@@ -8,6 +8,7 @@ final class NoteLine {
   final String? label;
 
   static final _bullet = RegExp(r'^(?:[•·●▪◆]|[-–—*]\s+)\s*');
+  static final _section = RegExp(r'^[一二三四五六七八九十百\d]{1,4}、');
   static final _label = RegExp(r'^(.{1,16}?)[：:]\s*(.+)$');
   static final _punctuation = RegExp(r'[。，、！？；：,.:;!?\d%]');
 
@@ -24,6 +25,7 @@ final class NoteLine {
       if (text.isEmpty) continue;
       final pair = _label.firstMatch(text);
       final title =
+          _section.hasMatch(text) ||
           text.startsWith('【') && text.endsWith('】') ||
           text.startsWith('[') && text.endsWith(']');
       final header =

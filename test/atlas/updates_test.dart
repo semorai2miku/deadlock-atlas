@@ -20,6 +20,54 @@ class _LimitedFeeds extends SampleFeeds {
 }
 
 void main() {
+  test('早期专栏按标题内明确且唯一的版本日配对，存在歧义时不合并', () {
+    final start = DateTime.utc(2026, 12, 20, 4, 47, 53);
+    GameUpdate patch(int id, DateTime at, String title) => GameUpdate(
+      source: UpdateSource.steam,
+      title: title,
+      published: at,
+      text: 'official',
+      link: Uri.parse(
+        'https://store.steampowered.com/news/app/1422450/view/$id',
+      ),
+    );
+    GameUpdate column(int id, {String stamp = '', int hours = 3}) => GameUpdate(
+      source: UpdateSource.bilibili,
+      title: '【更新日志】街头乱斗 26.12.19',
+      published: start.add(Duration(hours: hours)),
+      text: '摘要',
+      articleId: id,
+      articleText: '$stamp中文正文',
+      link: Uri.parse('https://www.bilibili.com/read/cv$id'),
+    );
+    final first = patch(1, start, 'Hotfix - 12-19-2026');
+    final cn = column(2);
+    GameUpdate? lookup(List<GameUpdate> rows) =>
+        Journal([first, ...rows]).translation(first);
+    expect(lookup([cn]), cn);
+    expect(lookup([cn, column(3)]), isNull);
+    expect(
+      lookup([cn, patch(5, start.add(const Duration(hours: 1)), 'Next')]),
+      isNull,
+    );
+    expect(
+      lookup([
+        cn,
+        patch(
+          6,
+          start.subtract(const Duration(hours: 5)),
+          'Minor - 12-19-2026',
+        ),
+      ]),
+      isNull,
+    );
+    expect(lookup([column(4, hours: -1)]), isNull);
+    expect(lookup([column(4, hours: 49)]), isNull);
+    expect(lookup([column(4, stamp: '更新时间：2026年12月20日 13:00（北京时间）')]), isNull);
+    final lines = NoteLine.parse('一、英雄调整\n正文');
+    expect(lines.first.style, NoteStyle.heading);
+  });
+
   test('本地排版区分改动、标签和小标题，数值、负号与时间保留原样', () {
     final lines = NoteLine.parse(
       '更新时间：2026年12月23日 23:00（北京时间）\n\n【英雄调整】\n'
