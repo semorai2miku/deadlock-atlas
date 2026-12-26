@@ -62,7 +62,10 @@ void main() {
     await _tap(tester, find.byKey(const ValueKey('pick-player-0')));
     expect(find.text('参赛者42'), findsOneWidget);
     await _tap(tester, find.text('经济与伤害'));
-    expect(find.textContaining('8 个采样点'), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.byKey(const Key('trend-index'))).data,
+      endsWith(' / 8'),
+    );
     await _tap(tester, find.byTooltip('上个采样'));
     expect(find.text('25:00'), findsOneWidget);
     await _tap(tester, find.text('玩家伤害').first);

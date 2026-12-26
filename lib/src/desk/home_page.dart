@@ -239,7 +239,7 @@ class _HomeTile extends StatelessWidget {
         }
         return panel(
           linked == null
-              ? const Text('关联后展示你的最近对局。')
+              ? const Text('未关联 Steam')
               : history(
                   linked,
                   (data) => LumaGroup(
@@ -255,7 +255,7 @@ class _HomeTile extends StatelessWidget {
       case HomeBlock.favoriteHeroes:
         return panel(
           linked == null
-              ? const Text('关联后展示你的常用英雄。')
+              ? const Text('未关联 Steam')
               : history(
                   linked,
                   (data) => LumaGroup(
@@ -316,11 +316,6 @@ class _HomeTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text('还没有收藏的出装', style: context.type.titleMedium),
-                    const SizedBox(height: 8),
-                    Text(
-                      '保存一份社区方案，随时调整购买顺序和备注。',
-                      style: context.type.bodyMedium,
-                    ),
                     const SizedBox(height: 18),
                     FilledButton.tonalIcon(
                       onPressed: () => desk.showBuilds(desk.selectedHero),
@@ -417,16 +412,11 @@ class _LinkBanner extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '查看你的近期表现',
+                '我的战绩',
                 style: context.type.headlineSmall?.copyWith(
                   color: Colors.white,
                   fontWeight: FontWeight.w700,
                 ),
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                '关联 Steam 后，在这里查看战绩、段位与胜率。',
-                style: TextStyle(color: Color(0xFFE0ECFF)),
               ),
               const SizedBox(height: 20),
               FilledButton.tonalIcon(

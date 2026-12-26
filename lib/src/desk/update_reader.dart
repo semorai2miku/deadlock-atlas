@@ -85,19 +85,10 @@ class _UpdateReaderState extends State<UpdateReader> {
               padding + 5,
               padding + 10,
             ),
-            itemCount: _lines.length + 2,
+            itemCount: _lines.length + 1,
             itemBuilder: (context, i) {
               if (i == 0) {
                 return _header(context, current, entry, translation, book);
-              }
-              if (i > _lines.length) {
-                return Padding(
-                  padding: const EdgeInsets.only(top: 24),
-                  child: Text(
-                    '图像、视频及完整上下文请查看原文。',
-                    style: context.type.bodySmall,
-                  ),
-                );
               }
               final line = _lines[i - 1];
               return _Paragraph(line, hero: heroes[line.label ?? line.text]);

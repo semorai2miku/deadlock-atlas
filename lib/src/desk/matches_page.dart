@@ -146,13 +146,6 @@ class _SearchPageState extends State<_SearchPage> {
                         letterSpacing: 1,
                       ),
                     ),
-                    const SizedBox(height: 10),
-                    Text(
-                      _match ? '查看双方阵容、经济和伤害数据' : '查看整体胜率、最近对局、个人段位与常用英雄',
-                      style: context.type.bodyLarge?.copyWith(
-                        color: const Color(0xFFBCD4ED),
-                      ),
-                    ),
                     const SizedBox(height: 26),
                     ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 540),
@@ -316,8 +309,10 @@ class _SearchPageState extends State<_SearchPage> {
                     indent: 0,
                     children: [for (final m in data.value) PublicMatchTile(m)],
                   ),
-                const SizedBox(height: 10),
-                SyncLine(data),
+                if (data.refreshing || data.failure != null) ...[
+                  const SizedBox(height: 10),
+                  SyncLine(data),
+                ],
               ],
             ),
           ),
@@ -449,10 +444,7 @@ class _NameResults extends StatelessWidget {
           builder: (context, data, _) {
             final results = data.value.entries.toList();
             if (results.isEmpty) {
-              return const LumaStatus.empty(
-                title: '未找到玩家',
-                message: '可用好友代码或数字 Steam ID 精确查询。',
-              );
+              return const LumaStatus.empty(title: '未找到玩家');
             }
             return ListView.builder(
               itemCount: results.length,

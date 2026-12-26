@@ -108,35 +108,24 @@ class _Weapon extends StatelessWidget {
         (label: title, value: value, detail: '');
     return LumaPanel(
       title: '主武器',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          AttributeGrid([
-            property('理论秒伤', stats.dps.toStringAsFixed(1)),
-            property('单发子弹伤害', decimal(stats.damage)),
-            property('每秒射击', decimal(stats.shotsPerSecond)),
-            if (stats.ammo != null) property('弹匣容量', '${stats.ammo}'),
-            if (stats.reload != null)
-              property('换弹时间', '${decimal(stats.reload!)} 秒'),
-            if (stats.burst > 1) property('每轮连发', '${stats.burst} 发'),
-            if (stats.pellets > 1) property('每发弹丸', '${stats.pellets} 枚'),
-            if (stats.speed != null)
-              property('弹速', '${decimal(stats.speed!)} 米/秒'),
-            if (stats.critical != null)
-              property('近距暴击倍率', '${decimal(stats.critical!)}×'),
-            if (stats.falloffStart != null && stats.falloffEnd != null)
-              property(
-                '伤害衰减距离',
-                '${decimal(stats.falloffStart!)} – ${decimal(stats.falloffEnd!)} 米',
-              ),
-          ]),
-          const SizedBox(height: 10),
-          Text(
-            '理论秒伤按近距离连续射击计算，计入连发间隔与弹丸数量，未计换弹、暴击、技能及装备效果。',
-            style: context.type.bodySmall,
+      child: AttributeGrid([
+        property('理论秒伤', stats.dps.toStringAsFixed(1)),
+        property('单发子弹伤害', decimal(stats.damage)),
+        property('每秒射击', decimal(stats.shotsPerSecond)),
+        if (stats.ammo != null) property('弹匣容量', '${stats.ammo}'),
+        if (stats.reload != null)
+          property('换弹时间', '${decimal(stats.reload!)} 秒'),
+        if (stats.burst > 1) property('每轮连发', '${stats.burst} 发'),
+        if (stats.pellets > 1) property('每发弹丸', '${stats.pellets} 枚'),
+        if (stats.speed != null) property('弹速', '${decimal(stats.speed!)} 米/秒'),
+        if (stats.critical != null)
+          property('近距暴击倍率', '${decimal(stats.critical!)}×'),
+        if (stats.falloffStart != null && stats.falloffEnd != null)
+          property(
+            '伤害衰减距离',
+            '${decimal(stats.falloffStart!)} – ${decimal(stats.falloffEnd!)} 米',
           ),
-        ],
-      ),
+      ]),
     );
   }
 }

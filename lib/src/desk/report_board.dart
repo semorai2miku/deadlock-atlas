@@ -20,7 +20,7 @@ class MatchBoard extends StatelessWidget {
         if (!match.complete)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
-            child: Text('部分参赛资料未公开，缺项以横线表示。', style: context.type.bodySmall),
+            child: Text('部分参赛资料未公开', style: context.type.bodySmall),
           ),
         for (final side in [0, 1, -1])
           if (match.team(side).isNotEmpty)
@@ -28,7 +28,6 @@ class MatchBoard extends StatelessWidget {
               padding: EdgeInsets.only(bottom: context.luma.gap),
               child: _TeamTable(data, side, inspect),
             ),
-        Text('点击头像或玩家名查看战绩，点击其余区域查看本局数据、装备与技能。', style: context.type.bodySmall),
       ],
     );
   }

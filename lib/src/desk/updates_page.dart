@@ -80,9 +80,6 @@ class _UpdatesPageState extends State<UpdatesPage> {
                         ? const CircularProgressIndicator()
                         : LumaStatus.empty(
                             title: _keyword.isNotEmpty ? '没有找到相关内容' : '暂无本地日志',
-                            message: _keyword.isNotEmpty
-                                ? '试试其他英雄名或物品名称。'
-                                : '联网后可重新检查公告。',
                           ),
                   ),
                 )
@@ -152,11 +149,9 @@ class _SyncLabel extends StatelessWidget {
       else if (book.officialError != null && book.chineseError != null)
         '暂时无法联网，显示本机记录'
       else if (book.chineseError != null)
-        'Steam 暂不可用，优先显示已保存的中文'
+        'Steam 暂不可用，显示本地中文公告'
       else if (book.officialError != null)
-        '版本目录暂不可用'
-      else if (book.checkedAt != null)
-        '上次检查 ${dateText(book.checkedAt!)}',
+        '版本目录暂不可用',
     ];
     return Text(
       status.join('  ·  '),

@@ -42,7 +42,6 @@ class VersionedStats extends StatelessWidget {
             child: SingleChildScrollView(
               child: LumaStatus.failure(
                 title: versions.isEmpty ? '暂时无法确定版本' : '该版本已不在近期更新列表中',
-                message: '为避免合并不同版本的对局，暂不展示统计。',
                 retry: versions.isEmpty
                     ? book.check
                     : () => filters.selectPatch(null),
@@ -62,7 +61,7 @@ class VersionedStats extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text('新版样本正在积累，${dateText(selected.start)} 后开始统计。'),
+                  Text('${dateText(selected.start)} 开始统计'),
                   const SizedBox(height: 8),
                   MetaControls(query, versions, compact: true),
                   TextButton(onPressed: book.check, child: const Text('刷新版本')),
@@ -98,11 +97,6 @@ class MetaControls extends StatelessWidget {
         content: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              '按官方更新公告分期。比赛按开局时间归属，舍去补丁交界处不足一小时的部分。时间均为本地时间。',
-              style: dialog.type.bodySmall,
-            ),
-            const SizedBox(height: 10),
             for (final version in versions)
               ListTile(
                 key: ValueKey('patch-${version.minTimestamp}'),

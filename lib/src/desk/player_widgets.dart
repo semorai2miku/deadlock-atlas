@@ -21,7 +21,6 @@ class FormStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final records = history.recent;
-    final missing = records.length - history.scored;
     return LumaResponsive(
       select: (width) => width < 530,
       builder: (narrow) {
@@ -73,7 +72,7 @@ class FormStrip extends StatelessWidget {
                   child: Text(
                     stripOnly
                         ? '近 ${records.length} 场胜率  ${history.percentage}  ·  ${history.wins} 胜 ${history.losses} 负'
-                        : '全部模式  ·  ${history.scored} 场计入${missing == 0 ? '' : '，$missing 场未计入'}',
+                        : '近 ${records.length} 场',
                     style: context.type.bodySmall,
                   ),
                 ),

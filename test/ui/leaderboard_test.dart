@@ -88,9 +88,8 @@ void main() {
     expect(boards, hasLength(2));
     expect(boards.last.queryParameters['max_unix_timestamp'], '1749999999');
     expect(_key('ladder-player-42'), findsNothing);
-    await _tap(tester, find.byTooltip('排行说明'));
-    expect(find.textContaining('常用英雄取同期'), findsOneWidget);
-    await _tap(tester, find.text('知道了'));
+    expect(find.textContaining('按段位积分排序'), findsNothing);
+    expect(find.byTooltip('排行说明'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

@@ -41,11 +41,7 @@ class MatchDetails extends StatelessWidget {
           if (match == null) {
             return Center(
               child: SingleChildScrollView(
-                child: LumaStatus.failure(
-                  title: '暂未收录这场比赛',
-                  message: '请核对比赛号。刚结束的对局可能需要稍后才能查到。',
-                  retry: reload,
-                ),
+                child: LumaStatus.failure(title: '暂未收录这场比赛', retry: reload),
               ),
             );
           }

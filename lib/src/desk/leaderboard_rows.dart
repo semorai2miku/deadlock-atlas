@@ -124,10 +124,7 @@ class LadderRows extends StatelessWidget {
         if (visible.isEmpty)
           SliverToBoxAdapter(
             child: Center(
-              child: LumaStatus.empty(
-                title: loading ? '正在查找玩家' : '榜内没有匹配的玩家',
-                message: loading ? null : '可以更换地区或清空搜索条件',
-              ),
+              child: LumaStatus.empty(title: loading ? '正在查找玩家' : '榜内没有匹配的玩家'),
             ),
           )
         else

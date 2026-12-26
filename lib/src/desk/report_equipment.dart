@@ -239,11 +239,6 @@ class _ItemHistoryState extends State<_ItemHistory> {
               const SizedBox(height: 10),
               if (history.isEmpty) const Text('暂无这类记录'),
               for (final event in history) _EventLine(event, widget.catalog),
-              const SizedBox(height: 8),
-              Text(
-                '装备按未记录移除的物品推算。合成消耗与出售在公开记录中都记为移除，属性以当前图鉴为准。',
-                style: context.type.bodySmall,
-              ),
             ],
           ),
         ),

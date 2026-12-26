@@ -81,11 +81,6 @@ class _EquipmentStatsState extends State<EquipmentStats> {
                           ],
                         ),
                         if (items.failure != null) SyncLine(items),
-                        const SizedBox(height: 6),
-                        Text(
-                          '使用率按装备场次 ÷ 该英雄场次估算。购买后的胜率受购买时机影响，小样本仅供参考。',
-                          style: context.type.bodySmall,
-                        ),
                         const SizedBox(height: 12),
                         Wrap(
                           spacing: 12,

@@ -212,7 +212,7 @@ void main() {
     await tap(tester, '查看出装');
     expect(find.text('1,150 场  ·  胜率 53.7%'), findsOneWidget);
     await tap(tester, '高分局');
-    expect(find.textContaining('平均段位 ≥ 幽虚影 I'), findsOneWidget);
+    expect(find.textContaining('平均段位 ≥'), findsNothing);
     await tap(tester, '测试方案');
     expect(find.text('技能解锁'), findsOneWidget);
     await tap(tester, '保存到本机');

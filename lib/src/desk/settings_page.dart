@@ -98,7 +98,6 @@ class _SettingsPageState extends State<SettingsPage> {
                 LumaSwitchTile(
                   icon: Icons.minimize_rounded,
                   title: '退出时最小化',
-                  subtitle: '点击关闭按钮时保留应用运行',
                   value: value.minimizeOnClose,
                   onChanged: (enabled) =>
                       apply(value.copyWith(minimizeOnClose: enabled)),
@@ -144,7 +143,6 @@ class _SettingsPageState extends State<SettingsPage> {
               LumaSwitchTile(
                 icon: Icons.animation_rounded,
                 title: '过渡动画',
-                subtitle: '应用打开与关闭、页面切换和侧边栏收展',
                 value: value.animate,
                 onChanged: (v) => apply(value.copyWith(animate: v)),
               ),
@@ -169,7 +167,6 @@ class _LocalData extends StatelessWidget {
           LumaTile(
             icon: Icons.history_rounded,
             title: '清除最近查询',
-            subtitle: '保留关联账号和我的出装',
             onTap: () async {
               if (!await ask(context, '清除最近查询？', '这会移除本机保存的玩家查询记录。', '清除')) {
                 return;
@@ -188,7 +185,6 @@ class _LocalData extends StatelessWidget {
           LumaTile(
             icon: Icons.cleaning_services_outlined,
             title: '清理缓存',
-            subtitle: '移除战绩、英雄资料及图标，下次查看时重新获取',
             onTap: () async {
               if (!await ask(
                 context,

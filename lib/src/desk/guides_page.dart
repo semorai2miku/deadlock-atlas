@@ -38,10 +38,7 @@ class GuidesPage extends StatelessWidget {
               ? local.isEmpty
                     ? const Center(
                         child: SingleChildScrollView(
-                          child: LumaStatus.empty(
-                            title: '还没有保存的方案',
-                            message: '从社区方案保存一份副本，就能在本机调整顺序和备注。',
-                          ),
+                          child: LumaStatus.empty(title: '还没有保存的方案'),
                         ),
                       )
                     : ReadingPage(
@@ -205,8 +202,6 @@ class _GuideDetailsState extends State<GuideDetails> {
                       },
                       decoration: const InputDecoration(labelText: '我的备注'),
                     ),
-                    const SizedBox(height: 10),
-                    Text('用装备两侧的箭头调整组内购买顺序。', style: context.type.bodySmall),
                   ] else if (entry.note.isNotEmpty) ...[
                     const SizedBox(height: 12),
                     SelectableText(entry.note),

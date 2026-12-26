@@ -42,7 +42,7 @@ class _ReportTrendsState extends State<ReportTrends> {
               ),
               const SizedBox(height: 12),
               if (points.isEmpty)
-                const Text('缺少双方同一时刻的完整采样，可在下方查看已公开的结算值。')
+                const Text('暂无完整采样')
               else
                 _TrendChart(points, key: ValueKey((match, _metric))),
             ],
@@ -205,7 +205,8 @@ class _TrendChartState extends State<_TrendChart> {
               ),
               Expanded(
                 child: Text(
-                  '移动指针或点按曲线查看 ${points.length} 个采样点',
+                  '${current + 1} / ${points.length}',
+                  key: const Key('trend-index'),
                   textAlign: TextAlign.center,
                   style: context.type.bodySmall,
                 ),
@@ -219,11 +220,7 @@ class _TrendChartState extends State<_TrendChart> {
               ),
             ],
           ),
-        ] else
-          Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: Text('本场仅有一个完整采样。', style: context.type.bodySmall),
-          ),
+        ],
       ],
     );
   }

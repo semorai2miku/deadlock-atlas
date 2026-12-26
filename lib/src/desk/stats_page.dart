@@ -90,18 +90,7 @@ class _StatsPageState extends State<StatsPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          spacing: 12,
-          runSpacing: 5,
-          children: [
-            Text(
-              '${periodLabel(filter)}  ·  ${filter.ranks.label}  ·  ${filter.mode.label}',
-              style: context.type.bodySmall,
-            ),
-            SyncLine(data),
-          ],
-        ),
+        if (data.refreshing || data.failure != null) SyncLine(data),
         SizedBox(height: context.luma.gap),
         Expanded(
           child: Padding(

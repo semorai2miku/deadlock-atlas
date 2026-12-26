@@ -195,13 +195,11 @@ class SyncLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final problem = snapshot.failure;
-    final prefix = snapshot.refreshing
-        ? '正在更新'
-        : problem != null
-        ? '上次同步'
-        : '已同步';
+    if (problem == null && !snapshot.refreshing) return const SizedBox.shrink();
     return Text(
-      '${problem == null ? '' : '${messageFor(problem)} · '}$prefix ${dateText(snapshot.checkedAt)}',
+      problem == null
+          ? '正在更新'
+          : '${messageFor(problem)} · 上次同步 ${dateText(snapshot.checkedAt)}',
       style: context.type.bodySmall?.copyWith(
         color: problem == null
             ? context.colors.onSurfaceVariant

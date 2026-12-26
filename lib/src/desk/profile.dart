@@ -129,7 +129,7 @@ class _LinkDialogState extends State<_LinkDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text('仅在本机保存数字 ID。确认后会向 Deadlock API 查询这个玩家的公开战绩。'),
+              const Text('确认后将向 Deadlock API 提交该账号的数字 ID。'),
               const SizedBox(height: 18),
               OutlinedButton.icon(
                 onPressed: _busy ? null : _detect,
@@ -229,8 +229,6 @@ class ProfilePage extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text('关联你的 Steam 账号', style: context.type.headlineSmall),
-                    const SizedBox(height: 10),
-                    const Text('打开应用就能看到最近胜率、个人段位和常用英雄。查询其他玩家不会切换你的角色。'),
                     const SizedBox(height: 24),
                     Wrap(
                       spacing: 12,
@@ -246,11 +244,6 @@ class ProfilePage extends StatelessWidget {
                           child: const Text('手动填写 ID'),
                         ),
                       ],
-                    ),
-                    const SizedBox(height: 18),
-                    Text(
-                      '只读取当前登录账号的数字 ID，确认后保存在这台电脑上。无需输入密码。',
-                      style: context.type.bodySmall,
                     ),
                   ],
                 ),

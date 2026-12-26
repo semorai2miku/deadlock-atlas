@@ -239,10 +239,7 @@ class _HistoryViewState extends State<_HistoryView> {
                 padding: const EdgeInsets.symmetric(vertical: 30),
                 child: Column(
                   children: [
-                    LumaStatus.empty(
-                      title: empty ? '暂无公开战绩' : '没有符合条件的对局',
-                      message: empty ? '请核对账号，刚结束的比赛可能还未收录。' : '可更换英雄或对局模式。',
-                    ),
+                    LumaStatus.empty(title: empty ? '暂无公开战绩' : '没有符合条件的对局'),
                     TextButton(
                       onPressed: empty
                           ? () => desk.refreshPlayer(account)

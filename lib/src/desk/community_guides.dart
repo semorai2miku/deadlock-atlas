@@ -158,37 +158,21 @@ class _CommunityGuidesState extends State<CommunityGuides> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const SizedBox(height: 6),
-                Text(
-                  _highRank
-                      ? '平均段位 ≥ 幽虚影 I  ·  仅显示至少有 5 场记录的方案'
-                      : '仅展示时间范围内更新的方案。实战数据按出装 ID 统计，可能包括旧版使用记录。',
-                  style: context.type.bodySmall,
-                ),
-                const SizedBox(height: 12),
                 Wrap(
                   alignment: WrapAlignment.spaceBetween,
                   spacing: 12,
                   runSpacing: 4,
                   children: [
-                    Text(
-                      '${feed.length} 份方案  ·  ${_order == BuildOrder.newest ? '最新发布或修改' : '近期周收藏前 30'}',
-                      style: context.type.labelLarge,
-                    ),
+                    Text('${feed.length} 份方案', style: context.type.labelLarge),
                     SyncLine(guides),
                   ],
                 ),
                 if (pending) const LinearProgressIndicator(),
                 if (error != null)
-                  Text('实战数据暂不可用，仍可查看近期更新的方案。', style: context.type.bodySmall),
+                  Text('实战数据暂不可用', style: context.type.bodySmall),
                 if (stats?.failure != null) SyncLine(stats!),
                 if (items.failure != null) SyncLine(items),
-                if (feed.isEmpty)
-                  LumaStatus.empty(
-                    title: '当前范围内没有符合条件的出装',
-                    message: _period.days == 7
-                        ? '可以扩大到近 30 天或更换英雄。'
-                        : '可以更换英雄或取消高分局筛选。',
-                  ),
+                if (feed.isEmpty) const LumaStatus.empty(title: '暂无符合条件的出装'),
               ],
             ),
           );

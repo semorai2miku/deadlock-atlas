@@ -170,8 +170,6 @@ class _RankDialogState extends State<_RankDialog> {
     content: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('按双方队伍的平均段位筛选。全部段位包含未定级的对局。', style: context.type.bodySmall),
-        const SizedBox(height: 12),
         Wrap(
           spacing: 8,
           runSpacing: 6,
@@ -197,7 +195,6 @@ class _RankDialogState extends State<_RankDialog> {
             builder: _selection,
           ),
         ),
-        Text('拖动两端选择范围。两端重合时只统计该小段。', style: context.type.bodySmall),
       ],
     ),
     actions: [

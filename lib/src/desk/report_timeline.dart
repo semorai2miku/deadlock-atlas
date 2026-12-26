@@ -41,7 +41,7 @@ class _ReportTimelineState extends State<ReportTimeline> {
     ]..sort((a, b) => a.time.compareTo(b.time));
     return ListView.builder(
       key: ValueKey(_filter),
-      itemCount: moments.length + 2,
+      itemCount: moments.isEmpty ? 2 : moments.length + 1,
       itemBuilder: (context, i) {
         if (i == 0) {
           return Padding(
@@ -68,17 +68,7 @@ class _ReportTimelineState extends State<ReportTimeline> {
             ),
           );
         }
-        if (i > moments.length) {
-          return Padding(
-            padding: const EdgeInsets.only(top: 12, bottom: 28),
-            child: Text(
-              moments.isEmpty
-                  ? '没有这类公开事件。'
-                  : '时间均为开局后经过的时间。击杀与死亡来自公开死亡记录，可能与结算数字有差异。',
-              style: context.type.bodySmall,
-            ),
-          );
-        }
+        if (moments.isEmpty) return const Text('暂无这类公开事件');
         final event = moments[i - 1];
         return DecoratedBox(
           decoration: BoxDecoration(

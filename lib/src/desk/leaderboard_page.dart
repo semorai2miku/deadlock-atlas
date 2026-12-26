@@ -189,11 +189,6 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
           const SizedBox(width: 10),
         ],
         IconButton(
-          tooltip: '排行说明',
-          onPressed: () => _explain(context),
-          icon: const Icon(Icons.info_outline_rounded),
-        ),
-        IconButton(
           tooltip: '刷新排行',
           onPressed: busy ? null : _refresh,
           icon: const Icon(Icons.refresh_rounded),
@@ -270,11 +265,11 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
     if (error != null) {
       status = LumaStatus.failure(title: messageFor(error), retry: retry);
     } else if (paused) {
-      status = const LumaStatus.empty(title: '已读取部分排行，可继续查找本页玩家');
+      status = const LumaStatus.empty(title: '本页尚未查完');
     } else if (empty) {
       status = _pageNumber == 1
           ? const LumaStatus.empty(title: '该赛季暂无符合条件的玩家')
-          : LumaStatus.empty(title: '本页没有排名', message: '请切换到较小的页码，或返回第一页');
+          : const LumaStatus.empty(title: '本页没有排名');
     } else {
       status = const LumaStatus.loading(title: '正在读取玩家排行');
     }
@@ -372,10 +367,7 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
           spacing: 12,
           runSpacing: 4,
           children: [
-            Text(
-              '$range  ·  ${byHero ? '该英雄' : ''}天梯至少 ${LadderFilter.minimum} 场  ·  按段位积分排序',
-              style: context.type.bodySmall,
-            ),
+            Text(range, style: context.type.labelLarge),
             if (collecting)
               Text(
                 '已核对 ${amount(data.value.scanned)} 人 · 本页 ${data.value.entries.length}/${LadderFilter.limit}',
@@ -387,7 +379,7 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
                 icon: const Icon(Icons.expand_more_rounded),
                 label: const Text('继续查找'),
               )
-            else if (data != null)
+            else if (data != null && (data.refreshing || data.failure != null))
               SyncLine(data),
             _pager(data?.value.hasNext ?? false),
           ],
@@ -419,26 +411,3 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
     ],
   );
 }
-
-Future<void> _explain(BuildContext context) => showDialog<void>(
-  context: context,
-  builder: (context) => AlertDialog(
-    title: const Text('排行说明'),
-    scrollable: true,
-    content: const SizedBox(
-      width: 430,
-      child: Text(
-        '数据来自 Deadlock API 收录的普通天梯对局。按游戏公布的赛季时间统计。\n\n'
-        '全局榜统计所有英雄，英雄榜只统计所选英雄的天梯对局。两张榜都按接口提供的段位积分排列，常用英雄取同期出场最多的三位。\n\n'
-        '地区按近期主要对局服务器归类，未公开地区的账号仅出现在全球榜。地区榜按积分重新排名，每页最多 100 人。昵称和账号 ID 只筛选当前页。胜负统计与榜单场次不一致时显示「—」。\n\n'
-        '点击玩家查看公开战绩。英雄榜会自动选中对应英雄，进入对局后可按时间查看装备与技能。',
-      ),
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.of(context).pop(),
-        child: const Text('知道了'),
-      ),
-    ],
-  ),
-);

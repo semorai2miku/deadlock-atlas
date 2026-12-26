@@ -190,13 +190,7 @@ class _DashboardEditorState extends State<DashboardEditor> {
                             ),
                         ],
                       ),
-                      Padding(
-                        padding: const EdgeInsets.only(top: 8, bottom: 14),
-                        child: Text(
-                          '拖动卡片调整位置，松开后吸附到蓝色框内。',
-                          style: context.type.bodySmall,
-                        ),
-                      ),
+                      const SizedBox(height: 14),
                       if (blocks.isEmpty)
                         const LumaStatus.empty(title: '选择上方组件开始排列')
                       else
