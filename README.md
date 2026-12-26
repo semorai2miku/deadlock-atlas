@@ -1,24 +1,32 @@
 # 异锁图鉴 · Deadlock Atlas
 
-面向 Deadlock 玩家的非官方数据工具。**0.2.0 Windows x64 预览版**可以关联本机常用角色、查询公开战绩、复盘对局、查看英雄图鉴和保存出装。应用直接访问 [Deadlock API](https://api.deadlock-api.com/docs)，使用 SQLite 缓存结果，无需运行自己的服务端。
+**Windows x64 预览版 0.3.0**。在一个 Flutter 客户端里查看赛后战绩、复盘、按补丁和段位统计英雄表现，查图鉴与社区出装。应用直接访问 [Deadlock API](https://api.deadlock-api.com/docs)，通过本机 SQLite 复用公开数据，无需自建服务器。
 
-![战绩查询首页](docs/previews/atlas-home.png)
+![异锁图鉴的个人战绩](docs/previews/atlas-dark.png)
 
-[关联入口](docs/previews/atlas-connect.png) · [我的角色](docs/previews/atlas-profile.png) · [深色战绩页](docs/previews/atlas-dark.png) · [单场复盘](docs/previews/atlas-match.png)
+[首页](docs/previews/atlas-home.png) · [收起侧栏](docs/previews/atlas-collapsed.png) · [浅色战绩](docs/previews/atlas-profile.png) · [整场记分板](docs/previews/atlas-match.png) · [经济走势](docs/previews/atlas-trend.png) · [英雄榜](docs/previews/atlas-stats.png) · [段位滑块](docs/previews/atlas-ranks.png)
 
-截图来自 Flutter 渲染，使用示例玩家与对局数据，英雄小图来自 Deadlock API。发行包不会预填示例账号。
+以上截图由 Windows 上的 Flutter 界面渲染。玩家、比赛和统计为示例，配合公开图鉴素材和 Steam 通用头像。发行包不预填账号。
 
 ## 第一次使用
 
-1. 在 Windows 上打开 `DeadlockAtlas.exe`。安装版可以从开始菜单打开。免安装版需要先完整解压 ZIP，保留同目录的 DLL 和 `data`。
-2. 登录电脑上的 Steam 客户端，进入「我的角色 → 识别本机 Steam」。核对好友代码和 17 位 Steam ID，再点「确认关联」。识别不到时可手动输入好友代码、Steam ID 或 `steamcommunity.com/profiles/` 开头的完整数字主页链接。
-3. 下次启动直接显示该玩家的战绩。用 `Ctrl+K` 查其他玩家或按比赛号复盘，临时查询会保留原关联。「我的角色」可以更换账号、解除关联或查看常用英雄的两种统计范围。
+1. 从开始菜单启动安装版，或完整解压免安装 ZIP 再打开 `DeadlockAtlas.exe`。程序依赖同目录的 DLL 和 `data`。
+2. 在[「我的」](docs/previews/atlas-connect.png)里选择「识别本机 Steam」，核对好友代码和 Steam ID 后确认关联。也可以手动填入好友代码、Steam ID 或数字主页链接。只在主动识别时读取当前 Windows 用户下 Steam 的 `ActiveUser` 数字值，不读取密码、令牌或登录文件。关联仅用于选择默认玩家，不能验证所有权。
+3. 在「首页 → 编辑首页」选择模块、调整顺序与宽度。用 `Ctrl+B` 收展侧栏，用 `Ctrl+K` 临时查询玩家或比赛。设置中可以关闭过渡动画。
 
-**数据范围**　战绩按时间排序、按比赛号去重。最近胜率取最新 20 场中胜负明确的个人结果，未计分和未知记录不计入分母。「全部收录」指接口本次返回的全部历史，可能有缺漏和延迟。段位缺失会显示暂无记录。应用不读取游戏内存，不提供实时对局监控。
+| 页面 | 可以做什么 |
+| --- | --- |
+| 首页 | 拼接个人概览、最近对局、常用英雄、英雄胜率、收藏出装、公开对局、更新日志与快捷搜索 |
+| 我的 | 查看头像、段位和近期变化，按天梯、匹配、乱斗、英雄、胜负筛选，每页 10、20 或 50 场 |
+| 搜索 | 通过昵称选择同名用户，或按数字 ID 查看玩家。按比赛号打开与战绩行相同的对局详情 |
+| 数据 | 按补丁、平均段位和模式查询英雄榜。选择英雄查看装备使用率、胜率、场次与购买时间 |
+| 图鉴 | 查看英雄武器、成长和技能升级，查找普通、传说、圣诞特供、异化和增强物品及合成关系 |
+| 出装 | 结合近期修改、收藏和实战样本查看社区方案。保存副本后可独立调整顺序和备注 |
+| 更新 | 阅读[中文更新专栏](https://www.bilibili.com/read/readlist/rl881299)和[官方公告](https://api.deadlock-api.com/v2/patches)。正文不可用时可看摘要或打开原文 |
 
-**本机关联**　只有点击识别才读取 Steam 在当前 Windows 用户下的 `ActiveUser` 数字值。应用不会收集密码、令牌或登录文件。这种关联只选择默认查询对象，无法证明账号所有权，也没有接入 [Steam 官方身份验证](https://partner.steamgames.com/doc/features/auth?l=schinese)。
+**统计口径**　个人整体胜率按已收录、去重且胜负明确的对局计算。最近胜率只看最近 20 场中的明确结果。全局英雄榜默认跟随最新官方补丁，按相邻公告的时间划分版本，并向内取整到小时。对局开局时间决定归属，未单独公告的热修无法精确拆分。段位滑块按双方平均段位过滤。筛选范围与缺失数据的处理见 [Windows 使用说明](docs/windows.md)。
 
-**网络与存储**　首次获取资料需要网络。玩家查询会将数字 ID 提交至 `api.deadlock-api.com`，缩略图按需从 `assets-bucket.deadlock-api.com` 获取。缓存有效时复用本地结果，过期时尝试刷新，缓存可用时会在请求失败后标明上次同步时间。最近查询和缓存可在「设置」分别清除。清缓存保留本机关联、外观和个人出装副本。出装副本可调整购买顺序、删除物品和修改备注，不回写社区。
+**网络与本机数据**　首次读取需要网络，API 可能延迟、限频或缺少记录。查询会向 `api.deadlock-api.com` 发送玩家昵称或数字 ID、比赛号与筛选条件。图片来自官方素材接口、`assets-bucket.deadlock-api.com` 和 `avatars.steamstatic.com`，专栏来自 `api.bilibili.com`。昵称候选列表不入库。可分别清理最近查询和缓存，保留关联、首页布局、外观及个人出装。应用不读取游戏内存，不注入游戏进程。
 
 ## 运行
 
@@ -61,7 +69,7 @@ flutter test --no-pub
 
 修改表定义时运行 `dart run build_runner build --build-filter=lib/src/storage/database.g.dart`，提交生成文件和迁移测试。常规开发不需要常驻代码生成进程。
 
-另可单独运行 `flutter test --no-pub tool/verify_public_api.dart` 验证公开接口。该命令会联网，使用公开比赛和内存数据库，不读取本机 Steam 账号。运行 `flutter test --no-pub tool/render_atlas.dart` 可在 Windows 生成界面截图。截图工具默认离线，缺少预览图标时显示文字占位。
+另可单独运行 `flutter test --no-pub tool/verify_public_api.dart` 验证公开接口。该命令会联网，使用公开比赛和内存数据库，不读取本机 Steam 账号。运行 `flutter test --no-pub tool/render_atlas.dart` 可在 Windows 生成界面截图。截图工具默认离线，缺少预览图标时显示文字占位。需要匹配真实图标时，先执行 `flutter test --no-pub --dart-define=ATLAS_PREVIEW_IMAGES=true tool/verify_public_api.dart`。公开素材写入忽略的 `build/preview-icons.json`，不含真实玩家资料。
 
 ## 本地构建
 
@@ -91,4 +99,4 @@ pwsh -File tool/verify_windows_package.ps1
 
 本仓库可独立发布。公开内容域名、GitHub Releases 地址和验签公钥可随客户端分发。即使通过 `--dart-define` 注入，编译进客户端的值也应视为公开。不要在客户端放入发布令牌、管理员凭据、付费 API 的私密密钥或签名私钥。
 
-本地配置示例使用 `.env.example`，只写占位值。忽略规则只能预防误添加文件。首次公开前检查暂存区、历史提交和发布附件，发现已提交的凭据应先撤销或轮换。
+如需新增本机配置示例，在 `.env.example` 中只写占位值。忽略规则只能预防误添加文件。首次公开前检查暂存区、历史提交和发布附件，发现已提交的凭据应先撤销或轮换。

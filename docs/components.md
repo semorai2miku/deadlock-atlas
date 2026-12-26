@@ -39,6 +39,8 @@ void main() {
 | 标签页状态 | [LumaPageStack](../lib/src/ui/adaptive_shell.dart) | 首次访问才挂载，按索引保留状态。适合少量固定目的地。隐藏页暂停动画和焦点，外部订阅由使用方管理 |
 | 响应式内容 | [LumaColumns](../lib/src/ui/panels.dart) | 依据父容器宽度和字号切换单列、双列。长列表应使用惰性构建的列表视图 |
 | 分组与选项 | [LumaPanel、LumaGroup、LumaTile、LumaSwitchTile](../lib/src/ui/panels.dart) | 统一标题、留白、分割线和操作区域。开关整行可点 |
+| 离散范围 | [LumaRangePicker](../lib/src/ui/range_picker.dart) | 左右端点均计入，可重合。传入选项个数、下标和标签函数，使用页面决定何时应用。选择过程中不直接联网 |
+| 自适应弹窗 | [LumaDetailDialog](../lib/src/ui/panels.dart) | 明确内容宽度，操作区保持可见。可在内容区放置根据宽度决定列数的组件 |
 | 互斥选择 | [LumaIconChoice、LumaSwatches](../lib/src/ui/controls.dart) | 选项使用稳定键，标签同时用于提示和读屏。较多选项适合改用列表 |
 | 异步按钮 | [LumaTaskButton](../lib/src/ui/controls.dart) | `task` 返回 Future。执行期间锁定按钮，失败交给 `onError`，传入 null 可禁用 |
 | 内容状态 | [LumaStatus](../lib/src/ui/status.dart) | `loading`、`empty`、`failure` 可放在页面或面板中。重试动作由宿主提供 |
