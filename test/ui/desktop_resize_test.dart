@@ -65,6 +65,26 @@ void main() {
     debugDefaultTargetPlatformOverride = null;
   });
 
+  testWidgets('缩放窗口不重建后台搜索表单，返回窄窗后保留查询草稿', (tester) async {
+    final desk = await openAtlas(tester);
+    desk.select(Section.matches);
+    await tester.pumpAndSettle();
+    final input = find.byKey(const Key('lookup'), skipOffstage: false);
+    await tester.enterText(input, '测试草稿');
+    desk.select(Section.settings);
+    await tester.pumpAndSettle();
+    final hidden = tester.widget<TextField>(input);
+    for (final w in [1170, 1130, 1070, 765, 500]) {
+      tester.view.physicalSize = Size(w.toDouble(), 700);
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(input), same(hidden));
+    }
+    desk.select(Section.matches);
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(input).controller!.text, '测试草稿');
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('紧凑布局只插值可见间距，主题和导航保持不变，关闭动画后立即到达', (tester) async {
     final repo = TestAppearanceRepository();
     final desk = await openAtlas(tester, appearance: repo);

@@ -18,7 +18,10 @@ class MatchesPage extends StatelessWidget {
     final state = AtlasScope.of(context);
     final account = state.current;
     return account == null
-        ? const _SearchPage()
+        ? LumaResponsive(
+            select: (width) => width < 630,
+            builder: (compact) => _SearchPage(compact: compact),
+          )
         : BattleHistory(
             account,
             key: ValueKey(account),
@@ -34,7 +37,8 @@ class MatchesPage extends StatelessWidget {
 }
 
 class _SearchPage extends StatefulWidget {
-  const _SearchPage();
+  const _SearchPage({required this.compact});
+  final bool compact;
   @override
   State<_SearchPage> createState() => _SearchPageState();
 }
@@ -87,8 +91,7 @@ class _SearchPageState extends State<_SearchPage> {
     final mine = state.library.linkedAccount;
     final recent = state.library.recent;
     final gap = context.luma.gap;
-    final width = MediaQuery.sizeOf(context).width;
-    final compact = width < 740;
+    final compact = widget.compact;
     return ReadingPage(
       children: [
         PageHead(
