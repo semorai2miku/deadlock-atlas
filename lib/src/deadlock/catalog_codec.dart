@@ -158,14 +158,24 @@ List<Json> compactItems(Object? data) => [
 List<String> _strings(Object? value) =>
     value is List ? value.whereType<String>().toList() : const [];
 
-List<PropertyLine> _lines(Object? value) => [
-  for (final entry in rows(value ?? []))
-    (
-      label: plain(entry['label']),
-      value: plain(entry['value']),
-      detail: plain(entry['detail']),
-    ),
-];
+// 素材中部分移动速度沿用了距离单位。读入时统一新旧快照，
+// 只补齐数值末尾的“米”，保留百分比、半径和已有的“米/秒”。
+final _speedLabel = RegExp(r'(?:速度|移速)(?:加成|损失|限制)?$');
+final _meters = RegExp(r'米(?= → |$)');
+
+PropertyLine _propertyLine(Json entry) {
+  final label = plain(entry['label']);
+  final speed = _speedLabel.hasMatch(label);
+  String read(String field) {
+    final text = plain(entry[field]);
+    return speed ? text.replaceAll(_meters, '米/秒') : text;
+  }
+
+  return (label: label, value: read('value'), detail: read('detail'));
+}
+
+List<PropertyLine> _lines(Object? value) =>
+    rows(value ?? []).map(_propertyLine).toList();
 
 List<ItemSection> _itemSections(Json row) {
   final sections = fields(row['sections']);

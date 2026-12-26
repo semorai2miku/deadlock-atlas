@@ -73,6 +73,35 @@ void main() {
     expect(catalog.byId[9]!.name, '本地化名称');
     expect(catalog.variantsOf('upgrade_white_elephant').single.id, 5);
   });
+  test('图鉴区分速度、距离与百分比，变化值与旧缓存也显示一致的单位', () {
+    final item = itemsFrom([
+      {
+        'id': 42,
+        'type': 'upgrade',
+        'name': '测试光环',
+        'class_name': 'sample_aura',
+        'stats': [
+          {'label': '疾跑速度', 'value': '+1.5米'},
+          {'label': '移动速度', 'value': '+2.25米/秒'},
+          {'label': '移动速度', 'value': '+12%'},
+          {'label': '半径', 'value': '35米'},
+          {'label': '道具使用移动速度损失', 'value': '-1.5米'},
+        ],
+        'enhanced': [
+          {'label': '移动速度', 'value': '2米 → 3米', 'detail': '变化 +1米'},
+        ],
+      },
+    ]).byId[42]!;
+    expect(item.stats.map((line) => line.value), [
+      '+1.5米/秒',
+      '+2.25米/秒',
+      '+12%',
+      '35米',
+      '-1.5米/秒',
+    ]);
+    expect(item.enhanced.single.value, '2米/秒 → 3米/秒');
+    expect(item.enhanced.single.detail, '变化 +1米/秒');
+  });
   test('增强与异化保留基础属性，可区分负修正与直接替换值', () {
     final catalog = catalogOf([
       {
