@@ -1,6 +1,22 @@
 import 'dart:convert';
 
 import 'package:luma/foundation.dart';
+import 'package:luma/src/atlas/updates.dart';
+
+class MemoryJournal implements JournalStore {
+  final records = <Uri, GameUpdate>{};
+  @override
+  Future<List<GameUpdate>> read() async => records.values.toList();
+  @override
+  Future<void> save(List<GameUpdate> rows) async {
+    for (final entry in rows) {
+      final text = records[entry.link]?.articleText;
+      records[entry.link] = !entry.complete && text != null
+          ? entry.withArticle(text)
+          : entry;
+    }
+  }
+}
 
 class MemoryDocuments implements DocumentStore {
   final values = <String, CachedDocument>{};
@@ -91,12 +107,18 @@ class SampleFeeds implements DocumentClient {
           },
         };
       case 'view':
+        final stamp = uri.queryParameters['id'] == '80009'
+            ? '<p>更新时间：2026年12月23日 23:00（北京时间）</p>'
+            : '';
         return {
           'code': 0,
           'data': {
             'id': int.parse(uri.queryParameters['id']!),
             'list': {'id': 881299},
-            'content': '<p>预览内容 · 以下为示例排版</p><p>节日活动</p><p>活动期间，玩家可以在经纪商处选择限定物品。物品详情可在图鉴的「圣诞特供」中查看。</p><p>英雄调整</p><ul><li>更新了部分技能的数值说明。</li><li>优化了技能命中时的视觉反馈。</li></ul><p>物品与界面</p><p>修复了物品提示中缺失合成信息的问题。</p>',
+            'content':
+                '$stamp<p>预览内容 · 以下为示例排版</p><p>节日活动</p><p>活动期间，玩家可以在经纪商处选择限定物品。物品详情可在图鉴的「圣诞特供」中查看。</p>'
+                '<p>英雄调整</p><ul><li>炽焱：技能的基础冷却时间从 18 秒调整至 16 秒。</li><li>柒：技能射程从 12 米增加至 14 米。</li><li>优化了技能命中时的视觉反馈。</li></ul>'
+                '<p>物品与界面</p><p>修复了物品提示中缺失合成信息的问题。</p>',
           },
         };
       case 'patches':

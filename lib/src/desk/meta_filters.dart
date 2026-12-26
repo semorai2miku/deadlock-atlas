@@ -1,6 +1,5 @@
 import 'package:luma/luma_ui.dart';
 import 'package:luma/src/atlas/meta.dart';
-import 'package:luma/src/atlas/updates.dart';
 import 'package:luma/src/desk/rank_filter.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/desk/widgets.dart';
@@ -26,54 +25,54 @@ class VersionedStats extends StatelessWidget {
     final desk = AtlasScope.of(context);
     final filters = desk.statistics;
     return ListenableBuilder(
-      listenable: filters,
-      builder: (context, _) => QueryView<List<GameUpdate>>(
-        query: desk.api.updates(chinese: false),
-        refreshKey: filters.revision,
-        builder: (context, snapshot, refresh) {
-          final versions = PatchPeriod.from(snapshot.value);
-          final selected = filters.patch == null
-              ? versions.firstOrNull
-              : versions
-                    .where((v) => v.update.published == filters.patch)
-                    .firstOrNull;
-          if (selected == null) {
-            return Center(
-              child: SingleChildScrollView(
-                child: LumaStatus.failure(
-                  title: versions.isEmpty ? '暂时无法确定版本' : '该版本已不在近期更新列表中',
-                  message: '为避免合并不同版本的对局，暂不展示统计。',
-                  retry: versions.isEmpty
-                      ? refresh
-                      : () => filters.selectPatch(null),
-                ),
+      listenable: Listenable.merge([filters, desk.updates.versions]),
+      builder: (context, _) {
+        final book = desk.updates;
+        final versions = book.versions.value;
+        if (versions.isEmpty && book.officialError == null && book.checking) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        final selected = filters.patch == null
+            ? versions.firstOrNull
+            : versions
+                  .where((v) => v.update.published == filters.patch)
+                  .firstOrNull;
+        if (selected == null) {
+          return Center(
+            child: SingleChildScrollView(
+              child: LumaStatus.failure(
+                title: versions.isEmpty ? '暂时无法确定版本' : '该版本已不在近期更新列表中',
+                message: '为避免合并不同版本的对局，暂不展示统计。',
+                retry: versions.isEmpty
+                    ? book.check
+                    : () => filters.selectPatch(null),
               ),
-            );
-          }
-          final query = MetaQuery(
-            selected,
-            ranks: filters.ranks,
-            mode: filters.mode,
-            cachedVersions: snapshot.failure != null,
+            ),
           );
-          if (!selected.started(DateTime.now())) {
-            return Center(
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text('新版样本正在积累，${dateText(selected.start)} 后开始统计。'),
-                    const SizedBox(height: 8),
-                    MetaControls(query, versions, compact: true),
-                    TextButton(onPressed: refresh, child: const Text('刷新版本')),
-                  ],
-                ),
+        }
+        final query = MetaQuery(
+          selected,
+          ranks: filters.ranks,
+          mode: filters.mode,
+          cachedVersions: book.officialError != null,
+        );
+        if (!selected.started(DateTime.now())) {
+          return Center(
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('新版样本正在积累，${dateText(selected.start)} 后开始统计。'),
+                  const SizedBox(height: 8),
+                  MetaControls(query, versions, compact: true),
+                  TextButton(onPressed: book.check, child: const Text('刷新版本')),
+                ],
               ),
-            );
-          }
-          return builder(context, query, versions);
-        },
-      ),
+            ),
+          );
+        }
+        return builder(context, query, versions);
+      },
     );
   }
 }

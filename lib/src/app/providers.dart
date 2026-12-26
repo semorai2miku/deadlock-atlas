@@ -29,10 +29,17 @@ final appearanceRepositoryProvider = Provider<AppearanceRepository>((ref) {
 });
 
 /// 延迟创建。组件画廊不读取该 provider，因此启动时没有网络请求。
-final resourceCacheProvider = Provider<ResourceCache>((ref) {
+final documentClientProvider = Provider<DocumentClient>((ref) {
   final client = DioDocumentClient();
   ref.onDispose(client.close);
   final thumbnails = ThumbnailClient(GameDocuments(client));
   ref.onDispose(thumbnails.close);
-  return ResourceCache(DriftDocuments(ref.watch(databaseProvider)), thumbnails);
+  return thumbnails;
 });
+
+final resourceCacheProvider = Provider<ResourceCache>(
+  (ref) => ResourceCache(
+    DriftDocuments(ref.watch(databaseProvider)),
+    ref.watch(documentClientProvider),
+  ),
+);

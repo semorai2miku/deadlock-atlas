@@ -194,12 +194,31 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('可分批补齐中文历史正文，暂停后切换页面不会继续请求', (tester) async {
+    final sample = SampleFeeds();
+    final desk = await openAtlas(tester, sample: sample);
+    desk.select(Section.updates);
+    await tester.pumpAndSettle();
+    await _tap(tester, find.text('中文专栏'));
+    expect(desk.updates.pending, 8);
+    await _tap(tester, find.text('保存历史正文'));
+    expect(desk.updates.pending, 7);
+    await _tap(tester, find.text('暂停保存'));
+    await tester.pump(const Duration(seconds: 7));
+    expect(desk.updates.pending, 7);
+    await _tap(tester, find.text('冬日活动开放'));
+    expect(sample.paths.where((s) => s.endsWith('/view')), hasLength(2));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('宽窗切换中文和官方，窄窗从更多页面打开一条更新', (tester) async {
-    final desk = await openAtlas(tester);
+    final sample = SampleFeeds();
+    final desk = await openAtlas(tester, sample: sample);
     desk.select(Section.updates);
     await tester.pumpAndSettle();
     expect(find.textContaining('预览内容'), findsWidgets);
-    await _tap(tester, find.text('官方日志'));
+    expect(find.text('Game Update'), findsOneWidget);
+    await _tap(tester, find.text('对照英文'));
     expect(find.textContaining('Sample patch'), findsWidgets);
     await _tap(tester, find.text('查看原文'));
     expect(find.text('无法打开浏览器'), findsOneWidget);
@@ -209,10 +228,17 @@ void main() {
     await tester.pumpAndSettle();
     await _tap(tester, find.byKey(const Key('more-pages')));
     await _tap(tester, find.text('更新').hitTestable());
-    expect(find.text('Game Update'), findsOneWidget);
+    expect(find.text('节日商店与平衡性调整'), findsOneWidget);
     await _tap(tester, find.text('中文专栏'));
     await _tap(tester, find.text('节日商店与平衡性调整'));
     expect(find.text('更新详情'), findsOneWidget);
+    for (final endpoint in [
+      '/v2/patches',
+      '/x/article/list/web/articles',
+      '/x/article/view',
+    ]) {
+      expect(sample.paths.where((p) => p == endpoint), hasLength(1));
+    }
     expect(tester.takeException(), isNull);
   });
 }

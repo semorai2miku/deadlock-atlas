@@ -4,7 +4,6 @@ import 'package:luma/src/atlas/matches.dart';
 import 'package:luma/src/atlas/meta.dart';
 import 'package:luma/src/atlas/reports.dart';
 import 'package:luma/src/atlas/statistics.dart';
-import 'package:luma/src/atlas/updates.dart';
 import 'package:luma/src/desk/dashboard_editor.dart';
 import 'package:luma/src/desk/guides_page.dart';
 import 'package:luma/src/desk/hero_results.dart';
@@ -249,19 +248,7 @@ class _HomeTile extends StatelessWidget {
           ),
         );
       case HomeBlock.updates:
-        return panel(
-          QueryView<List<GameUpdate>>(
-            query: desk.api.updates(chinese: true),
-            builder: (context, data, _) => Column(
-              children: [
-                if (data.value.isEmpty) const Text('暂无更新'),
-                for (final entry in data.value.take(3)) UpdateTile(entry),
-                if (data.failure != null) SyncLine(data),
-              ],
-            ),
-          ),
-          Section.updates,
-        );
+        return panel(const HomeUpdates(), Section.updates);
       case HomeBlock.saved:
         final saved = desk.library.guides;
         return panel(

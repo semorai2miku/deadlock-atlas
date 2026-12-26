@@ -701,6 +701,429 @@ class PreferenceEntriesCompanion extends UpdateCompanion<PreferenceRow> {
   }
 }
 
+class $JournalEntriesTable extends JournalEntries
+    with TableInfo<$JournalEntriesTable, JournalRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $JournalEntriesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _linkMeta = const VerificationMeta('link');
+  @override
+  late final GeneratedColumn<String> link = GeneratedColumn<String>(
+    'link',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _publishedMsMeta = const VerificationMeta(
+    'publishedMs',
+  );
+  @override
+  late final GeneratedColumn<int> publishedMs = GeneratedColumn<int>(
+    'published_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _contentMeta = const VerificationMeta(
+    'content',
+  );
+  @override
+  late final GeneratedColumn<String> content = GeneratedColumn<String>(
+    'content',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _articleIdMeta = const VerificationMeta(
+    'articleId',
+  );
+  @override
+  late final GeneratedColumn<int> articleId = GeneratedColumn<int>(
+    'article_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _articleTextMeta = const VerificationMeta(
+    'articleText',
+  );
+  @override
+  late final GeneratedColumn<String> articleText = GeneratedColumn<String>(
+    'article_text',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    link,
+    title,
+    publishedMs,
+    content,
+    articleId,
+    articleText,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'journal_entries';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<JournalRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('link')) {
+      context.handle(
+        _linkMeta,
+        link.isAcceptableOrUnknown(data['link']!, _linkMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_linkMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('published_ms')) {
+      context.handle(
+        _publishedMsMeta,
+        publishedMs.isAcceptableOrUnknown(
+          data['published_ms']!,
+          _publishedMsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_publishedMsMeta);
+    }
+    if (data.containsKey('content')) {
+      context.handle(
+        _contentMeta,
+        content.isAcceptableOrUnknown(data['content']!, _contentMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_contentMeta);
+    }
+    if (data.containsKey('article_id')) {
+      context.handle(
+        _articleIdMeta,
+        articleId.isAcceptableOrUnknown(data['article_id']!, _articleIdMeta),
+      );
+    }
+    if (data.containsKey('article_text')) {
+      context.handle(
+        _articleTextMeta,
+        articleText.isAcceptableOrUnknown(
+          data['article_text']!,
+          _articleTextMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {link};
+  @override
+  JournalRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return JournalRow(
+      link: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}link'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      publishedMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}published_ms'],
+      )!,
+      content: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}content'],
+      )!,
+      articleId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}article_id'],
+      ),
+      articleText: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}article_text'],
+      ),
+    );
+  }
+
+  @override
+  $JournalEntriesTable createAlias(String alias) {
+    return $JournalEntriesTable(attachedDatabase, alias);
+  }
+}
+
+class JournalRow extends DataClass implements Insertable<JournalRow> {
+  final String link;
+  final String title;
+  final int publishedMs;
+  final String content;
+  final int? articleId;
+  final String? articleText;
+  const JournalRow({
+    required this.link,
+    required this.title,
+    required this.publishedMs,
+    required this.content,
+    this.articleId,
+    this.articleText,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['link'] = Variable<String>(link);
+    map['title'] = Variable<String>(title);
+    map['published_ms'] = Variable<int>(publishedMs);
+    map['content'] = Variable<String>(content);
+    if (!nullToAbsent || articleId != null) {
+      map['article_id'] = Variable<int>(articleId);
+    }
+    if (!nullToAbsent || articleText != null) {
+      map['article_text'] = Variable<String>(articleText);
+    }
+    return map;
+  }
+
+  JournalEntriesCompanion toCompanion(bool nullToAbsent) {
+    return JournalEntriesCompanion(
+      link: Value(link),
+      title: Value(title),
+      publishedMs: Value(publishedMs),
+      content: Value(content),
+      articleId: articleId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(articleId),
+      articleText: articleText == null && nullToAbsent
+          ? const Value.absent()
+          : Value(articleText),
+    );
+  }
+
+  factory JournalRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return JournalRow(
+      link: serializer.fromJson<String>(json['link']),
+      title: serializer.fromJson<String>(json['title']),
+      publishedMs: serializer.fromJson<int>(json['publishedMs']),
+      content: serializer.fromJson<String>(json['content']),
+      articleId: serializer.fromJson<int?>(json['articleId']),
+      articleText: serializer.fromJson<String?>(json['articleText']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'link': serializer.toJson<String>(link),
+      'title': serializer.toJson<String>(title),
+      'publishedMs': serializer.toJson<int>(publishedMs),
+      'content': serializer.toJson<String>(content),
+      'articleId': serializer.toJson<int?>(articleId),
+      'articleText': serializer.toJson<String?>(articleText),
+    };
+  }
+
+  JournalRow copyWith({
+    String? link,
+    String? title,
+    int? publishedMs,
+    String? content,
+    Value<int?> articleId = const Value.absent(),
+    Value<String?> articleText = const Value.absent(),
+  }) => JournalRow(
+    link: link ?? this.link,
+    title: title ?? this.title,
+    publishedMs: publishedMs ?? this.publishedMs,
+    content: content ?? this.content,
+    articleId: articleId.present ? articleId.value : this.articleId,
+    articleText: articleText.present ? articleText.value : this.articleText,
+  );
+  JournalRow copyWithCompanion(JournalEntriesCompanion data) {
+    return JournalRow(
+      link: data.link.present ? data.link.value : this.link,
+      title: data.title.present ? data.title.value : this.title,
+      publishedMs: data.publishedMs.present
+          ? data.publishedMs.value
+          : this.publishedMs,
+      content: data.content.present ? data.content.value : this.content,
+      articleId: data.articleId.present ? data.articleId.value : this.articleId,
+      articleText: data.articleText.present
+          ? data.articleText.value
+          : this.articleText,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('JournalRow(')
+          ..write('link: $link, ')
+          ..write('title: $title, ')
+          ..write('publishedMs: $publishedMs, ')
+          ..write('content: $content, ')
+          ..write('articleId: $articleId, ')
+          ..write('articleText: $articleText')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(link, title, publishedMs, content, articleId, articleText);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is JournalRow &&
+          other.link == this.link &&
+          other.title == this.title &&
+          other.publishedMs == this.publishedMs &&
+          other.content == this.content &&
+          other.articleId == this.articleId &&
+          other.articleText == this.articleText);
+}
+
+class JournalEntriesCompanion extends UpdateCompanion<JournalRow> {
+  final Value<String> link;
+  final Value<String> title;
+  final Value<int> publishedMs;
+  final Value<String> content;
+  final Value<int?> articleId;
+  final Value<String?> articleText;
+  final Value<int> rowid;
+  const JournalEntriesCompanion({
+    this.link = const Value.absent(),
+    this.title = const Value.absent(),
+    this.publishedMs = const Value.absent(),
+    this.content = const Value.absent(),
+    this.articleId = const Value.absent(),
+    this.articleText = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  JournalEntriesCompanion.insert({
+    required String link,
+    required String title,
+    required int publishedMs,
+    required String content,
+    this.articleId = const Value.absent(),
+    this.articleText = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : link = Value(link),
+       title = Value(title),
+       publishedMs = Value(publishedMs),
+       content = Value(content);
+  static Insertable<JournalRow> custom({
+    Expression<String>? link,
+    Expression<String>? title,
+    Expression<int>? publishedMs,
+    Expression<String>? content,
+    Expression<int>? articleId,
+    Expression<String>? articleText,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (link != null) 'link': link,
+      if (title != null) 'title': title,
+      if (publishedMs != null) 'published_ms': publishedMs,
+      if (content != null) 'content': content,
+      if (articleId != null) 'article_id': articleId,
+      if (articleText != null) 'article_text': articleText,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  JournalEntriesCompanion copyWith({
+    Value<String>? link,
+    Value<String>? title,
+    Value<int>? publishedMs,
+    Value<String>? content,
+    Value<int?>? articleId,
+    Value<String?>? articleText,
+    Value<int>? rowid,
+  }) {
+    return JournalEntriesCompanion(
+      link: link ?? this.link,
+      title: title ?? this.title,
+      publishedMs: publishedMs ?? this.publishedMs,
+      content: content ?? this.content,
+      articleId: articleId ?? this.articleId,
+      articleText: articleText ?? this.articleText,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (link.present) {
+      map['link'] = Variable<String>(link.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (publishedMs.present) {
+      map['published_ms'] = Variable<int>(publishedMs.value);
+    }
+    if (content.present) {
+      map['content'] = Variable<String>(content.value);
+    }
+    if (articleId.present) {
+      map['article_id'] = Variable<int>(articleId.value);
+    }
+    if (articleText.present) {
+      map['article_text'] = Variable<String>(articleText.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('JournalEntriesCompanion(')
+          ..write('link: $link, ')
+          ..write('title: $title, ')
+          ..write('publishedMs: $publishedMs, ')
+          ..write('content: $content, ')
+          ..write('articleId: $articleId, ')
+          ..write('articleText: $articleText, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$LumaDatabase extends GeneratedDatabase {
   _$LumaDatabase(QueryExecutor e) : super(e);
   $LumaDatabaseManager get managers => $LumaDatabaseManager(this);
@@ -709,6 +1132,7 @@ abstract class _$LumaDatabase extends GeneratedDatabase {
   );
   late final $PreferenceEntriesTable preferenceEntries =
       $PreferenceEntriesTable(this);
+  late final $JournalEntriesTable journalEntries = $JournalEntriesTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -716,6 +1140,7 @@ abstract class _$LumaDatabase extends GeneratedDatabase {
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     resourceEntries,
     preferenceEntries,
+    journalEntries,
   ];
 }
 
@@ -1137,6 +1562,240 @@ typedef $$PreferenceEntriesTableProcessedTableManager =
       PreferenceRow,
       PrefetchHooks Function()
     >;
+typedef $$JournalEntriesTableCreateCompanionBuilder =
+    JournalEntriesCompanion Function({
+      required String link,
+      required String title,
+      required int publishedMs,
+      required String content,
+      Value<int?> articleId,
+      Value<String?> articleText,
+      Value<int> rowid,
+    });
+typedef $$JournalEntriesTableUpdateCompanionBuilder =
+    JournalEntriesCompanion Function({
+      Value<String> link,
+      Value<String> title,
+      Value<int> publishedMs,
+      Value<String> content,
+      Value<int?> articleId,
+      Value<String?> articleText,
+      Value<int> rowid,
+    });
+
+class $$JournalEntriesTableFilterComposer
+    extends Composer<_$LumaDatabase, $JournalEntriesTable> {
+  $$JournalEntriesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get link => $composableBuilder(
+    column: $table.link,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get publishedMs => $composableBuilder(
+    column: $table.publishedMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get content => $composableBuilder(
+    column: $table.content,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get articleId => $composableBuilder(
+    column: $table.articleId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get articleText => $composableBuilder(
+    column: $table.articleText,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$JournalEntriesTableOrderingComposer
+    extends Composer<_$LumaDatabase, $JournalEntriesTable> {
+  $$JournalEntriesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get link => $composableBuilder(
+    column: $table.link,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get publishedMs => $composableBuilder(
+    column: $table.publishedMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get content => $composableBuilder(
+    column: $table.content,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get articleId => $composableBuilder(
+    column: $table.articleId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get articleText => $composableBuilder(
+    column: $table.articleText,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$JournalEntriesTableAnnotationComposer
+    extends Composer<_$LumaDatabase, $JournalEntriesTable> {
+  $$JournalEntriesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get link =>
+      $composableBuilder(column: $table.link, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<int> get publishedMs => $composableBuilder(
+    column: $table.publishedMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get content =>
+      $composableBuilder(column: $table.content, builder: (column) => column);
+
+  GeneratedColumn<int> get articleId =>
+      $composableBuilder(column: $table.articleId, builder: (column) => column);
+
+  GeneratedColumn<String> get articleText => $composableBuilder(
+    column: $table.articleText,
+    builder: (column) => column,
+  );
+}
+
+class $$JournalEntriesTableTableManager
+    extends
+        RootTableManager<
+          _$LumaDatabase,
+          $JournalEntriesTable,
+          JournalRow,
+          $$JournalEntriesTableFilterComposer,
+          $$JournalEntriesTableOrderingComposer,
+          $$JournalEntriesTableAnnotationComposer,
+          $$JournalEntriesTableCreateCompanionBuilder,
+          $$JournalEntriesTableUpdateCompanionBuilder,
+          (
+            JournalRow,
+            BaseReferences<_$LumaDatabase, $JournalEntriesTable, JournalRow>,
+          ),
+          JournalRow,
+          PrefetchHooks Function()
+        > {
+  $$JournalEntriesTableTableManager(
+    _$LumaDatabase db,
+    $JournalEntriesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$JournalEntriesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$JournalEntriesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$JournalEntriesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> link = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<int> publishedMs = const Value.absent(),
+                Value<String> content = const Value.absent(),
+                Value<int?> articleId = const Value.absent(),
+                Value<String?> articleText = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => JournalEntriesCompanion(
+                link: link,
+                title: title,
+                publishedMs: publishedMs,
+                content: content,
+                articleId: articleId,
+                articleText: articleText,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String link,
+                required String title,
+                required int publishedMs,
+                required String content,
+                Value<int?> articleId = const Value.absent(),
+                Value<String?> articleText = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => JournalEntriesCompanion.insert(
+                link: link,
+                title: title,
+                publishedMs: publishedMs,
+                content: content,
+                articleId: articleId,
+                articleText: articleText,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$JournalEntriesTable, JournalRow>(table),
+                  BaseReferences<
+                    _$LumaDatabase,
+                    $JournalEntriesTable,
+                    JournalRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$JournalEntriesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LumaDatabase,
+      $JournalEntriesTable,
+      JournalRow,
+      $$JournalEntriesTableFilterComposer,
+      $$JournalEntriesTableOrderingComposer,
+      $$JournalEntriesTableAnnotationComposer,
+      $$JournalEntriesTableCreateCompanionBuilder,
+      $$JournalEntriesTableUpdateCompanionBuilder,
+      (
+        JournalRow,
+        BaseReferences<_$LumaDatabase, $JournalEntriesTable, JournalRow>,
+      ),
+      JournalRow,
+      PrefetchHooks Function()
+    >;
 
 class $LumaDatabaseManager {
   final _$LumaDatabase _db;
@@ -1145,4 +1804,6 @@ class $LumaDatabaseManager {
       $$ResourceEntriesTableTableManager(_db, _db.resourceEntries);
   $$PreferenceEntriesTableTableManager get preferenceEntries =>
       $$PreferenceEntriesTableTableManager(_db, _db.preferenceEntries);
+  $$JournalEntriesTableTableManager get journalEntries =>
+      $$JournalEntriesTableTableManager(_db, _db.journalEntries);
 }

@@ -9,7 +9,10 @@ import 'package:luma/src/app/windows_viewport.dart';
 import 'package:luma/src/appearance/appearance.dart';
 import 'package:luma/src/atlas/library.dart';
 import 'package:luma/src/atlas/updates.dart';
+import 'package:luma/src/atlas_storage/update_journal.dart';
 import 'package:luma/src/deadlock/api.dart';
+import 'package:luma/src/deadlock/update_feed.dart';
+import 'package:luma/src/desk/journal_controller.dart';
 import 'package:luma/src/desk/motion.dart';
 import 'package:luma/src/desk/shell.dart';
 import 'package:luma/src/desk/state.dart';
@@ -20,6 +23,13 @@ import 'package:url_launcher/url_launcher.dart';
 final atlasProvider = Provider<AtlasState>((ref) {
   final state = AtlasState(
     api: DeadlockApi(ref.watch(resourceCacheProvider)),
+    updates: JournalController(
+      DriftJournal(ref.watch(databaseProvider)),
+      UpdateFeed(
+        ref.watch(documentClientProvider),
+        legacy: ref.watch(resourceCacheProvider),
+      ),
+    ),
     local: LocalLibrary(DriftPreferences(ref.watch(databaseProvider))),
     detectAccount: detectSteamAccount,
     openArticle: (uri) async =>

@@ -13,7 +13,9 @@ import 'package:luma/src/appearance/appearance.dart';
 import 'package:luma/src/appearance/local_appearance.dart';
 import 'package:luma/src/atlas/library.dart';
 import 'package:luma/src/deadlock/api.dart';
+import 'package:luma/src/deadlock/update_feed.dart';
 import 'package:luma/src/desk/battle_filters.dart';
+import 'package:luma/src/desk/journal_controller.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -110,8 +112,10 @@ Future<void> main() async {
       }
     }
     final feeds = SampleFeeds()..games = 2000;
+    final client = GameDocuments(feeds);
     final state = AtlasState(
-      api: DeadlockApi(ResourceCache(docs, GameDocuments(feeds))),
+      api: DeadlockApi(ResourceCache(docs, client)),
+      updates: JournalController(MemoryJournal(), UpdateFeed(client)),
       local: LocalLibrary(prefs),
       detectAccount: () async => null,
     );

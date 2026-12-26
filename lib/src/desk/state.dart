@@ -5,6 +5,7 @@ import 'package:luma/src/atlas/catalog.dart';
 import 'package:luma/src/atlas/library.dart';
 import 'package:luma/src/atlas/meta.dart';
 import 'package:luma/src/deadlock/api.dart';
+import 'package:luma/src/desk/journal_controller.dart';
 
 enum Section {
   home,
@@ -53,10 +54,12 @@ class AtlasState extends ChangeNotifier {
   AtlasState({
     required this.api,
     required this.local,
+    required this.updates,
     required this.detectAccount,
     this.openArticle,
   });
   final DeadlockApi api;
+  final JournalController updates;
   final LocalLibrary local;
   final Future<int?> Function() detectAccount;
   final Future<bool> Function(Uri)? openArticle;
@@ -92,6 +95,7 @@ class AtlasState extends ChangeNotifier {
   final queryFocus = FocusNode();
 
   Future<void> start() async {
+    unawaited(updates.start());
     try {
       library = await local.load();
       libraryError = false;
@@ -224,6 +228,7 @@ class AtlasState extends ChangeNotifier {
     _closed = true;
     queryFocus.dispose();
     navigation.dispose();
+    updates.dispose();
     statistics.dispose();
     super.dispose();
   }

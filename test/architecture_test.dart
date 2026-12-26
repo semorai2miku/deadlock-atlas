@@ -21,6 +21,11 @@ const _allowed = {
   'atlas': [_foundation],
   'deadlock': [_foundation, 'package:luma/src/atlas/'],
   'storage': [_foundation, 'package:drift/'],
+  'atlas_storage': [
+    'package:drift/',
+    'package:luma/src/storage/database.dart',
+    'package:luma/src/atlas/updates.dart',
+  ],
   'network': [
     _foundation,
     'dart:io',

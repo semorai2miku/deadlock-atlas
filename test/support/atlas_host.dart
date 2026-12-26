@@ -5,6 +5,8 @@ import 'package:luma/src/app/atlas_app.dart';
 import 'package:luma/src/app/providers.dart';
 import 'package:luma/src/atlas/library.dart';
 import 'package:luma/src/deadlock/api.dart';
+import 'package:luma/src/deadlock/update_feed.dart';
+import 'package:luma/src/desk/journal_controller.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -19,6 +21,7 @@ Future<AtlasState> openAtlas(
   Size size = const Size(1180, 800),
   MemoryPreferences? preferences,
   MemoryDocuments? documents,
+  MemoryJournal? archive,
   TestAppearanceRepository? appearance,
   SampleFeeds? sample,
   Future<int?> Function()? detect,
@@ -30,6 +33,7 @@ Future<AtlasState> openAtlas(
   final service = GameDocuments(sample ?? SampleFeeds());
   final desk = AtlasState(
     api: DeadlockApi(ResourceCache(documents ?? MemoryDocuments(), service)),
+    updates: JournalController(archive ?? MemoryJournal(), UpdateFeed(service)),
     local: LocalLibrary(preferences ?? MemoryPreferences()),
     detectAccount: detect ?? () async => 42,
   );

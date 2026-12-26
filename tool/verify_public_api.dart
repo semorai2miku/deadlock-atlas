@@ -11,13 +11,18 @@ import 'package:luma/src/atlas/catalog.dart';
 import 'package:luma/src/atlas/matches.dart';
 import 'package:luma/src/atlas/meta.dart';
 import 'package:luma/src/atlas/statistics.dart';
+import 'package:luma/src/atlas_storage/update_journal.dart';
 import 'package:luma/src/deadlock/api.dart';
 import 'package:luma/src/deadlock/query.dart';
+import 'package:luma/src/deadlock/update_feed.dart';
+import 'package:luma/src/desk/journal_controller.dart';
 import 'package:luma/storage.dart';
 
 void main() {
   late ResourceCache cache;
   late DeadlockApi api;
+  late JournalController book;
+  late DriftJournal archive;
 
   Future<T> read<T>(Query<T> query) async => (await query.open().last).value;
   setUp(() {
@@ -26,20 +31,35 @@ void main() {
     final thumbnails = ThumbnailClient(GameDocuments(http));
     cache = ResourceCache(DriftDocuments(db), thumbnails);
     api = DeadlockApi(cache);
+    archive = DriftJournal(db);
+    book = JournalController(archive, UpdateFeed(thumbnails));
     addTearDown(() async {
+      book.dispose();
       thumbnails.close();
       http.close();
       await db.close();
     });
   });
 
-  test('中文专栏、按需正文与官方更新', () async {
-    final english = await read(api.updates(chinese: false));
-    expect(english, isNotEmpty);
-    final chinese = await read(api.updates(chinese: true));
-    expect(chinese, isNotEmpty);
-    final id = chinese.first.articleId!;
-    expect(await read(api.article(id)), isNotEmpty);
+  test('官方公告与中文正文存入独立归档，可从数据库读取', () async {
+    await book.start();
+    expect(book.officialError, isNull);
+    expect(book.chineseError, isNull);
+    expect(book.storageError, isFalse);
+    final log = book.journal;
+    expect(log.official, isNotEmpty);
+    expect(log.chinese, isNotEmpty);
+    final latest = log.chinese.first;
+    expect(latest.articleText, isNotEmpty);
+    expect(
+      (await archive.read())
+          .firstWhere((e) => e.link == latest.link)
+          .articleText,
+      latest.articleText,
+    );
+    debugPrint(
+      '官方 ${log.official.length} 条 · 专栏 ${log.chinese.length} 篇 · 最新正文 ${latest.articleText!.length} 字 · 最新公告匹配中文 ${log.translation(log.official.first) != null}',
+    );
   });
 
   test('公开对局、战绩、玩家和头像', () async {

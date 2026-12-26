@@ -9,9 +9,9 @@ import 'package:luma/src/atlas/reports.dart';
 import 'package:luma/src/atlas/statistics.dart';
 import 'package:luma/src/atlas/updates.dart';
 import 'package:luma/src/deadlock/codec.dart';
-import 'package:luma/src/deadlock/json_fields.dart';
 import 'package:luma/src/deadlock/query.dart';
 import 'package:luma/src/deadlock/statistics_codec.dart';
+import 'package:luma/src/deadlock/update_feed.dart';
 import 'package:luma/src/deadlock/updates_codec.dart';
 
 /// 公开响应在写入缓存前完成校验和字段裁减。
@@ -106,33 +106,11 @@ final class DeadlockApi {
     reuseDecoded: route == 'assets/items',
   );
 
-  Query<List<GameUpdate>> updates({required bool chinese}) => Query(
-    cache,
-    PublicResource(
-      chinese
-          ? Uri.https('api.bilibili.com', '/x/article/list/web/articles', {
-              'id': '881299',
-            })
-          : Uri.https('api.deadlock-api.com', '/v2/patches'),
-      language: chinese ? 'zh-CN' : 'en',
-    ),
-    updatesFrom,
-  );
+  Query<List<GameUpdate>> updates({required bool chinese}) =>
+      Query(cache, UpdateFeed.index(chinese), updatesFrom);
 
-  Query<String> article(int id) => Query(
-    cache,
-    PublicResource(
-      Uri.https('api.bilibili.com', '/x/article/view', {'id': '$id'}),
-      language: 'zh-CN',
-    ),
-    (json) {
-      final row = fields(json);
-      if (row['id'] != id || row['text'] is! String) {
-        throw const FormatException('文章编号不匹配');
-      }
-      return row['text'] as String;
-    },
-  );
+  Query<String> article(int id) =>
+      Query(cache, UpdateFeed.article(id), (data) => UpdateFeed.text(data, id));
 
   Query<MatchHistory> history(int account) => _get(
     'players/$account/match-history',

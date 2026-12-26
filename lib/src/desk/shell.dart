@@ -309,7 +309,7 @@ class _Settings extends StatelessWidget {
                   if (!await ask(
                     context,
                     '清理本机缓存？',
-                    '清理后需要联网才能再次查看资料。保留关联账号、我的出装和偏好。',
+                    '清理后需要联网才能再次查看资料。保留已保存的公告、关联账号、我的出装和偏好。',
                     '清理',
                   )) {
                     return;

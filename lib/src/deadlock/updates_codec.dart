@@ -50,10 +50,15 @@ List<Json> compactUpdates(Object? json, {required bool chinese}) {
     final title = plain(row['title']);
     final date = instant(chinese ? row['publish_time'] : row['pub_date']);
     if (title.isEmpty || date == null) continue;
-    if (chinese && (row['only_fans'] == true || row['only_fans'] == 1)) {
+    if (chinese &&
+        (row['only_fans'] == true ||
+            row['only_fans'] == 1 ||
+            row['private_pub'] == true ||
+            row['private_pub'] == 1)) {
       continue;
     }
     final id = chinese ? number(row['id']) : null;
+    if (chinese && (id == null || id <= 0)) continue;
     final link = Uri.tryParse(
       chinese ? 'https://www.bilibili.com/read/cv$id' : plain(row['link']),
     );
@@ -79,11 +84,7 @@ List<GameUpdate> updatesFrom(Object? value) {
     final date = instant(row['time']);
     if (link == null || !GameUpdate.allowed(link) || date == null) continue;
     unique[link] = GameUpdate(
-      source: switch (link.host) {
-        'www.bilibili.com' => UpdateSource.bilibili,
-        'store.steampowered.com' => UpdateSource.steam,
-        _ => UpdateSource.forum,
-      },
+      source: GameUpdate.sourceOf(link),
       title: plain(row['title']),
       published: date,
       text: row['text'] is String ? row['text'] as String : '',

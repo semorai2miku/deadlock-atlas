@@ -1,17 +1,12 @@
-import 'package:flutter/services.dart';
+import 'dart:async';
+
 import 'package:luma/luma_ui.dart';
 import 'package:luma/src/atlas/updates.dart';
+import 'package:luma/src/desk/journal_controller.dart';
 import 'package:luma/src/desk/state.dart';
+import 'package:luma/src/desk/update_reader.dart';
 import 'package:luma/src/desk/widgets.dart';
 import 'package:material_ui/material_ui.dart';
-
-extension _SourceLabel on UpdateSource {
-  String get label => switch (this) {
-    UpdateSource.bilibili => 'B 站中文专栏',
-    UpdateSource.steam => 'Steam 公告',
-    UpdateSource.forum => '官方论坛',
-  };
-}
 
 class UpdatesPage extends StatefulWidget {
   const UpdatesPage({super.key});
@@ -20,28 +15,82 @@ class UpdatesPage extends StatefulWidget {
 }
 
 class _UpdatesPageState extends State<UpdatesPage> {
-  bool _chinese = true;
+  bool _chinese = false;
   Uri? _selection;
   String _keyword = '';
 
   @override
   Widget build(BuildContext context) {
-    final api = AtlasScope.read(context).api;
+    final book = AtlasScope.read(context).updates;
+    return ListenableBuilder(
+      listenable: book,
+      builder: (context, _) => _page(context, book),
+    );
+  }
+
+  Widget _page(BuildContext context, JournalController book) {
+    final journal = book.journal;
+    final all = _chinese ? journal.chinese : journal.official;
+    bool matches(GameUpdate? item) =>
+        item != null &&
+        (item.title.toLowerCase().contains(_keyword) ||
+            item.content.toLowerCase().contains(_keyword));
+    final records = _keyword.isEmpty
+        ? all
+        : all
+              .where(
+                (entry) =>
+                    matches(entry) || matches(journal.translation(entry)),
+              )
+              .toList();
+    final selected =
+        records.where((r) => r.link == _selection).firstOrNull ??
+        records.firstOrNull;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const PageHead('更新日志'),
+        PageHead(
+          '更新日志',
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (_chinese && journal.chinese.isNotEmpty && book.pending > 0)
+                TextButton.icon(
+                  key: const Key('archive-history'),
+                  onPressed: book.checking
+                      ? null
+                      : book.savingHistory
+                      ? book.stopSaving
+                      : () => unawaited(book.saveHistory()),
+                  icon: Icon(
+                    book.savingHistory
+                        ? Icons.pause_rounded
+                        : Icons.download_rounded,
+                    size: 18,
+                  ),
+                  label: Text(book.savingHistory ? '暂停保存' : '保存历史正文'),
+                ),
+              IconButton(
+                tooltip: '检查公告更新',
+                icon: const Icon(Icons.refresh_rounded),
+                onPressed: book.checking || book.savingHistory
+                    ? null
+                    : () => unawaited(book.check()),
+              ),
+            ],
+          ),
+        ),
         Wrap(
           alignment: WrapAlignment.spaceBetween,
           crossAxisAlignment: WrapCrossAlignment.center,
           spacing: 12,
-          runSpacing: 10,
+          runSpacing: 8,
           children: [
             SegmentedButton<bool>(
               showSelectedIcon: false,
               segments: const [
-                ButtonSegment(value: true, label: Text('中文专栏')),
                 ButtonSegment(value: false, label: Text('官方日志')),
+                ButtonSegment(value: true, label: Text('中文专栏')),
               ],
               selected: {_chinese},
               onSelectionChanged: (v) => setState(() {
@@ -51,138 +100,167 @@ class _UpdatesPageState extends State<UpdatesPage> {
               }),
             ),
             SizedBox(
-              width: 275,
+              width: 270,
               child: TextField(
                 key: ValueKey(_chinese),
                 decoration: const InputDecoration(
                   prefixIcon: Icon(Icons.search_rounded),
-                  hintText: '在日志中搜索',
+                  hintText: '搜索标题和本地正文',
                   isDense: true,
                 ),
-                onChanged: (text) => setState(() {
-                  _keyword = text.trim().toLowerCase();
+                onChanged: (value) => setState(() {
+                  _keyword = value.trim().toLowerCase();
                   _selection = null;
                 }),
               ),
             ),
           ],
         ),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: _SyncLabel(book, chinese: _chinese, count: records.length),
+        ),
         Expanded(
-          child: QueryView<List<GameUpdate>>(
-            query: api.updates(chinese: _chinese),
-            builder: (context, data, refresh) {
-              final records = data.value
-                  .where(
-                    (u) =>
-                        _keyword.isEmpty ||
-                        u.title.toLowerCase().contains(_keyword) ||
-                        u.text.toLowerCase().contains(_keyword),
-                  )
-                  .toList();
-              final selected =
-                  records.where((r) => r.link == _selection).firstOrNull ??
-                  records.firstOrNull;
-              return Column(
-                children: [
-                  Row(
-                    children: [
-                      Expanded(child: SyncLine(data)),
-                      Text(
-                        '${records.length} 条',
-                        style: context.type.bodySmall,
-                      ),
-                      IconButton(
-                        tooltip: '刷新日志',
-                        onPressed: data.refreshing ? null : refresh,
-                        icon: const Icon(Icons.refresh_rounded, size: 20),
-                      ),
-                    ],
-                  ),
-                  Expanded(
-                    child: selected == null
-                        ? const Center(
-                            child: LumaStatus.empty(title: '没有找到更新日志'),
-                          )
-                        : LumaResponsive(
-                            select: (width) => width >= 760,
-                            builder: (wide) {
-                              final list = ListView.builder(
-                                key: ValueKey((_chinese, _keyword)),
-                                itemCount: records.length,
-                                padding: const EdgeInsets.only(bottom: 16),
-                                itemBuilder: (context, index) {
-                                  final entry = records[index];
-                                  return UpdateTile(
-                                    entry,
-                                    selected:
-                                        wide && selected.link == entry.link,
-                                    onTap: wide
-                                        ? () => setState(
-                                            () => _selection = entry.link,
-                                          )
-                                        : null,
-                                  );
-                                },
-                              );
-                              if (!wide) return list;
-                              return Row(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  Expanded(flex: 34, child: list),
-                                  SizedBox(width: context.luma.gap),
-                                  Expanded(
-                                    flex: 66,
-                                    child: Padding(
-                                      padding: EdgeInsets.only(
-                                        bottom: context.luma.gap,
-                                      ),
-                                      child: LumaPanel(
-                                        child: Expanded(
-                                          child: UpdateReader(
-                                            selected,
-                                            key: ValueKey(selected.link),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              );
-                            },
+          child: selected == null
+              ? Center(
+                  child: SingleChildScrollView(
+                    child: book.checking && all.isEmpty
+                        ? const CircularProgressIndicator()
+                        : LumaStatus.empty(
+                            title: _keyword.isNotEmpty ? '没有找到相关内容' : '暂无本地日志',
+                            message: _keyword.isNotEmpty
+                                ? '试试其他英雄名或物品名称。'
+                                : '联网后可重新检查公告。',
                           ),
                   ),
-                ],
-              );
-            },
-          ),
+                )
+              : LumaResponsive(
+                  select: (width) => width >= 740,
+                  builder: (wide) {
+                    final list = ListView.builder(
+                      key: ValueKey((_chinese, _keyword)),
+                      padding: EdgeInsets.only(right: wide ? 9 : 0, bottom: 16),
+                      itemCount: records.length,
+                      itemBuilder: (context, index) {
+                        final entry = records[index];
+                        return UpdateTile(
+                          entry,
+                          translated: journal.translation(entry),
+                          selected: wide && entry.link == selected.link,
+                          onTap: wide
+                              ? () => setState(() => _selection = entry.link)
+                              : null,
+                        );
+                      },
+                    );
+                    if (!wide) return list;
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(flex: 34, child: list),
+                        SizedBox(width: context.luma.gap),
+                        Expanded(
+                          flex: 66,
+                          child: Padding(
+                            padding: EdgeInsets.only(bottom: context.luma.gap),
+                            child: LumaPanel(
+                              padding: EdgeInsets.zero,
+                              child: Expanded(
+                                child: UpdateReader(
+                                  selected,
+                                  key: ValueKey(selected.link),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
         ),
       ],
     );
   }
 }
 
-/// 首页和更新目录共用同一套标题、来源、日期和原文入口。
+class _SyncLabel extends StatelessWidget {
+  const _SyncLabel(this.book, {required this.chinese, required this.count});
+  final JournalController book;
+  final bool chinese;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final total = book.journal.chinese.length;
+    final status = <String>[
+      '$count 条',
+      if (chinese && total > 0) '已保存 ${total - book.pending}/$total 篇正文',
+      if (book.storageError)
+        '本地存储异常'
+      else if (book.checking)
+        '检查更新中'
+      else if (book.officialError != null)
+        '${messageFor(book.officialError!)}，显示本机记录'
+      else if (chinese && book.historyPaused)
+        '保存已暂停，可稍后继续'
+      else if (chinese && book.chineseError != null)
+        '中文专栏暂不可用'
+      else if (chinese && book.journal.needsChinese)
+        '等待中文更新'
+      else if (book.checkedAt != null)
+        '上次检查 ${dateText(book.checkedAt!)}',
+    ];
+    return Text(
+      status.join('  ·  '),
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+      style: context.type.bodySmall,
+    );
+  }
+}
+
+/// 首页和官方时间线共享同一条目和阅读器。
 class UpdateTile extends StatelessWidget {
-  const UpdateTile(this.entry, {this.selected = false, this.onTap, super.key});
+  const UpdateTile(
+    this.entry, {
+    this.translated,
+    this.selected = false,
+    this.onTap,
+    super.key,
+  });
   final GameUpdate entry;
+  final GameUpdate? translated;
   final bool selected;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final date = entry.published.toLocal();
+    final label = entry.chinese
+        ? (entry.complete ? '中文已保存' : '专栏摘要')
+        : translated == null
+        ? entry.source.label
+        : '${entry.source.label}  ·  有中文';
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
       child: Material(
         color: selected ? context.luma.selection : Colors.transparent,
         borderRadius: BorderRadius.circular(14),
         child: InkWell(
-          onTap:
-              onTap ??
-              () => pushPage(
+          key: ValueKey('update-${entry.link}'),
+          onTap: () {
+            final book = AtlasScope.read(context).updates;
+            if (!entry.complete) unawaited(book.download(entry));
+            if (onTap != null) {
+              onTap!();
+            } else {
+              pushPage(
                 context,
                 PageRouteFrame(title: '更新详情', body: UpdateReader(entry)),
-              ),
+              );
+            }
+          },
           borderRadius: BorderRadius.circular(14),
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
@@ -190,7 +268,7 @@ class UpdateTile extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 SizedBox(
-                  width: 50,
+                  width: 54,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -213,16 +291,18 @@ class UpdateTile extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        entry.title.replaceFirst('【更新日志】', ''),
+                        (translated ?? entry).heading,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: context.type.titleSmall,
                       ),
                       const SizedBox(height: 5),
                       Text(
-                        entry.source.label,
+                        label,
                         style: context.type.bodySmall?.copyWith(
-                          color: context.colors.primary,
+                          color: entry.complete
+                              ? context.colors.primary
+                              : context.colors.onSurfaceVariant,
                         ),
                       ),
                     ],
@@ -237,112 +317,22 @@ class UpdateTile extends StatelessWidget {
   }
 }
 
-class UpdateReader extends StatelessWidget {
-  const UpdateReader(this.entry, {super.key});
-  final GameUpdate entry;
-
-  Future<void> _open(BuildContext context) async {
-    final launch = AtlasScope.read(context).openArticle;
-    try {
-      if (launch != null && await launch(entry.link)) return;
-    } on Exception {
-      // 系统没有默认浏览器时仍能取得原文链接。
-    }
-    if (!context.mounted) return;
-    await showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('无法打开浏览器'),
-        content: SelectableText('${entry.link}'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('关闭'),
-          ),
-          FilledButton(
-            onPressed: () async {
-              await Clipboard.setData(ClipboardData(text: '${entry.link}'));
-              if (context.mounted) Navigator.pop(context);
-            },
-            child: const Text('复制链接'),
-          ),
-        ],
-      ),
-    );
-  }
-
+class HomeUpdates extends StatelessWidget {
+  const HomeUpdates({super.key});
   @override
   Widget build(BuildContext context) {
-    final api = AtlasScope.read(context).api;
-    final id = entry.articleId;
-    Widget text(String value) => SelectableText(
-      value.isEmpty ? '这条日志包含图片或视频，请在原文查看。' : value,
-      style: context.type.bodyLarge?.copyWith(height: 1.85),
-    );
-    return SelectionArea(
-      child: ReadingPage(
+    final book = AtlasScope.read(context).updates;
+    return ListenableBuilder(
+      listenable: book,
+      builder: (context, _) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            entry.title,
-            style: context.type.headlineSmall?.copyWith(
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 12),
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 8,
-            children: [
-              Text(
-                '${entry.source.label}  ·  ${dateText(entry.published, withYear: true)}',
-                style: context.type.bodySmall,
-              ),
-              TextButton.icon(
-                onPressed: () => _open(context),
-                icon: const Icon(Icons.open_in_new_rounded, size: 17),
-                label: const Text('查看原文'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          const Divider(),
-          const SizedBox(height: 18),
-          if (id == null)
-            text(entry.text)
-          else
-            QueryView<String>(
-              query: api.article(id),
-              builder: (context, body, _) => Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  text(body.value),
-                  if (body.failure != null) SyncLine(body),
-                ],
-              ),
-              fallback: (context, error, retry) => Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (error == null)
-                    const LinearProgressIndicator()
-                  else
-                    Wrap(
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(
-                          '${messageFor(error)}。以下为专栏摘要。',
-                          style: context.type.bodySmall,
-                        ),
-                        TextButton(onPressed: retry, child: const Text('重试')),
-                      ],
-                    ),
-                  const SizedBox(height: 14),
-                  text(entry.text),
-                ],
-              ),
-            ),
-          const SizedBox(height: 24),
-          Text('仅显示公开文本，图片、视频和完整排版请查看原文。', style: context.type.bodySmall),
+          if (book.journal.official.isEmpty)
+            Text(book.checking ? '正在检查更新' : '暂无官方公告'),
+          for (final entry in book.journal.official.take(3))
+            UpdateTile(entry, translated: book.journal.translation(entry)),
+          if (book.officialError != null)
+            Text('暂时无法同步，显示已保存的公告。', style: context.type.bodySmall),
         ],
       ),
     );
