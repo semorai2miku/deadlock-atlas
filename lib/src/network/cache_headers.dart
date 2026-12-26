@@ -5,13 +5,27 @@ final class CacheHeaders {
   CacheHeaders(Headers headers)
     : _directives = _parse(headers['cache-control'] ?? const []),
       _vary = _tokens(headers['vary'] ?? const []).toSet(),
-      etag = headers.value('etag'),
-      age = seconds(headers.value('age')) ?? Duration.zero;
+      etag = _single(headers, 'etag'),
+      age = _age(headers);
 
   final Map<String, String> _directives;
   final Set<String> _vary;
   final String? etag;
   final Duration age;
+
+  // 不从多个冲突值中猜测校验器或缓存年龄，交由适配器报告无效响应。
+  static String? _single(Headers headers, String name) {
+    final values = headers[name];
+    if (values == null) return null;
+    if (values.length != 1) throw const FormatException('响应头不唯一');
+    return values.single;
+  }
+
+  static Duration _age(Headers headers) {
+    final value = _single(headers, 'age');
+    if (value == null) return Duration.zero;
+    return seconds(value) ?? (throw const FormatException('缓存年龄无效'));
+  }
 
   bool get storable =>
       !_directives.containsKey('no-store') &&
@@ -44,7 +58,12 @@ final class CacheHeaders {
     final result = <String, String>{};
     for (final token in _tokens(values)) {
       final parts = token.split('=');
-      result[parts.first.trim()] = parts.length == 2
+      final key = parts.first.trim();
+      if (result.containsKey(key) &&
+          (key == 'max-age' || key == 'stale-if-error')) {
+        result['no-cache'] = '';
+      }
+      result[key] = parts.length == 2
           ? parts.last.trim().replaceAll('"', '')
           : '';
     }
@@ -52,7 +71,8 @@ final class CacheHeaders {
   }
 
   static Duration? seconds(String? text) {
-    final value = int.tryParse(text ?? '');
+    if (text == null || !RegExp(r'^[0-9]+$').hasMatch(text)) return null;
+    final value = int.tryParse(text);
     if (value == null || value < 0) return null;
     return Duration(seconds: value.clamp(0, 2147483647));
   }

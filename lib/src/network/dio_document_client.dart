@@ -102,13 +102,23 @@ final class DioDocumentClient implements DocumentClient {
       kind,
       status: status,
       retryAfter: status == 429 || status == 503
-          ? _retryAfter(headers.value('retry-after'))
+          ? _retryAfter(headers['retry-after'])
           : null,
     );
   }
 
-  static Duration? _retryAfter(String? value) {
-    if (value == null) return null;
+  static Duration? _retryAfter(List<String>? values) {
+    if (values == null) return null;
+    Duration? longest;
+    for (final value in values) {
+      final delay = _parseDelay(value);
+      if (delay != null && (longest == null || delay > longest))
+        longest = delay;
+    }
+    return longest;
+  }
+
+  static Duration? _parseDelay(String value) {
     final delay = CacheHeaders.seconds(value);
     if (delay != null) return delay;
     try {

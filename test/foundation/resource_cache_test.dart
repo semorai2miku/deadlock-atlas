@@ -105,6 +105,97 @@ void main() {
     expect(http.requests, hasLength(3));
   });
 
+  test('304 更新订阅中的时间，随后 no-store 移除已保存的版本', () async {
+    http.next(
+      200,
+      body: payload,
+      headers: {'etag': '"v1"', 'cache-control': 'max-age=30'},
+    );
+    await cache.load(target);
+    final snapshots = StreamIterator(cache.watchDocument(target));
+    addTearDown(snapshots.cancel);
+    expect(await snapshots.moveNext(), isTrue);
+    expect(snapshots.current?.checkedAt, now);
+    now = now.add(const Duration(seconds: 31));
+    http.next(304, headers: {'etag': '"v2"'});
+    await cache.load(target);
+    expect(await snapshots.moveNext(), isTrue);
+    expect(snapshots.current?.checkedAt, now);
+    expect(snapshots.current?.etag, '"v2"');
+    http.next(304, headers: {'cache-control': 'no-store'});
+    await cache.load(target, force: true);
+    expect(await snapshots.moveNext(), isTrue);
+    expect(snapshots.current, isNull);
+    expect(http.requests, hasLength(3));
+  });
+
+  test('重复校验器或无效缓存年龄不覆盖上个版本', () async {
+    http.next(200, body: payload);
+    await cache.load(target);
+    for (final headers in [
+      {
+        'etag': ['"a"', '"b"'],
+      },
+      {
+        'age': ['-5'],
+      },
+    ]) {
+      http.replies.add(ResponseBody.fromString('[]', 200, headers: headers));
+      await expectLater(
+        cache.load(target),
+        throwsA(
+          isA<ResourceFailure>().having(
+            (e) => e.kind,
+            'kind',
+            FailureKind.invalid,
+          ),
+        ),
+      );
+      expect((await documents.read(target.key))?.body, payload);
+    }
+  });
+
+  test('冲突有效期与 must-revalidate 不允许故障时擅自回退', () async {
+    for (final directive in [
+      'max-age=30, max-age=60, stale-if-error=30',
+      'max-age=0, must-revalidate, stale-if-error=30',
+      'max-age=60, no-cache, stale-if-error=30',
+    ]) {
+      http.next(200, body: payload, headers: {'cache-control': directive});
+      final result = await cache.load(target);
+      expect(result.document.isFresh(now), isFalse);
+      http.next(503);
+      await expectLater(cache.load(target), throwsA(isA<ResourceFailure>()));
+    }
+  });
+
+  test('503 有多个 Retry-After 时按最长时间暂停，等待按资源隔离', () async {
+    http.replies.add(
+      ResponseBody.fromString(
+        '',
+        503,
+        headers: {
+          'retry-after': ['5', '30', 'invalid'],
+        },
+      ),
+    );
+    await expectLater(cache.load(target), throwsA(isA<ResourceFailure>()));
+    now = now.add(const Duration(seconds: 10));
+    await expectLater(
+      cache.load(target),
+      throwsA(
+        isA<ResourceFailure>().having(
+          (e) => e.retryAfter,
+          'retryAfter',
+          const Duration(seconds: 20),
+        ),
+      ),
+    );
+    http.next(200, body: payload);
+    await cache.load(PublicResource(target.uri, language: 'en'));
+    expect(http.requests, hasLength(2));
+  });
+
   test('限流按 Retry-After 暂停，即使强制刷新也不反复请求', () async {
     http.next(429, headers: {'retry-after': '30'});
     final throttled = throwsA(
