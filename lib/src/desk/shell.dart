@@ -6,6 +6,7 @@ import 'package:luma/src/appearance/appearance.dart';
 import 'package:luma/src/desk/catalog_page.dart';
 import 'package:luma/src/desk/guides_page.dart';
 import 'package:luma/src/desk/home_page.dart';
+import 'package:luma/src/desk/leaderboard_page.dart';
 import 'package:luma/src/desk/matches_page.dart';
 import 'package:luma/src/desk/motion.dart';
 import 'package:luma/src/desk/profile.dart';
@@ -65,6 +66,7 @@ class AtlasShell extends StatelessWidget {
       Section.profile: const ProfilePage(),
       Section.matches: const MatchesPage(),
       Section.stats: const StatsPage(),
+      Section.leaderboard: const LeaderboardPage(),
       Section.catalog: const CatalogPage(),
       Section.guides: const GuidesPage(),
       Section.updates: const UpdatesPage(),

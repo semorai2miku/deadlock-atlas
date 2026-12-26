@@ -79,6 +79,9 @@ void main() {
     final profiles = await read(api.ladderProfiles(ids));
     final regions = await read(api.ladderRegions(ids));
     final forms = await read(api.ladderForms(ids, period));
+    final heroForms = await read(
+      api.ladderForms(heroBoard.map((entry) => entry.account), period),
+    );
     expect(profiles, isNotEmpty);
     expect(regions, isNotEmpty);
     expect(forms, isNotEmpty);
@@ -86,8 +89,12 @@ void main() {
         .where((e) => e.results(forms[e.account], null) != null)
         .length;
     expect(matched, greaterThan(0));
+    final heroMatched = heroBoard
+        .where((e) => e.results(heroForms[e.account], 1) != null)
+        .length;
+    expect(heroMatched, greaterThan(0));
     debugPrint(
-      '全局 ${world.length} · 英雄 ${heroBoard.length} · 资料 ${profiles.length} · 地区 ${regions.length} · 胜负口径一致 $matched',
+      '胜负场次一致 · 全局 $matched/${world.length} · 英雄 $heroMatched/${heroBoard.length} · 资料 ${profiles.length} · 地区 ${regions.length}',
     );
     final top = heroBoard.first;
     final history = await read(api.history(top.account));

@@ -30,14 +30,15 @@ class _PartialNews extends SampleFeeds {
 }
 
 void main() {
-  testWidgets('首页按七个入口排列，修改组件、调整顺序和宽度后保存，取消不覆盖布局', (tester) async {
+  testWidgets('首页按八个入口排列，修改组件、调整顺序和宽度后保存，取消不覆盖布局', (tester) async {
     final prefs = MemoryPreferences();
     final desk = await openAtlas(tester, preferences: prefs);
-    expect(Section.values.take(7).map((s) => s.nameZh), [
+    expect(Section.values.take(8).map((s) => s.nameZh), [
       '首页',
       '我的',
       '搜索',
       '数据',
+      '排行',
       '图鉴',
       '出装',
       '更新',

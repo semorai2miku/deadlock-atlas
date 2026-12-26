@@ -175,6 +175,15 @@ class _HeroSummary extends StatelessWidget {
               ),
             ),
             IconButton(
+              tooltip: '查看英雄排行',
+              icon: const Icon(Icons.emoji_events_outlined),
+              onPressed: () {
+                desk.showHeroRanking(hero.hero);
+                final navigator = Navigator.of(context);
+                if (navigator.canPop()) navigator.pop();
+              },
+            ),
+            IconButton(
               tooltip: '查看出装',
               icon: const Icon(Icons.layers_outlined),
               onPressed: () {

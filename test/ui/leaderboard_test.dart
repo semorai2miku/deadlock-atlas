@@ -1,0 +1,226 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:luma/foundation.dart';
+import 'package:luma/src/atlas/library.dart';
+import 'package:luma/src/atlas/matches.dart';
+import 'package:luma/src/desk/battle_filters.dart';
+import 'package:luma/src/desk/state.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../support/atlas_host.dart';
+
+class _Partial extends SampleFeeds {
+  final missing = <String>{};
+  @override
+  Future<DocumentResponse> fetch(
+    PublicResource resource, {
+    String? etag,
+  }) async {
+    if (missing.contains(resource.uri.path)) {
+      requests.add(resource.uri);
+      throw const ResourceFailure(FailureKind.offline);
+    }
+    return super.fetch(resource, etag: etag);
+  }
+}
+
+Finder _key(String id) => find.byKey(ValueKey(id));
+
+Future<void> _tap(WidgetTester tester, Finder target) async {
+  if (target.hitTestable().evaluate().isEmpty) {
+    await tester.ensureVisible(target.first);
+    await tester.pumpAndSettle();
+  }
+  await tester.tap(target.hitTestable().first);
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('全局榜按昵称、SteamID 和地区就地筛选，保留世界名次，赛季变更才重新查询', (tester) async {
+    final sample = SampleFeeds();
+    final desk = await openAtlas(tester, sample: sample);
+    await _tap(tester, find.text('排行'));
+    expect(desk.section, Section.leaderboard);
+    expect(find.text('常用英雄'), findsOneWidget);
+    expect(find.text('段位积分'), findsOneWidget);
+    expect(find.text('参赛者42'), findsOneWidget);
+    expect(find.text('103,470'), findsOneWidget);
+    expect(find.text('24 / 7'), findsOneWidget);
+    final search = _key('ladder-search');
+    final firstRequests = sample.requests.length;
+    await tester.enterText(search, '参赛者43');
+    await tester.pumpAndSettle();
+    expect(_key('ladder-player-42'), findsNothing);
+    expect(
+      find.descendant(of: _key('ladder-player-43'), matching: find.text('2')),
+      findsOneWidget,
+    );
+    await tester.enterText(search, '${PlayerId.steam64(42)}');
+    await tester.pumpAndSettle();
+    expect(_key('ladder-player-42'), findsOneWidget);
+    expect(_key('ladder-player-43'), findsNothing);
+    await _tap(tester, _key('ladder-region'));
+    await _tap(tester, _key('ladder-region-northAmerica'));
+    expect(find.text('榜内没有匹配的玩家'), findsOneWidget);
+    await _tap(tester, find.byTooltip('清空筛选'));
+    expect(_key('ladder-player-42'), findsNothing);
+    expect(_key('ladder-player-43'), findsOneWidget);
+    // 地区筛选让更靠后的新段位进入可视区，只允许补取此前未显示的徽章。
+    expect(
+      sample.paths.skip(firstRequests),
+      everyElement(matches(RegExp(r'^/v1/assets/ranks/\d+/\d+/image$'))),
+    );
+    await _tap(tester, _key('ladder-period'));
+    await _tap(tester, find.text('测试赛季 1'));
+    final boards = sample.requests.where(
+      (uri) => uri.path.endsWith('scoreboards/players'),
+    );
+    expect(boards, hasLength(2));
+    expect(boards.last.queryParameters['max_unix_timestamp'], '1749999999');
+    expect(_key('ladder-player-42'), findsNothing);
+    await _tap(tester, find.byTooltip('排行说明'));
+    expect(find.textContaining('常用英雄取同期'), findsOneWidget);
+    await _tap(tester, find.text('知道了'));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('英雄榜直达同英雄天梯，对局复盘后逐层返回并保留搜索和关联账号', (tester) async {
+    final sample = SampleFeeds();
+    final preferences = MemoryPreferences();
+    await LocalLibrary(preferences).save(const Library(linkedAccount: 77));
+    final desk = await openAtlas(
+      tester,
+      preferences: preferences,
+      sample: sample,
+      size: const Size(1340, 980),
+    );
+    desk.viewPlayer(53);
+    await tester.pumpAndSettle();
+    desk.select(Section.leaderboard);
+    await tester.pumpAndSettle();
+    final search = _key('ladder-search');
+    final box = tester.getRect(search);
+    await _tap(tester, find.text('英雄排行'));
+    expect(tester.getRect(search), box);
+    expect(_key('ladder-hero'), findsOneWidget);
+    await _tap(tester, _key('ladder-hero'));
+    await _tap(tester, _key('hero-option-1'));
+    expect(desk.rankedHero.value, 1);
+    final query = sample.requests.lastWhere(
+      (r) => r.path.endsWith('/scoreboards/players'),
+    );
+    expect(query.queryParameters['hero_id'], '1');
+    await tester.enterText(search, '参赛者42');
+    await tester.pumpAndSettle();
+    expect(find.text('14 / 4'), findsOneWidget);
+    await _tap(tester, _key('ladder-player-42'));
+    expect(find.text('好友代码  42'), findsOneWidget);
+    expect(tester.widget<BattleFilters>(find.byType(BattleFilters)).value, (
+      hero: 1,
+      mode: MatchKind.ranked,
+    ));
+    expect(_key('match-100023'), findsNothing);
+    await _tap(tester, _key('match-100024'));
+    await _tap(tester, _key('report-inspect-0'));
+    expect(_key('loadout-slider'), findsOneWidget);
+    await _tap(tester, find.byTooltip('返回'));
+    expect(find.text('好友代码  42'), findsOneWidget);
+    await _tap(tester, find.byTooltip('返回'));
+    expect(desk.current, 53);
+    expect(desk.library.linkedAccount, 77);
+    expect(desk.section, Section.leaderboard);
+    expect(tester.widget<TextField>(search).controller!.text, '参赛者42');
+    expect(_key('ladder-player-42'), findsOneWidget);
+    expect(_key('ladder-player-43'), findsNothing);
+    await _tap(tester, find.text('全局段位'));
+    expect(_key('ladder-hero'), findsNothing);
+    expect(tester.getRect(search), box);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('滚动到下方的全局榜玩家，返回保留原位置，切换英雄重置排名', (tester) async {
+    final desk = await openAtlas(tester);
+    desk.select(Section.leaderboard);
+    await tester.pumpAndSettle();
+    final list = _key('ladder-list');
+    await tester.drag(list, const Offset(0, -635));
+    await tester.pumpAndSettle();
+    final row = _key('ladder-player-55');
+    final before = tester.getTopLeft(row);
+    await _tap(tester, row);
+    expect(tester.widget<BattleFilters>(find.byType(BattleFilters)).value, (
+      hero: null,
+      mode: MatchKind.ranked,
+    ));
+    await _tap(tester, find.byTooltip('返回'));
+    expect(tester.getTopLeft(row), before);
+    await _tap(tester, find.text('英雄排行'));
+    expect(_key('ladder-player-42').hitTestable(), findsOneWidget);
+    await _tap(tester, _key('ladder-hero'));
+    await _tap(tester, _key('hero-option-2'));
+    expect(desk.rankedHero.value, 2);
+    await _tap(tester, _key('ladder-player-42'));
+    expect(tester.widget<BattleFilters>(find.byType(BattleFilters)).value, (
+      hero: 2,
+      mode: MatchKind.ranked,
+    ));
+    await _tap(tester, find.byTooltip('返回'));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('从英雄数据中的奖杯直接切入已选英雄排行，复用已加载的数据页', (tester) async {
+    final desk = await openAtlas(tester);
+    desk.select(Section.stats);
+    await tester.pumpAndSettle();
+    await tester.enterText(_key('stats-filter'), 'chiyan');
+    await tester.pumpAndSettle();
+    await _tap(tester, find.byTooltip('查看英雄排行'));
+    expect(desk.section, Section.leaderboard);
+    expect(desk.rankedHero.value, 1);
+    expect(find.text('英雄场次'), findsOneWidget);
+    desk.select(Section.stats);
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<TextField>(_key('stats-filter')).controller!.text,
+      'chiyan',
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('赛季、昵称和胜负接口失败时仍能按 ID 打开公开战绩，重试能补回资料', (tester) async {
+    final sample = _Partial()
+      ..missing.addAll([
+        '/v1/assets/ranked-seasons',
+        '/v1/players/hero-stats',
+        '/v1/players/steam',
+      ]);
+    final desk = await openAtlas(tester, sample: sample);
+    desk.select(Section.leaderboard);
+    await tester.pumpAndSettle();
+    expect(find.text('ID 42'), findsOneWidget);
+    expect(find.textContaining('胜负统计暂未同步'), findsOneWidget);
+    await _tap(tester, _key('ladder-player-42'));
+    expect(find.text('好友代码  42'), findsOneWidget);
+    await _tap(tester, find.byTooltip('返回'));
+    sample.missing.clear();
+    await _tap(tester, find.byTooltip('刷新排行'));
+    expect(find.text('参赛者42'), findsOneWidget);
+    expect(find.text('24 / 7'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('跨期查询失败可退回近七天，旧榜单不冒充新时段', (tester) async {
+    final sample = _Partial();
+    final desk = await openAtlas(tester, sample: sample);
+    desk.select(Section.leaderboard);
+    await tester.pumpAndSettle();
+    sample.missing.add('/v1/analytics/scoreboards/players');
+    await _tap(tester, _key('ladder-period'));
+    await _tap(tester, find.text('近 14 天'));
+    expect(find.textContaining('可切换到近 7 天'), findsOneWidget);
+    expect(_key('ladder-player-42'), findsNothing);
+    await _tap(tester, _key('ladder-period'));
+    await _tap(tester, find.text('近 7 天'));
+    expect(_key('ladder-player-42'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+}

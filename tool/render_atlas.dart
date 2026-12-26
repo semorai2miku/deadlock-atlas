@@ -21,6 +21,32 @@ class _PreviewFeeds extends SampleFeeds {
   @override
   Object sample(Uri uri) {
     final input = super.sample(uri);
+    if (uri.path.endsWith('/steam') && input is List && input.length > 24) {
+      const names = [
+        'Northstar',
+        '白昼航线',
+        'Orbit',
+        'Silver Pine',
+        '拾光',
+        'Violet Shift',
+        'Cloud Nine',
+        '云栖',
+        'Tempo',
+        'Daybreak',
+        '浅滩',
+        'Ink & Steel',
+        'Nami',
+        '慢速巡航',
+        'Chroma',
+      ];
+      return [
+        for (final (i, player) in input.indexed)
+          {
+            ...(player as Map<String, dynamic>),
+            if (i < names.length) 'personaname': names[i],
+          },
+      ];
+    }
     if (uri.path.endsWith('/steam') && input is List && input.length == 1) {
       return [
         {
@@ -239,6 +265,24 @@ void main() {
       expect(tester.takeException(), isNull, reason: name);
     }
 
+    Future<void> leaders() async {
+      desk.select(Section.leaderboard);
+      await shot('ranks-global');
+      await tester.tap(find.text('英雄排行'));
+      await shot('ranks-hero');
+    }
+
+    if (const bool.fromEnvironment('ATLAS_PREVIEW_LEADERS')) {
+      await tester.tap(find.byTooltip('深色'));
+      await leaders();
+      tester.view.physicalSize = const Size(1400, 930);
+      await shot('ranks-wide');
+      tester.view.physicalSize = const Size(840, 620);
+      await shot('ranks-medium');
+      tester.view.physicalSize = const Size(480, 760);
+      await shot('ranks-small');
+      return;
+    }
     if (const bool.fromEnvironment('ATLAS_PREVIEW_PLAYBACK')) {
       await desk.change((l) => l.link(42));
       await tester.tap(find.byTooltip('深色'));
@@ -336,6 +380,7 @@ void main() {
       await shot('ranks');
       await tester.tap(find.byKey(const Key('apply-ranks')));
       await shot('stats-range');
+      await leaders();
       await tester.pumpAndSettle();
       desk.select(Section.guides);
       await shot('guides');

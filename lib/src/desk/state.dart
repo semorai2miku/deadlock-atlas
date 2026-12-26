@@ -12,6 +12,7 @@ enum Section {
   profile,
   matches,
   stats,
+  leaderboard,
   catalog,
   guides,
   updates,
@@ -80,6 +81,7 @@ class AtlasState extends ChangeNotifier {
 
   /// 首页与数据页只订阅这份筛选状态，切换段位不会让个人资料和其他页面重建。
   final statistics = StatFilters();
+  final rankedHero = ValueNotifier<int?>(null);
   Section get section => navigation.value;
   int selectedHero = 1;
   bool personalGuides = false;
@@ -175,6 +177,11 @@ class AtlasState extends ChangeNotifier {
     select(Section.guides);
   }
 
+  void showHeroRanking(int hero) {
+    rankedHero.value = hero;
+    select(Section.leaderboard);
+  }
+
   /// 顺序提交本地写入，成功之后再让所有页面看见新关联或新出装。
   Future<bool> change(Library Function(Library) update) {
     final task = _writes.then((_) async {
@@ -228,6 +235,7 @@ class AtlasState extends ChangeNotifier {
     _closed = true;
     queryFocus.dispose();
     navigation.dispose();
+    rankedHero.dispose();
     updates.dispose();
     statistics.dispose();
     super.dispose();
