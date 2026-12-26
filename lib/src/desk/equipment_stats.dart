@@ -251,7 +251,7 @@ class _EquipmentRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 3),
         child: Row(
           children: [
-            AtlasImage(item.image, size: 41, label: item.name),
+            ItemIcon(item, size: 41),
             const SizedBox(width: 12),
             Expanded(
               child: Column(

@@ -342,7 +342,7 @@ class _GuideDetailsState extends State<GuideDetails> {
                   children: [
                     Text('${i + 1}', style: context.type.bodySmall),
                     const SizedBox(width: 8),
-                    AtlasImage(item?.image, size: 32, label: item?.name ?? '?'),
+                    ItemIcon(item, size: 32),
                     const SizedBox(width: 8),
                     Flexible(
                       child: Text(

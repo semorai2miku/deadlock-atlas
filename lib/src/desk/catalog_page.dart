@@ -361,7 +361,7 @@ class ItemTile extends StatelessWidget {
   final ItemKind kind;
   @override
   Widget build(BuildContext context) => _GridButton(
-    leading: AtlasImage(item.image, label: item.name, size: 51, radius: 12),
+    leading: ItemIcon(item, size: 51, radius: 12),
     title: item.name,
     subtitle: switch (kind) {
       ItemKind.enhanced => '${item.category}  ·  ${item.enhanced.length} 项增强',

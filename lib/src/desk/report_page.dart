@@ -1,18 +1,26 @@
 import 'package:flutter/services.dart';
 import 'package:luma/luma_ui.dart';
+import 'package:luma/src/atlas/battle_log.dart';
 import 'package:luma/src/atlas/reports.dart';
+import 'package:luma/src/deadlock/query.dart';
+import 'package:luma/src/desk/report_board.dart';
+import 'package:luma/src/desk/report_equipment.dart';
+import 'package:luma/src/desk/report_timeline.dart';
+import 'package:luma/src/desk/report_trends.dart';
+import 'package:luma/src/desk/report_widgets.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/desk/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
-void openReport(BuildContext context, int id, {int? account}) {
-  pushPage(context, _ReportPage(id, account));
-}
+void openReport(BuildContext context, int id, {int? account}) =>
+    pushPage(context, MatchDetails(id, account: account));
 
-class _ReportPage extends StatelessWidget {
-  const _ReportPage(this.id, this.account);
+/// 战绩行、首页、比赛号查询都从这里进入。观战者只控制初始选中项。
+class MatchDetails extends StatelessWidget {
+  const MatchDetails(this.id, {this.account, super.key});
   final int id;
   final int? account;
+
   @override
   Widget build(BuildContext context) {
     final desk = AtlasScope.of(context);
@@ -41,34 +49,27 @@ class _ReportPage extends StatelessWidget {
               ),
             );
           }
-          return ReadingPage(
-            children: [
-              Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                runSpacing: 6,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Text(
-                    '${match.mode}   ·   ${dateText(match.time)}   ·   时长 ${durationText(match.seconds)}',
-                    style: context.type.titleMedium,
-                  ),
-                  TextButton.icon(
-                    onPressed: snapshot.refreshing ? null : reload,
-                    icon: const Icon(Icons.refresh_rounded),
-                    label: const Text('刷新'),
-                  ),
-                ],
-              ),
-              if (!match.complete) const Text('这场对局的参赛人数或资料不完整，以下显示可用记录。'),
-              for (final side in [0, 1]) ...[
-                SizedBox(height: context.luma.gap),
-                _ScoreTable(match, side, account ?? desk.library.linkedAccount),
-              ],
-              SizedBox(height: context.luma.gap),
-              SyncLine(snapshot),
-              const SizedBox(height: 8),
-              Text('点击玩家可查看其近期战绩。横线表示该项数据暂不可用。', style: context.type.bodySmall),
-            ],
+          final accounts = match.players
+              .map((p) => p.account)
+              .whereType<int>()
+              .toSet();
+          Widget details(Map<int, PublicProfile> profiles) => _ReportBody(
+            key: ValueKey(match.id),
+            data: ReportData(
+              match,
+              profiles,
+              account ?? desk.library.linkedAccount,
+            ),
+            snapshot: snapshot,
+            refresh: reload,
+          );
+          if (accounts.isEmpty || accounts.length > 24) {
+            return details(const {});
+          }
+          return QueryView<Map<int, PublicProfile>>(
+            query: desk.api.participants(accounts),
+            builder: (context, names, _) => details(names.value),
+            fallback: (context, _, _) => details(const {}),
           );
         },
       ),
@@ -76,171 +77,149 @@ class _ReportPage extends StatelessWidget {
   }
 }
 
-class _ScoreTable extends StatelessWidget {
-  const _ScoreTable(this.match, this.side, this.active);
-  final MatchReport match;
-  final int side;
-  final int? active;
+enum _View {
+  board('战绩总览'),
+  equipment('装备与技能'),
+  trend('经济与伤害'),
+  timeline('时间线');
+
+  const _View(this.title);
+  final String title;
+}
+
+class _ReportBody extends StatefulWidget {
+  const _ReportBody({
+    required this.data,
+    required this.snapshot,
+    required this.refresh,
+    super.key,
+  });
+  final ReportData data;
+  final Snapshot<List<MatchReport>> snapshot;
+  final VoidCallback refresh;
+  @override
+  State<_ReportBody> createState() => _ReportBodyState();
+}
+
+class _ReportBodyState extends State<_ReportBody> {
+  _View _view = _View.board;
+  Participant? _selected;
+  void _inspect(Participant player) => setState(() {
+    _selected = player;
+    _view = _View.equipment;
+  });
+
   @override
   Widget build(BuildContext context) {
-    final desk = AtlasScope.of(context);
-    final won = match.winner == side;
-    final known = match.winner != null;
-    final members = match.team(side);
-    final color = !known
-        ? context.colors.primary
-        : won
-        ? winColor(context)
-        : lossColor(context);
-    final result = known ? (won ? '胜利' : '失败') : '胜负未知';
-    final kills = match.kills(side);
-    final dmg = members
-        .map((v) => v.damage ?? 0)
-        .fold<int>(1, (a, b) => a > b ? a : b);
-    final desktopScale = MediaQuery.textScalerOf(context).scale(14) / 14;
-    return LumaPanel(
-      title: '队伍 ${side + 1}   ·   $result',
-      trailing: Text(
-        '${kills ?? '—'} 击杀',
-        style: context.type.titleMedium?.copyWith(color: color),
-      ),
-      child: members.isEmpty
-          ? const Text('暂无可用数据')
-          : LayoutBuilder(
-              builder: (context, limits) {
-                final minWidth = 805 * desktopScale;
-                final width = limits.maxWidth > minWidth
-                    ? limits.maxWidth
-                    : minWidth;
-                Widget cell(
-                  String value, {
-                  int flex = 1,
-                  bool header = false,
-                }) => Expanded(
-                  flex: flex,
-                  child: Text(
-                    value,
-                    maxLines: 1,
-                    textAlign: TextAlign.end,
-                    style: header
-                        ? context.type.bodySmall
-                        : context.type.bodyMedium?.copyWith(
-                            fontFeatures: const [FontFeature.tabularFigures()],
-                          ),
-                  ),
-                );
-                Widget line(Participant p) {
-                  final id = p.account;
-                  final focus = id != null && id == active;
-                  return Material(
-                    color: focus ? context.luma.inset : Colors.transparent,
-                    borderRadius: BorderRadius.circular(10),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(10),
-                      onTap: id == null
-                          ? null
-                          : () {
-                              Navigator.pop(context);
-                              desk.viewPlayer(id);
-                            },
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          vertical: 8,
-                          horizontal: 10,
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              flex: 4,
-                              child: Row(
-                                children: [
-                                  HeroIcon(p.hero, size: 30),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: Text(
-                                      desk.heroName(p.hero),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: context.type.titleSmall,
-                                    ),
-                                  ),
-                                  Text(
-                                    id?.toString() ?? '—',
-                                    style: context.type.bodySmall,
-                                  ),
-                                ],
-                              ),
-                            ),
-                            cell(p.performance.kda, flex: 2),
-                            cell(amount(p.performance.souls), flex: 2),
-                            Expanded(
-                              flex: 2,
-                              child: Padding(
-                                padding: const EdgeInsets.only(left: 24),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.end,
-                                  children: [
-                                    Text(
-                                      amount(p.damage),
-                                      style: context.type.bodyMedium,
-                                    ),
-                                    const SizedBox(height: 3),
-                                    LinearProgressIndicator(
-                                      value: (p.damage ?? 0) / dmg,
-                                      color: color,
-                                      backgroundColor: context.luma.line,
-                                      borderRadius: BorderRadius.circular(2),
-                                      minHeight: 3,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                            cell(amount(p.taken), flex: 2),
-                            cell(amount(p.healing), flex: 2),
-                          ],
-                        ),
-                      ),
-                    ),
-                  );
-                }
+    final data = widget.data;
+    final match = data.match;
+    final player = match.players.contains(_selected)
+        ? _selected
+        : data.player(_selected?.slot, _selected?.account);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _ScoreHeader(match, widget.snapshot, widget.refresh),
+        const SizedBox(height: 6),
+        Padding(
+          padding: EdgeInsets.only(bottom: context.luma.gap),
+          child: Wrap(
+            runSpacing: 4,
+            spacing: 5,
+            children: [
+              for (final page in _View.values)
+                ChoiceChip(
+                  label: Text(page.title),
+                  showCheckmark: false,
+                  selected: _view == page,
+                  onSelected: (_) => setState(() => _view = page),
+                ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: switch (_view) {
+            _View.board => MatchBoard(data, _inspect),
+            _View.equipment =>
+              player == null
+                  ? const ReportEmpty('暂无个人资料')
+                  : ReportEquipment(data, player, _inspect),
+            _View.trend => ReportTrends(match),
+            _View.timeline => ReportTimeline(data, player),
+          },
+        ),
+      ],
+    );
+  }
+}
 
-                return SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: SizedBox(
-                    width: width,
-                    child: Column(
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 10),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                flex: 4,
-                                child: Text(
-                                  '英雄  /  好友代码',
-                                  style: context.type.bodySmall,
-                                ),
-                              ),
-                              for (final h in [
-                                '击杀 / 死亡 / 助攻',
-                                '经济',
-                                '玩家伤害',
-                                '承伤',
-                                '治疗',
-                              ])
-                                cell(h, flex: 2, header: true),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        for (final p in members) line(p),
-                      ],
-                    ),
-                  ),
-                );
-              },
+class _ScoreHeader extends StatelessWidget {
+  const _ScoreHeader(this.match, this.snapshot, this.refresh);
+  final MatchReport match;
+  final Snapshot<List<MatchReport>> snapshot;
+  final VoidCallback refresh;
+
+  @override
+  Widget build(BuildContext context) {
+    final rounds = match.rounds;
+    Widget score(int side, int? value) => Text(
+      value?.toString() ?? '—',
+      style: context.type.headlineSmall?.copyWith(
+        fontWeight: FontWeight.w800,
+        color: teamColor(context, side),
+        fontFeatures: const [FontFeature.tabularFigures()],
+      ),
+    );
+    return LumaResponsive(
+      select: (width) => width >= 670
+          ? 2
+          : width >= 440
+          ? 1
+          : 0,
+      builder: (size) => Row(
+        children: [
+          score(0, rounds?.first ?? match.kills(0)),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 7),
+            child: Text('∶', style: context.type.titleMedium),
+          ),
+          score(1, rounds?.second ?? match.kills(1)),
+          const SizedBox(width: 10),
+          if (size > 0) ...[
+            Text(rounds == null ? '击杀' : '回合', style: context.type.bodySmall),
+            const SizedBox(width: 24),
+          ],
+          Expanded(
+            child: Tooltip(
+              message:
+                  '${dateText(match.time, withYear: true)}  ·  ${match.mode}  ·  ${durationText(match.seconds)}',
+              child: Text(
+                [
+                  if (size == 0 && rounds != null) '回合',
+                  match.mode,
+                  durationText(match.seconds),
+                  if (size > 0) dateText(match.time),
+                ].join('   ·   '),
+                style: context.type.titleSmall,
+                overflow: TextOverflow.ellipsis,
+                maxLines: 1,
+              ),
             ),
+          ),
+          if (size == 2)
+            Flexible(child: SyncLine(snapshot))
+          else if (snapshot.failure != null)
+            Tooltip(
+              message: messageFor(snapshot.failure),
+              child: const Icon(Icons.cloud_off_outlined, size: 18),
+            ),
+          IconButton(
+            tooltip: '刷新对局',
+            onPressed: snapshot.refreshing ? null : refresh,
+            icon: const Icon(Icons.refresh_rounded, size: 20),
+          ),
+        ],
+      ),
     );
   }
 }

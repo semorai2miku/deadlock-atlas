@@ -63,7 +63,7 @@ class _ItemDetailsState extends State<_ItemDetails> {
     return LumaDetailDialog(
       title: Row(
         children: [
-          AtlasImage(item.image, label: item.name, size: 56, radius: 14),
+          ItemIcon(item, size: 56, radius: 14),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
@@ -152,6 +152,7 @@ class _ItemDetailsState extends State<_ItemDetails> {
                   item.effects.isEmpty &&
                   changes.isEmpty)
                 const Text('当前资料尚未提供属性说明。'),
+              if (item.isAbility) SkillBonuses(item),
               if (components.isNotEmpty)
                 _Relations('合成材料', components, catalog!),
               if (next.isNotEmpty) _Relations('可升级为', next, catalog!),
@@ -189,12 +190,7 @@ class _Relations extends StatelessWidget {
         children: [
           for (final item in entries)
             ActionChip(
-              avatar: AtlasImage(
-                item.image,
-                label: item.name,
-                size: 22,
-                radius: 6,
-              ),
+              avatar: ItemIcon(item, size: 22, radius: 6),
               label: Text(item.name),
               onPressed: () => showItem(context, item, catalog: catalog),
             ),

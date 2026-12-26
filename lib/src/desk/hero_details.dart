@@ -180,7 +180,7 @@ class _Skill extends StatelessWidget {
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            AtlasImage(skill.image, label: skill.name, size: 54, radius: 12),
+            ItemIcon(skill, size: 54, radius: 12),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
@@ -210,32 +210,7 @@ class _Skill extends StatelessWidget {
           const SizedBox(height: 15),
           AttributeGrid(skill.stats),
         ],
-        for (final (tier, bonuses) in skill.skillLevels.indexed)
-          if (bonuses.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox(
-                  width: 72,
-                  child: Text(
-                    '${const [1, 2, 5][tier]} 点升级',
-                    style: context.type.labelLarge?.copyWith(
-                      color: context.colors.primary,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: Text(
-                    bonuses
-                        .map((p) => '${p.label} ${p.value}'.trim())
-                        .join('  ·  '),
-                  ),
-                ),
-              ],
-            ),
-          ],
+        SkillBonuses(skill),
       ],
     ),
   );

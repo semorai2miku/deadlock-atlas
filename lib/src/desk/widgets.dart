@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 
 import 'package:luma/foundation.dart';
 import 'package:luma/luma_ui.dart';
+import 'package:luma/src/atlas/catalog.dart';
 import 'package:luma/src/deadlock/query.dart';
 import 'package:luma/src/desk/motion.dart';
 import 'package:luma/src/desk/state.dart';
@@ -273,6 +274,37 @@ class AtlasImage extends StatelessWidget {
                 errorBuilder: (_, _, _) => placeholder,
               ),
       ),
+    );
+  }
+}
+
+/// 技能贴图通常是白色透明轮廓，两种主题都需要固定的深色背景。
+class ItemIcon extends StatelessWidget {
+  const ItemIcon(this.item, {this.size = 40, this.radius = 10, super.key});
+  final ItemEntry? item;
+  final double size;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) {
+    final ability = item?.isAbility == true;
+    final icon = AtlasImage(
+      item?.image,
+      label: item?.name ?? '?',
+      size: ability ? size * .78 : size,
+      radius: ability ? 0 : radius,
+      fit: BoxFit.contain,
+    );
+    if (!ability) return icon;
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: const Color(0xFF283344),
+        borderRadius: BorderRadius.circular(radius),
+      ),
+      child: icon,
     );
   }
 }

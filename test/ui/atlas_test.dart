@@ -168,7 +168,7 @@ void main() {
     await tap(tester, '查询');
     expect(find.text('对局 #12345'), findsOneWidget);
     expect(find.textContaining('队伍 1'), findsOneWidget);
-    await tap(tester, '42');
+    await tap(tester, '参赛者42');
     expect(desk.current, 42);
     expect(find.text('玩家战绩'), findsOneWidget);
     expect(tester.takeException(), isNull);

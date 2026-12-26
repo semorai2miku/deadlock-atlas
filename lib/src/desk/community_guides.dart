@@ -259,11 +259,7 @@ class _BuildTile extends StatelessWidget {
                           if (items.byId[id] case final item?)
                             Tooltip(
                               message: item.name,
-                              child: AtlasImage(
-                                item.image,
-                                label: item.name,
-                                size: 34,
-                              ),
+                              child: ItemIcon(item, size: 34),
                             ),
                       ],
                     ),
@@ -305,7 +301,7 @@ class GuideSkills extends StatelessWidget {
               message: '第 ${order + 1} 步 · ${item.name}',
               child: Stack(
                 children: [
-                  AtlasImage(item.image, size: 41, label: item.name),
+                  ItemIcon(item, size: 41),
                   if (skills.contains(item.key))
                     Positioned(
                       right: 0,

@@ -203,6 +203,12 @@ class SampleFeeds implements DocumentClient {
           {'badge': 93, 'players': 14},
         ];
       case 'metadata':
+        // 第一行同一场天梯在战绩、结算和最后一个采样点使用相同示例数字。
+        const kills = [2, 6, 7, 4, 5, 3, 3, 6, 5, 7, 4, 5];
+        int souls(int p) =>
+            p == 0 ? 46320 : 27300 + (p % 6) * 940 + (p ~/ 6) * 4100;
+        int damage(int p) => p == 0 ? 15160 : 22300 + (p * 5) % 11 * 1450;
+        const ticks = [180, 360, 540, 720, 900, 1200, 1500, 1694];
         if (uri.queryParameters['only_filtered_players'] == 'true') {
           return [
             for (final id in auto!.split(',').map(int.parse))
@@ -230,25 +236,98 @@ class SampleFeeds implements DocumentClient {
           for (var m = 0; m < (auto == null ? 3 : 1); m++)
             {
               'match_id': auto == null ? 100024 - m : int.parse(auto),
-              'winning_team': 'Team0',
-              'duration_s': 1680 + m * 117,
-              'match_mode': 'Unranked',
+              'winning_team': 'Team1',
+              'duration_s': 1694 + m * 117,
+              'match_mode': 'Ranked',
               'game_mode': 'Normal',
-              'start_time': 1798232000 - 3300 * m,
+              'start_time': 1798244400 - 3300 * m,
+              if (auto != null) ...{
+                'objectives': [
+                  {
+                    'destroyed_time_s': 325,
+                    'team': 'Team1',
+                    'team_objective': 'Tier1Lane1',
+                  },
+                  {
+                    'destroyed_time_s': 488,
+                    'team': 'Team0',
+                    'team_objective': 'Tier1Lane3',
+                  },
+                  {
+                    'destroyed_time_s': 1002,
+                    'team': 'Team1',
+                    'team_objective': 'Tier2Lane4',
+                  },
+                  {
+                    'destroyed_time_s': 1693,
+                    'team': 'Team0',
+                    'team_objective': 'Core',
+                  },
+                ],
+                'mid_boss': [
+                  {
+                    'destroyed_time_s': 1081,
+                    'team_killed': 'Team0',
+                    'team_claimed': 'Team1',
+                  },
+                ],
+              },
               'players': [
                 for (var p = 0; p < 12; p++)
                   {
                     'team': 'Team${p ~/ 6}',
                     'hero_id': ids[(p + m * 3) % 12],
                     'account_id': 42 + p,
-                    'kills': p % 4 + 4,
-                    'deaths': p % 3,
-                    'assists': p,
-                    'net_worth': 24800 + p * 543,
+                    'kills': kills[p],
+                    'deaths': kills[(p + 6) % 12],
+                    'assists': p + 6,
+                    'net_worth': souls(p),
+                    'player_slot': p,
+                    'player_level': 25 - p % 4,
+                    'last_hits': 80 + p % 5 * 18,
+                    'denies': 15 - p % 7,
+                    if (auto != null) ...{
+                      'stats_time_stamp_s': ticks,
+                      'stats_net_worth': [
+                        for (final fraction
+                            in p < 6
+                                ? [9, 19, 31, 42, 48, 64, 89, 100]
+                                : [8, 16, 24, 32, 48, 67, 86, 100])
+                          souls(p) * fraction ~/ 100,
+                      ],
+                      'stats_player_damage': [
+                        for (final time in ticks) damage(p) * time ~/ 1694,
+                      ],
+                      'items': [
+                        {'item_id': 1, 'game_time_s': 0, 'upgrade_id': 0},
+                        {'item_id': 2, 'game_time_s': 94, 'sold_time_s': 536},
+                        {'item_id': 1, 'game_time_s': 187, 'upgrade_id': 9865},
+                        {'item_id': 3, 'game_time_s': 536, 'sold_time_s': 0},
+                      ],
+                      'death_details': [
+                        for (var i = 0; i < kills[(p + 6) % 12]; i++)
+                          {
+                            'game_time_s': 98 + p * 32 + i * 196,
+                            'killer_player_slot': (p + 6) % 12,
+                            'death_duration_s': 9 + p + i * 6,
+                          },
+                      ],
+                    },
                     'final_stats': {
-                      'player_damage': 22300 + p * 740,
-                      'player_damage_taken': 16722,
-                      'player_healing': 802,
+                      'player_damage': damage(p),
+                      'player_damage_taken': 16722 + p % 4 * 2190,
+                      'boss_damage': p == 0 ? 1650 : 2356 + (p * 7) % 11 * 509,
+                      'player_healing': 802 + (p * 3) % 7 * 823,
+                      'teammate_healing': 477,
+                      'player_barriering': 594,
+                      'damage_mitigated': 4528,
+                      'bullet_kills': kills[p] - 2,
+                      'ability_kills': 1,
+                      'melee_kills': 1,
+                      'shots_hit': p == 0 ? 738 : 536 + p % 5 * 102,
+                      'shots_missed': p == 0 ? 568 : 608 + p * 31,
+                      'hero_bullets_hit': p == 0 ? 238 : 257,
+                      'hero_bullets_hit_crit': p == 0 ? 18 : 6 + p % 8 * 5,
                     },
                   },
               ],

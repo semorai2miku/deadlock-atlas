@@ -119,6 +119,30 @@ final class MatchReport {
 
   int? kills(int side) => total(side, (p) => p.performance.kills);
 
+  double? participation(Participant player) {
+    final k = player.performance.kills;
+    final a = player.performance.assists;
+    final teamKills = kills(player.team);
+    if (k == null ||
+        a == null ||
+        k < 0 ||
+        a < 0 ||
+        teamKills == null ||
+        teamKills <= 0 ||
+        k + a > teamKills) {
+      return null;
+    }
+    return 100 * (k + a) / teamKills;
+  }
+
+  int? soulsPerMinute(Participant player) {
+    final souls = player.performance.souls;
+    final duration = seconds;
+    return souls == null || duration == null || duration <= 0
+        ? null
+        : (60 * souls / duration).round();
+  }
+
   /// 缺少一位玩家的值时不把已知小计当作队伍总量。
   int? total(int side, int? Function(Participant) read) {
     final members = team(side);

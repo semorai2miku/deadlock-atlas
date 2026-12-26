@@ -1,10 +1,41 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:luma/src/atlas/loadout.dart';
 import 'package:luma/src/atlas/reports.dart';
 import 'package:luma/src/deadlock/codec.dart';
 
+import '../support/sample_feeds.dart';
+
 void main() {
+  test('技能和装备按图鉴分类，已合成、重新购买、同秒加点和未知资源能区分', () {
+    final raw = SampleFeeds().sample(
+      Uri.https('api.deadlock-api.com', '/v1/assets/items'),
+    );
+    final items = itemsFrom(
+      jsonDecode(compactResponse(jsonEncode(raw), '/v1/assets/items', null)),
+    );
+    final result = Loadout(const [
+      ItemChange(id: 2, time: 120, removed: 343),
+      ItemChange(id: 1, time: 22, upgrade: 0),
+      ItemChange(id: 1, time: 120, upgrade: 912354412),
+      ItemChange(id: 3, time: 343, upgrade: 1),
+      ItemChange(id: 3, time: 352, upgrade: 3),
+      ItemChange(id: 2, time: 976),
+      ItemChange(id: 99887766, time: 15),
+    ], items);
+    expect(result.inventory.map((i) => i.id), [3, 2]);
+    expect(result.history.map((e) => e.type), [
+      ChangeType.other,
+      ChangeType.unlock,
+      ChangeType.purchase,
+      ChangeType.level,
+      ChangeType.removed,
+      ChangeType.purchase,
+      ChangeType.upgrade,
+      ChangeType.purchase,
+    ]);
+  });
   Map<String, Object?> brawl() => {
     'match_id': 893,
     'start_time': 1720000000,
