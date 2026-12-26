@@ -1,0 +1,127 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:luma/src/atlas/library.dart';
+import 'package:luma/src/desk/state.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../support/atlas_host.dart';
+
+Future<void> tap(WidgetTester tester, String label) async {
+  final target = find.text(label).hitTestable().first;
+  await tester.tap(target);
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('只有主动识别并确认后才查询关联账号，临时查看其他玩家不会串号', (tester) async {
+    var calls = 0;
+    final prefs = MemoryPreferences();
+    final feeds = SampleFeeds();
+    final desk = await openAtlas(
+      tester,
+      preferences: prefs,
+      sample: feeds,
+      detect: () async {
+        calls++;
+        return 42;
+      },
+    );
+    expect(calls, 0);
+    await tap(tester, '我的角色');
+    await tap(tester, '识别本机 Steam');
+    expect(calls, 1);
+    expect(desk.library.linkedAccount, isNull);
+    expect(feeds.paths.where((v) => v.contains('/players/')), isEmpty);
+    await tap(tester, '确认关联');
+    expect(desk.library.linkedAccount, 42);
+    expect(find.text('60%'), findsWidgets);
+    await tap(tester, '查看我的战绩');
+    expect(desk.current, 42);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyK);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('lookup')), '77');
+    await tap(tester, '查询');
+    expect(desk.current, 77);
+    expect(find.text('好友代码  77'), findsOneWidget);
+    expect(desk.library.recent, [77]);
+    expect((await LocalLibrary(prefs).load()).linkedAccount, 42);
+    await tap(tester, '我的角色');
+    expect(find.text('好友代码  42'), findsOneWidget);
+    await tap(tester, '解除关联');
+    await tap(tester, '解除关联');
+    expect((await LocalLibrary(prefs).load()).linkedAccount, isNull);
+    expect(desk.current, isNull);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('识别失败可手动关联，取消不改变本机记录', (tester) async {
+    final desk = await openAtlas(tester, detect: () async => null);
+    await tap(tester, '我的角色');
+    await tap(tester, '识别本机 Steam');
+    expect(find.textContaining('未识别到'), findsOneWidget);
+    await tap(tester, '取消');
+    expect(desk.library.linkedAccount, isNull);
+    await tap(tester, '手动填写 ID');
+    await tester.enterText(find.byType(TextField), 'bad');
+    await tap(tester, '确认关联');
+    expect(find.textContaining('请输入有效'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), '76561197960265770');
+    await tap(tester, '确认关联');
+    expect(desk.library.linkedAccount, 42);
+  });
+
+  testWidgets('启动时恢复关联，缓存有效时切页和刷新布局不会再请求', (tester) async {
+    final prefs = MemoryPreferences();
+    await LocalLibrary(prefs).save(const Library(linkedAccount: 42));
+    final feeds = SampleFeeds();
+    final desk = await openAtlas(tester, preferences: prefs, sample: feeds);
+    expect(find.text('我的战绩'), findsOneWidget);
+    final count = feeds.paths.length;
+    desk.select(Section.profile);
+    await tester.pumpAndSettle();
+    desk.select(Section.matches);
+    await tester.pumpAndSettle();
+    expect(feeds.paths.length, count);
+    feeds.offline = true;
+    await tester.tap(find.byTooltip('刷新战绩'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('上次同步'), findsOneWidget);
+    expect(find.text('60%'), findsOneWidget);
+  });
+
+  testWidgets('按比赛号查看双方，点选参赛者进入战绩', (tester) async {
+    final desk = await openAtlas(tester);
+    await tap(tester, '按比赛号查询');
+    await tester.enterText(find.byKey(const Key('lookup')), '12345');
+    await tap(tester, '查询');
+    expect(find.text('对局 #12345'), findsOneWidget);
+    expect(find.textContaining('队伍 1'), findsOneWidget);
+    await tap(tester, '42');
+    expect(desk.current, 42);
+    expect(find.text('玩家战绩'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('搜索英雄，进入技能和社区方案，保存独立副本并调整购买顺序', (tester) async {
+    final desk = await openAtlas(tester);
+    await tap(tester, '英雄图鉴');
+    await tester.enterText(find.byType(TextField), 'chiyan');
+    await tester.pumpAndSettle();
+    await tap(tester, '炽焱');
+    expect(find.text('燃烧弹'), findsOneWidget);
+    await tap(tester, '查看出装');
+    await tap(tester, '测试方案');
+    await tap(tester, '保存到本机');
+    expect(desk.library.guides.single.sections.first.items, [2, 3]);
+    await tap(tester, '编辑我的副本');
+    await tester.tap(find.byTooltip('延后购买').first);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '新备注');
+    await tap(tester, '保存修改');
+    expect(desk.library.guides.single.sections.first.items, [3, 2]);
+    expect(desk.library.guides.single.note, '新备注');
+    expect(tester.takeException(), isNull);
+  });
+}

@@ -1,0 +1,235 @@
+import 'dart:convert';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:luma/foundation.dart';
+import 'package:luma/src/app/atlas_app.dart';
+import 'package:luma/src/app/providers.dart';
+import 'package:luma/src/atlas/library.dart';
+import 'package:luma/src/deadlock/api.dart';
+import 'package:luma/src/desk/state.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'gallery_host.dart';
+
+class MemoryDocuments implements DocumentStore {
+  final values = <String, CachedDocument>{};
+  @override
+  Future<void> clear() async => values.clear();
+  @override
+  Future<CachedDocument?> read(String key) async => values[key];
+  @override
+  Future<void> remove(String key) async {
+    values.remove(key);
+  }
+
+  @override
+  Stream<CachedDocument?> watch(String key) => Stream.value(values[key]);
+  @override
+  Future<void> write(String key, CachedDocument document) async {
+    values[key] = document;
+  }
+}
+
+class MemoryPreferences implements PreferenceStore {
+  final values = <String, String>{};
+  @override
+  Future<String?> read(String key) async => values[key];
+  @override
+  Future<void> write(String key, String value) async {
+    values[key] = value;
+  }
+
+  @override
+  Future<void> remove(String key) async {
+    values.remove(key);
+  }
+}
+
+class SampleFeeds implements DocumentClient {
+  final paths = <String>[];
+  bool offline = false;
+  static const names = [
+    '炽焱',
+    '柒',
+    '薇妲',
+    '盖斯特夫人',
+    '亚伯兰',
+    '灵魅',
+    '麦金妮',
+    '悖论',
+    '奇能',
+    '开尔文',
+    '岚梦',
+    '哈雷黛',
+  ];
+  static const ids = [1, 2, 3, 4, 6, 7, 8, 10, 11, 12, 13, 14];
+  Object sample(Uri uri) {
+    final id = int.tryParse(uri.pathSegments.elementAtOrNull(2) ?? '') ?? 1;
+    final auto = uri.queryParameters['match_ids'];
+    switch (uri.pathSegments.last) {
+      case 'heroes':
+        return [
+          for (var i = 0; i < 12; i++)
+            {
+              'id': ids[i],
+              'name': names[i],
+              'search_name': i == 0 ? 'chiyan' : '',
+              'description': {'role': '测试英雄', 'playstyle': '这是测试用的英雄介绍。'},
+              'items': {'signature1': 'fire'},
+            },
+        ];
+      case 'match-history':
+        return [
+          for (var i = 0; i < 25; i++)
+            {
+              'account_id': id,
+              'match_id': 100000 + i,
+              'hero_id': ids[i % 12],
+              'start_time': 1798170000 + i * 3100,
+              'match_mode': 1,
+              'game_mode': 1,
+              'match_duration_s': 1310 + i * 16,
+              'player_match_outcome': i % 5 < 3 ? 1 : 2,
+              'player_kills': (i * 3) % 14,
+              'player_deaths': i % 7,
+              'player_assists': i % 11 + 4,
+              'net_worth': 24000 + i * 930,
+            },
+        ];
+      case 'steam':
+        return [
+          {
+            'account_id': int.parse(uri.queryParameters['account_ids']!),
+            'personaname': '测试玩家',
+          },
+        ];
+      case 'rank':
+        return {
+          'rank': 8,
+          'subrank': 3,
+          'last_match': {'start_time': 1798170000},
+        };
+      case 'metadata':
+        return [
+          for (var m = 0; m < (auto == null ? 3 : 1); m++)
+            {
+              'match_id': auto == null ? 100024 - m : int.parse(auto),
+              'winning_team': 'Team0',
+              'duration_s': 1680 + m * 117,
+              'match_mode': 'Unranked',
+              'game_mode': 'Normal',
+              'start_time': 1798232000 - 3300 * m,
+              'players': [
+                for (var p = 0; p < 12; p++)
+                  {
+                    'team': 'Team${p ~/ 6}',
+                    'hero_id': ids[(p + m * 3) % 12],
+                    'account_id': 42 + p,
+                    'kills': p % 4 + 4,
+                    'deaths': p % 3,
+                    'assists': p,
+                    'net_worth': 24800 + p * 543,
+                    'final_stats': {
+                      'player_damage': 22300 + p * 740,
+                      'player_damage_taken': 16722,
+                      'player_healing': 802,
+                    },
+                  },
+              ],
+            },
+        ];
+      case 'items':
+        return [
+          for (var i = 1; i < 4; i++)
+            {
+              'type': i == 1 ? 'ability' : 'upgrade',
+              'name': ['', '燃烧弹', '扩容弹匣', '快手连发'][i],
+              'shopable': i > 1,
+              'cost': 800,
+              'id': i,
+              'item_slot_type': 'weapon',
+              'class_name': i == 1 ? 'fire' : 'mod$i',
+              'description': {'desc': '物品描述'},
+            },
+        ];
+      case 'builds':
+        return [
+          {
+            'num_weekly_favorites': 621,
+            'hero_build': {
+              'hero_id': int.parse(uri.queryParameters['hero_id']!),
+              'hero_build_id': 2772,
+              'name': '测试方案',
+              'description': '测试备注',
+              'last_updated_timestamp': 1798170000,
+              'details': {
+                'mod_categories': [
+                  {
+                    'name': '开局',
+                    'mods': [
+                      {'ability_id': 2},
+                      {'ability_id': 3},
+                    ],
+                  },
+                ],
+              },
+            },
+          },
+        ];
+    }
+    throw StateError('unexpected endpoint');
+  }
+
+  @override
+  Future<DocumentResponse> fetch(
+    PublicResource resource, {
+    String? etag,
+  }) async {
+    paths.add(resource.uri.path);
+    if (offline) throw const ResourceFailure(FailureKind.offline);
+    return DocumentResponse.modified(
+      jsonEncode(sample(resource.uri)),
+      lifetime: const Duration(hours: 1),
+    );
+  }
+}
+
+Future<AtlasState> openAtlas(
+  WidgetTester tester, {
+  Key? key,
+  Size size = const Size(1180, 800),
+  MemoryPreferences? preferences,
+  MemoryDocuments? documents,
+  SampleFeeds? sample,
+  Future<int?> Function()? detect,
+}) async {
+  tester.view.devicePixelRatio = 1;
+  tester.view.physicalSize = size;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  final service = GameDocuments(sample ?? SampleFeeds());
+  final desk = AtlasState(
+    api: DeadlockApi(ResourceCache(documents ?? MemoryDocuments(), service)),
+    local: LocalLibrary(preferences ?? MemoryPreferences()),
+    detectAccount: detect ?? () async => 42,
+  );
+  addTearDown(desk.dispose);
+  await desk.start();
+  await tester.pumpWidget(
+    RepaintBoundary(
+      key: key,
+      child: ProviderScope(
+        overrides: [
+          appearanceRepositoryProvider.overrideWithValue(
+            TestAppearanceRepository(),
+          ),
+          atlasProvider.overrideWithValue(desk),
+        ],
+        child: const AtlasApp(),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+  return desk;
+}

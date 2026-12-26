@@ -1,0 +1,155 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
+import 'package:luma/src/atlas/catalog.dart';
+import 'package:luma/src/atlas/library.dart';
+import 'package:luma/src/deadlock/api.dart';
+
+enum Section { matches, profile, catalog, guides, settings }
+
+class AtlasState extends ChangeNotifier {
+  AtlasState({
+    required this.api,
+    required this.local,
+    required this.detectAccount,
+  });
+  final DeadlockApi api;
+  final LocalLibrary local;
+  final Future<int?> Function() detectAccount;
+  Library library = const Library();
+  Map<int, HeroEntry> heroes = const {};
+  bool ready = false;
+  bool libraryError = false;
+  bool loadingHeroes = false;
+  bool heroError = false;
+  bool _closed = false;
+  Future<void> _writes = Future.value();
+  int? current;
+  Section section = Section.matches;
+  int selectedHero = 1;
+  int guideRequest = 0;
+  int revision = 0;
+  final mountedPages = {Section.matches};
+  final queryFocus = FocusNode();
+
+  Future<void> start() async {
+    try {
+      library = await local.load();
+      current = library.linkedAccount;
+      libraryError = false;
+    } on Exception {
+      libraryError = true;
+    }
+    if (_closed) return;
+    ready = true;
+    notifyListeners();
+    unawaited(loadHeroes());
+  }
+
+  Future<void> loadHeroes() async {
+    if (loadingHeroes || _closed) return;
+    loadingHeroes = true;
+    heroError = false;
+    notifyListeners();
+    try {
+      await for (final data in api.heroes().open()) {
+        if (_closed) return;
+        heroes = data.value;
+        heroError = data.failure != null;
+        notifyListeners();
+      }
+    } on Exception {
+      heroError = true;
+    } finally {
+      loadingHeroes = false;
+      if (!_closed) notifyListeners();
+    }
+  }
+
+  String heroName(int id) => heroes[id]?.name ?? (id == 0 ? '未知英雄' : '英雄 #$id');
+
+  void select(Section next) {
+    section = next;
+    mountedPages.add(next);
+    notifyListeners();
+    if (next != Section.settings &&
+        heroes.isEmpty &&
+        !loadingHeroes &&
+        !heroError) {
+      unawaited(loadHeroes());
+    }
+  }
+
+  void viewPlayer(int? id) {
+    current = id;
+    select(Section.matches);
+  }
+
+  void openSearch() {
+    viewPlayer(null);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_closed) queryFocus.requestFocus();
+    });
+  }
+
+  void showBuilds(int hero) {
+    guideRequest++;
+    selectedHero = hero;
+    select(Section.guides);
+  }
+
+  /// 顺序提交本地写入，成功之后再让所有页面看见新关联或新出装。
+  Future<bool> change(Library Function(Library) update) {
+    final task = _writes.then((_) async {
+      if (_closed || libraryError) return false;
+      try {
+        final next = update(library);
+        await local.save(next);
+        if (_closed) return false;
+        final changed = next.linkedAccount != library.linkedAccount;
+        library = next;
+        if (changed) current = next.linkedAccount;
+        notifyListeners();
+        return true;
+      } on Exception {
+        return false;
+      }
+    });
+    _writes = task.then<void>((_) {});
+    return task;
+  }
+
+  void remember(int id) {
+    if (id == library.linkedAccount ||
+        id == library.recent.firstOrNull ||
+        id != current) {
+      return;
+    }
+    unawaited(change((previous) => previous.remember(id)));
+  }
+
+  Future<void> clearCache() async {
+    await api.cache.clear();
+    if (_closed) return;
+    heroes = const {};
+    mountedPages
+      ..clear()
+      ..add(section);
+    revision++;
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _closed = true;
+    queryFocus.dispose();
+    super.dispose();
+  }
+}
+
+class AtlasScope extends InheritedNotifier<AtlasState> {
+  const AtlasScope({required AtlasState state, required super.child, super.key})
+    : super(notifier: state);
+  static AtlasState of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<AtlasScope>()!.notifier!;
+}

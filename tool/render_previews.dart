@@ -10,7 +10,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../test/support/gallery_host.dart';
 
-Future<void> _loadFonts() async {
+Future<void> loadWindowsFonts() async {
   final root = Directory('${Platform.environment['WINDIR']}/Fonts');
   const families = {
     'Segoe UI': ['segoeui.ttf', 'seguisb.ttf', 'segoeuib.ttf'],
@@ -33,7 +33,7 @@ Future<void> _loadFonts() async {
 
 void main() {
   testWidgets('导出 Windows 实际控件预览', (tester) async {
-    await tester.runAsync(_loadFonts);
+    await tester.runAsync(loadWindowsFonts);
     final key = GlobalKey();
     debugDefaultTargetPlatformOverride = TargetPlatform.windows;
     debugDisableShadows = false;

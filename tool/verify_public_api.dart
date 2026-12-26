@@ -1,4 +1,7 @@
 // 手动联网验收。使用刚收录的公开对局，运行结束关闭内存库，不输出玩家资料。
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:luma/foundation.dart';
@@ -39,6 +42,30 @@ void main() {
     final heroes = await read(api.heroes());
     expect(heroes[1]?.icon, isNotNull);
     await cache.load(PublicResource(Uri.parse(heroes[1]!.icon!)));
+    if (const bool.fromEnvironment('ATLAS_PREVIEW_IMAGES')) {
+      // 只给本地截图工具准备公开英雄小图。不要保存对局、玩家或个人资料。
+      final data = <String, String>{};
+      final catalog = api.heroes().resource;
+      data[catalog.key] = (await cache.load(catalog)).document.body;
+      final icons = heroes.values
+          .map((v) => v.icon)
+          .whereType<String>()
+          .toList();
+      for (var i = 0; i < icons.length; i += 4) {
+        await Future.wait(
+          icons.skip(i).take(4).map((url) async {
+            final uri = PublicResource(Uri.parse(url));
+            try {
+              data[uri.key] = (await cache.load(uri)).document.body;
+            } on ResourceFailure {
+              // 实际应用同样允许个别图片缺失。
+            }
+          }),
+        );
+      }
+      expect(data.length, greaterThan(12));
+      await File('build/preview-icons.json').writeAsString(jsonEncode(data));
+    }
     final catalog = await read(api.items());
     expect(catalog.shop, isNotEmpty);
     final guides = await read(api.builds(1));

@@ -10,6 +10,14 @@ const _foundation = 'package:luma/foundation.dart';
 const _allowed = {
   'foundation': <String>[],
   'appearance': [_foundation],
+  'desk': [
+    ..._widgets,
+    _foundation,
+    'package:luma/luma_ui.dart',
+    'package:luma/src/atlas/',
+    'package:luma/src/appearance/appearance.dart',
+    'package:luma/src/deadlock/',
+  ],
   'atlas': [_foundation],
   'deadlock': [_foundation, 'package:luma/src/atlas/'],
   'storage': [_foundation, 'package:drift/'],
