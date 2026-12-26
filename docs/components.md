@@ -39,12 +39,21 @@ void main() {
 | 标签页状态 | [LumaPageStack](../lib/src/ui/adaptive_shell.dart) | 首次访问才挂载，按索引保留状态。适合少量固定目的地。隐藏页暂停动画和焦点，外部订阅由使用方管理 |
 | 响应式内容 | [LumaColumns](../lib/src/ui/panels.dart) | 依据父容器宽度和字号切换单列、双列。长列表应使用惰性构建的列表视图 |
 | 分组与选项 | [LumaPanel、LumaGroup、LumaTile、LumaSwitchTile](../lib/src/ui/panels.dart) | 统一标题、留白、分割线和操作区域。开关整行可点 |
+| 下拉选择 | [LumaSelect](../lib/src/ui/select.dart) | 用值、标签和回调定义选项。可传入头像、匹配函数和独立菜单宽度。菜单在上方或下方展开，只构建可见项和短缓冲区 |
+| 拖动排布 | [LumaSnapGrid](../lib/src/ui/snap_grid.dart) | 使用稳定的组件标识，外部传入分行规则、滚动控制器和行高。松手时返回候选顺序，业务页负责保存或取消 |
+| 密度和响应式布局 | [LumaDensityScope](../lib/src/ui/theme.dart)、[LumaResponsive](../lib/src/ui/responsive.dart) | 在局部对可见元素的间距做插值。用宽度断点决定结构，避免每个像素变化都重建列表 |
 | 离散范围 | [LumaRangePicker](../lib/src/ui/range_picker.dart) | 左右端点均计入，可重合。传入选项个数、下标和标签函数，使用页面决定何时应用。选择过程中不直接联网 |
 | 自适应弹窗 | [LumaDetailDialog](../lib/src/ui/panels.dart) | 明确内容宽度，操作区保持可见。可在内容区放置根据宽度决定列数的组件 |
 | 互斥选择 | [LumaIconChoice、LumaSwatches](../lib/src/ui/controls.dart) | 选项使用稳定键，标签同时用于提示和读屏。较多选项适合改用列表 |
 | 异步按钮 | [LumaTaskButton](../lib/src/ui/controls.dart) | `task` 返回 Future。执行期间锁定按钮，失败交给 `onError`，传入 null 可禁用 |
 | 内容状态 | [LumaStatus](../lib/src/ui/status.dart) | `loading`、`empty`、`failure` 可放在页面或面板中。重试动作由宿主提供 |
 | 交互反馈 | [showLumaNotice、confirmLumaAction、showLumaSheet](../lib/src/ui/feedback.dart) | 短消息替换上一条。确认框关闭时返回 false。选择面板在窄屏支持拖动，宽屏居中显示 |
+
+## 桌面选择与拖放
+
+下拉选择器参考 [Windows ComboBox](https://learn.microsoft.com/en-us/windows/apps/develop/ui/controls/combo-box) 的单选和键盘操作，用 Flutter 的 [RawMenuAnchor](https://api.flutter.dev/flutter/widgets/RawMenuAnchor-class.html) 定位弹层。菜单最多同时展示七行。向上或向下移动约 5 个逻辑像素，同时改变不透明度。打开耗时 135 毫秒，收起耗时 85 毫秒，关闭过渡动画时直接显示或隐藏。箭头移动，回车确认，Esc 放弃。传入匹配函数后可以输入关键词筛选。
+
+[首页编辑器](../lib/src/desk/dashboard_editor.dart)直接使用组件预览。拖动开始时记录格子坐标，预览移动期间保持命中区域稳定。其他卡片用 205 毫秒让位，靠近上下边缘会滚动。卡片内容和位置分开更新，指针移动不触发重新查询。草稿内可以连续调整多张卡片，保存时统一写入。
 
 ## 弹层返回值
 
