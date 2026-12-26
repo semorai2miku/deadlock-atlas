@@ -27,7 +27,7 @@ void main() {
       },
     );
     expect(calls, 0);
-    await tap(tester, '我的角色');
+    await tap(tester, '我的');
     await tap(tester, '识别本机 Steam');
     expect(calls, 1);
     expect(desk.library.linkedAccount, isNull);
@@ -47,7 +47,7 @@ void main() {
     expect(find.text('好友代码  77'), findsOneWidget);
     expect(desk.library.recent, [77]);
     expect((await LocalLibrary(prefs).load()).linkedAccount, 42);
-    await tap(tester, '我的角色');
+    await tap(tester, '我的');
     expect(find.text('好友代码  42'), findsOneWidget);
     await tester.tap(find.byTooltip('账号管理'));
     await tester.pumpAndSettle();
@@ -60,7 +60,7 @@ void main() {
 
   testWidgets('识别失败可手动关联，取消不改变本机记录', (tester) async {
     final desk = await openAtlas(tester, detect: () async => null);
-    await tap(tester, '我的角色');
+    await tap(tester, '我的');
     await tap(tester, '识别本机 Steam');
     expect(find.textContaining('未识别到'), findsOneWidget);
     await tap(tester, '取消');
@@ -114,7 +114,7 @@ void main() {
     await LocalLibrary(prefs)
         .save(const Library(linkedAccount: 42, recent: [77, 88]));
     final desk = await openAtlas(tester, preferences: prefs, documents: docs);
-    await tap(tester, '我的角色');
+    await tap(tester, '我的');
     await tester.tap(find.byTooltip('账号管理'));
     await tester.pumpAndSettle();
     await tap(tester, '更换账号');
@@ -135,13 +135,14 @@ void main() {
     expect(docs.values, isEmpty);
     expect(desk.heroes, isEmpty);
     expect((await LocalLibrary(prefs).load()).linkedAccount, 77);
-    await tap(tester, '我的角色');
+    await tap(tester, '我的');
     expect(desk.heroes, isNotEmpty);
     expect(find.text('好友代码  77'), findsOneWidget);
   });
 
   testWidgets('按比赛号查看双方，点选参赛者进入战绩', (tester) async {
     final desk = await openAtlas(tester);
+    await tap(tester, '搜索');
     await tap(tester, '按比赛号查询');
     await tester.enterText(find.byKey(const Key('lookup')), '12345');
     await tap(tester, '查询');
@@ -155,7 +156,7 @@ void main() {
 
   testWidgets('搜索英雄，进入技能和社区方案，保存独立副本并调整购买顺序', (tester) async {
     final desk = await openAtlas(tester);
-    await tap(tester, '英雄图鉴');
+    await tap(tester, '图鉴');
     await tester.enterText(find.byType(TextField), 'chiyan');
     await tester.pumpAndSettle();
     await tap(tester, '炽焱');

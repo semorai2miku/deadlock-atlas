@@ -49,7 +49,7 @@ void main() {
       );
     }
     expect(preferences.value.sidebarExpanded, isFalse);
-    await tester.tap(find.byTooltip('我的角色'));
+    await tester.tap(find.byTooltip('我的'));
     await tester.pumpAndSettle();
     expect(desk.section, Section.profile);
     expect(tester.getSize(sidebar).width, 68);

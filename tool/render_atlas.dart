@@ -57,16 +57,26 @@ void main() {
       expect(tester.takeException(), isNull, reason: name);
     }
 
-    await shot('home');
+    await shot('welcome');
+    desk.select(Section.matches);
+    await shot('search');
     desk.select(Section.profile);
     await shot('connect');
     await desk.change((l) => l.link(42));
     await shot('profile');
+    desk.select(Section.home);
+    await shot('home');
+    await tester.tap(find.byKey(const Key('edit-home')));
+    await shot('customize');
+    await tester.tap(find.text('取消'));
+    await tester.pumpAndSettle();
     desk.viewPlayer(42);
     await shot('matches');
     await tester.tap(find.byKey(const Key('match-100024')));
     await shot('match');
     await tester.tap(find.byTooltip('返回'));
+    await tester.pumpAndSettle();
+    desk.select(Section.profile);
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('切换到深色'));
     await shot('dark');
@@ -78,6 +88,10 @@ void main() {
     await shot('filtered');
     await tester.tap(find.byKey(const Key('sidebar-toggle')));
     await tester.pumpAndSettle();
+    desk.select(Section.stats);
+    await shot('stats');
+    desk.select(Section.updates);
+    await shot('updates');
     desk.select(Section.catalog);
     await shot('catalog');
     desk.select(Section.settings);

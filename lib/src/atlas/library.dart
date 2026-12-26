@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:luma/foundation.dart';
 import 'package:luma/src/atlas/catalog.dart';
+import 'package:luma/src/atlas/dashboard.dart';
 import 'package:luma/src/atlas/matches.dart';
 
 /// 本地保存出装副本。远端更新和清理公开缓存都不覆盖用户修改。
@@ -58,18 +59,22 @@ final class Library {
     this.linkedAccount,
     this.recent = const [],
     this.guides = const [],
+    this.dashboard = const Dashboard.defaults(),
   });
   final int? linkedAccount;
   final List<int> recent;
   final List<SavedGuide> guides;
+  final Dashboard dashboard;
 
   Library link(int? id) => Library(
+    dashboard: dashboard,
     linkedAccount: id,
     recent: recent.where((v) => v != id).toList(),
     guides: guides,
   );
 
   Library remember(int id) => Library(
+    dashboard: dashboard,
     linkedAccount: linkedAccount,
     recent: <int>{
       id,
@@ -79,18 +84,27 @@ final class Library {
   );
 
   Library forget(int id) => Library(
+    dashboard: dashboard,
     linkedAccount: linkedAccount,
     recent: recent.where((e) => e != id).toList(),
     guides: guides,
   );
 
   Library put(SavedGuide entry, {bool remove = false}) => Library(
+    dashboard: dashboard,
     linkedAccount: linkedAccount,
     recent: recent,
     guides: [
       if (!remove) entry,
       ...guides.where((e) => e.hero != entry.hero || e.id != entry.id),
     ],
+  );
+
+  Library arrange(Dashboard layout) => Library(
+    dashboard: layout,
+    linkedAccount: linkedAccount,
+    recent: recent,
+    guides: guides,
   );
 
   SavedGuide? find(int hero, int id) =>
@@ -111,6 +125,7 @@ final class LocalLibrary {
     }
     final id = decoded['linkedAccount'];
     return Library(
+      dashboard: Dashboard.fromJson(decoded['dashboard']),
       linkedAccount: id is int && PlayerId.valid(id) ? id : null,
       recent: switch (decoded['recent']) {
         final List<dynamic> entries =>
@@ -137,6 +152,7 @@ final class LocalLibrary {
       'linkedAccount': value.linkedAccount,
       'recent': value.recent,
       'guides': value.guides,
+      'dashboard': value.dashboard,
     }),
   );
 }

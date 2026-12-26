@@ -4,14 +4,20 @@ import 'package:material_ui/material_ui.dart';
 
 extension SectionLabel on Section {
   String get nameZh => switch (this) {
-    Section.matches => '战绩',
-    Section.profile => '我的角色',
-    Section.catalog => '英雄图鉴',
+    Section.home => '首页',
+    Section.profile => '我的',
+    Section.matches => '搜索',
+    Section.stats => '数据',
+    Section.catalog => '图鉴',
     Section.guides => '出装',
+    Section.updates => '更新',
     Section.settings => '设置',
   };
   IconData get icon => switch (this) {
-    Section.matches => Icons.stacked_line_chart_rounded,
+    Section.home => Icons.dashboard_rounded,
+    Section.matches => Icons.search_rounded,
+    Section.stats => Icons.stacked_line_chart_rounded,
+    Section.updates => Icons.article_outlined,
     Section.profile => Icons.person_outline_rounded,
     Section.catalog => Icons.menu_book_rounded,
     Section.guides => Icons.layers_outlined,

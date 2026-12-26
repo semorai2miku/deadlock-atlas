@@ -5,7 +5,16 @@ import 'package:luma/src/atlas/catalog.dart';
 import 'package:luma/src/atlas/library.dart';
 import 'package:luma/src/deadlock/api.dart';
 
-enum Section { matches, profile, catalog, guides, settings }
+enum Section {
+  home,
+  profile,
+  matches,
+  stats,
+  catalog,
+  guides,
+  updates,
+  settings,
+}
 
 class AtlasState extends ChangeNotifier {
   AtlasState({
@@ -31,7 +40,7 @@ class AtlasState extends ChangeNotifier {
   int? current;
 
   /// 独立导航通知。单纯切页不让战绩行、已有图鉴和头像一起重建。
-  final navigation = ValueNotifier(Section.matches);
+  final navigation = ValueNotifier(Section.home);
   Section get section => navigation.value;
   int selectedHero = 1;
   int guideRequest = 0;
@@ -43,7 +52,7 @@ class AtlasState extends ChangeNotifier {
   }
 
   int revision = 0;
-  final mountedPages = {Section.matches};
+  final mountedPages = {Section.home};
   final queryFocus = FocusNode();
 
   Future<void> start() async {

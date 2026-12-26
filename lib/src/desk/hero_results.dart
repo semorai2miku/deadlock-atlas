@@ -57,7 +57,8 @@ class _ResultsDialogState extends State<_ResultsDialog> {
         child: SingleChildScrollView(
           child: LumaGroup(
             children: [
-              for (final entry in ordered) _HeroForm(entry.key, entry.value),
+              for (final entry in ordered)
+                HeroResultTile(entry.key, entry.value),
             ],
           ),
         ),
@@ -72,8 +73,9 @@ class _ResultsDialogState extends State<_ResultsDialog> {
   }
 }
 
-class _HeroForm extends StatelessWidget {
-  const _HeroForm(this.id, this.history);
+class HeroResultTile extends StatelessWidget {
+  const HeroResultTile(this.id, this.history, {this.onBuild, super.key});
+  final VoidCallback? onBuild;
   final int id;
   final Results history;
   @override
@@ -101,7 +103,7 @@ class _HeroForm extends StatelessWidget {
           const SizedBox(width: 12),
           IconButton(
             tooltip: '查看出装',
-            onPressed: () => Navigator.pop(context, id),
+            onPressed: onBuild ?? () => Navigator.pop(context, id),
             icon: const Icon(Icons.layers_outlined),
           ),
         ],

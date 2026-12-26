@@ -297,7 +297,7 @@ class _SearchPageState extends State<_SearchPage> {
                 else
                   LumaGroup(
                     indent: 0,
-                    children: [for (final m in data.value) _PublicMatch(m)],
+                    children: [for (final m in data.value) PublicMatchTile(m)],
                   ),
                 const SizedBox(height: 10),
                 SyncLine(data),
@@ -316,8 +316,8 @@ class _SearchPageState extends State<_SearchPage> {
   }
 }
 
-class _PublicMatch extends StatelessWidget {
-  const _PublicMatch(this.report);
+class PublicMatchTile extends StatelessWidget {
+  const PublicMatchTile(this.report, {super.key});
   final MatchReport report;
   @override
   Widget build(BuildContext context) => LayoutBuilder(

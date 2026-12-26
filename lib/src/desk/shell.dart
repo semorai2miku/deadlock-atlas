@@ -5,11 +5,14 @@ import 'package:luma/luma_ui.dart';
 import 'package:luma/src/appearance/appearance.dart';
 import 'package:luma/src/desk/catalog_page.dart';
 import 'package:luma/src/desk/guides_page.dart';
+import 'package:luma/src/desk/home_page.dart';
 import 'package:luma/src/desk/matches_page.dart';
 import 'package:luma/src/desk/motion.dart';
 import 'package:luma/src/desk/profile.dart';
 import 'package:luma/src/desk/sidebar.dart';
 import 'package:luma/src/desk/state.dart';
+import 'package:luma/src/desk/stats_page.dart';
+import 'package:luma/src/desk/updates_page.dart';
 import 'package:luma/src/desk/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -44,10 +47,13 @@ class AtlasShell extends StatelessWidget {
     void toggle() =>
         onAppearance(appearance.copyWith(sidebarExpanded: !expanded));
     final views = <Section, Widget>{
-      Section.matches: const MatchesPage(),
+      Section.home: const HomePage(),
       Section.profile: const ProfilePage(),
+      Section.matches: const MatchesPage(),
+      Section.stats: const StatsPage(),
       Section.catalog: const CatalogPage(),
       Section.guides: const GuidesPage(),
+      Section.updates: const UpdatesPage(),
       Section.settings: _Settings(
         appearance: appearance,
         onChange: onAppearance,
@@ -66,26 +72,7 @@ class AtlasShell extends StatelessWidget {
         child: ValueListenableBuilder<Section>(
           valueListenable: desk.navigation,
           builder: (context, active, _) => Scaffold(
-            bottomNavigationBar: bottom
-                ? NavigationBar(
-                    height: 64,
-                    selectedIndex: active.index,
-                    animationDuration: context.reduceMotion
-                        ? Duration.zero
-                        : null,
-                    labelBehavior:
-                        NavigationDestinationLabelBehavior.onlyShowSelected,
-                    onDestinationSelected: (i) =>
-                        desk.select(Section.values[i]),
-                    destinations: [
-                      for (final s in Section.values)
-                        NavigationDestination(
-                          icon: Icon(s.icon),
-                          label: s.nameZh,
-                        ),
-                    ],
-                  )
-                : null,
+            bottomNavigationBar: bottom ? _CompactBar(active) : null,
             body: SafeArea(
               child: Row(
                 children: [
@@ -128,13 +115,11 @@ class AtlasShell extends StatelessWidget {
                                     index: active.index,
                                     sizing: StackFit.expand,
                                     children: [
-                                      for (final view in views.entries)
-                                        if (desk.mountedPages.contains(
-                                          view.key,
-                                        ))
+                                      for (final id in Section.values)
+                                        if (desk.mountedPages.contains(id))
                                           LumaRetainedPage(
-                                            active: view.key == active,
-                                            child: view.value,
+                                            active: id == active,
+                                            child: views[id]!,
                                           )
                                         else
                                           const SizedBox.shrink(),
@@ -156,6 +141,58 @@ class AtlasShell extends StatelessWidget {
       ),
     );
   }
+}
+
+class _CompactBar extends StatelessWidget {
+  const _CompactBar(this.active);
+  final Section active;
+  static const visible = 4;
+
+  Future<void> _choose(BuildContext context, int index) async {
+    final desk = AtlasScope.read(context);
+    if (index < visible) {
+      desk.select(Section.values[index]);
+      return;
+    }
+    final choice = await showModalBottomSheet<Section>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            for (final section in Section.values.skip(visible))
+              ListTile(
+                leading: Icon(section.icon),
+                title: Text(section.nameZh),
+                selected: section == active,
+                onTap: () => Navigator.pop(context, section),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (context.mounted && choice != null) desk.select(choice);
+  }
+
+  @override
+  Widget build(BuildContext context) => NavigationBar(
+    height: 64,
+    selectedIndex: active.index.clamp(0, visible),
+    animationDuration: context.reduceMotion ? Duration.zero : null,
+    labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
+    onDestinationSelected: (index) => _choose(context, index),
+    destinations: [
+      for (final section in Section.values.take(visible))
+        NavigationDestination(icon: Icon(section.icon), label: section.nameZh),
+      NavigationDestination(
+        key: const Key('more-pages'),
+        icon: const Icon(Icons.more_horiz_rounded),
+        label: active.index >= visible ? active.nameZh : '更多',
+        tooltip: '更多页面',
+      ),
+    ],
+  );
 }
 
 class _Settings extends StatelessWidget {
@@ -282,7 +319,7 @@ class _Settings extends StatelessWidget {
         const LumaPanel(
           title: '关于异锁图鉴',
           child: SelectableText(
-            'Deadlock Atlas  0.3.0  ·  Windows 预览版\n\n非官方玩家数据工具。战绩和游戏资料来自 Deadlock API，仅展示已收录的数据，最近结束的对局可能延迟出现。\n\n应用只在你主动识别时读取本机 Steam 当前账号的数字 ID。查询玩家时会把该 ID 发送给 api.deadlock-api.com。关联和出装副本仅保存在本机。',
+            'Deadlock Atlas  0.3.0  ·  Windows 预览版\n\n非官方玩家数据工具。战绩和游戏资料来自 Deadlock API，仅展示已收录的数据，最近结束的对局可能延迟出现。\n\n应用只在你主动识别时读取本机 Steam 当前账号的数字 ID。查询玩家时会把该 ID 发送给 api.deadlock-api.com。搜索时会把输入的昵称或数字 ID 交给 Deadlock API。公开头像由 Steam 提供，中文更新来自 B 站专栏。首页布局、关联和出装副本仅保存在本机。',
           ),
         ),
       ],
