@@ -9,6 +9,7 @@ import 'package:luma/foundation.dart';
 import 'package:luma/network.dart';
 import 'package:luma/src/atlas/catalog.dart';
 import 'package:luma/src/atlas/matches.dart';
+import 'package:luma/src/atlas/meta.dart';
 import 'package:luma/src/atlas/statistics.dart';
 import 'package:luma/src/deadlock/api.dart';
 import 'package:luma/src/deadlock/query.dart';
@@ -156,10 +157,23 @@ void main() {
       '素材文档字符数 ${(await cache.read(api.items().resource))?.body.length}',
     );
     final period = SampleWindow();
-    final samples = await read(api.heroStats(period));
+    final patches = PatchPeriod.from(await read(api.updates(chinese: false)));
+    expect(patches.length, greaterThan(1));
+    final patch = patches.firstWhere(
+      (p) => p.started(DateTime.now().subtract(const Duration(hours: 1))),
+    );
+    final scope = MetaQuery(patch);
+    final samples = await read(api.heroStats(scope));
     expect(samples.length, greaterThan(10));
-    final equipment = await read(api.equipmentStats(1, period));
+    final equipment = await read(api.equipmentStats(1, scope));
     expect(equipment.any((e) => catalog.byId[e.item]?.inShop == true), isTrue);
+    final selected = MetaQuery(patches[1], ranks: RankSpan(91, 116));
+    final tierSamples = await read(api.heroStats(selected));
+    expect(tierSamples, isNotEmpty);
+    final tierItems = await read(
+      api.equipmentStats(tierSamples.first.hero, selected),
+    );
+    expect(tierItems, isNotEmpty);
     final usage = await read(api.buildStats(1, period));
     expect(usage, isNotEmpty);
     final high = await read(api.buildStats(1, period, highRank: true));

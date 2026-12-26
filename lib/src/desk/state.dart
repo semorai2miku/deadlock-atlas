@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:luma/src/atlas/catalog.dart';
 import 'package:luma/src/atlas/library.dart';
+import 'package:luma/src/atlas/meta.dart';
 import 'package:luma/src/deadlock/api.dart';
 
 enum Section {
@@ -14,6 +15,38 @@ enum Section {
   guides,
   updates,
   settings,
+}
+
+class StatFilters extends ChangeNotifier {
+  DateTime? _patch;
+  RankSpan _ranks = const RankSpan.all();
+  MetaMode _mode = MetaMode.normal;
+  int _revision = 0;
+
+  DateTime? get patch => _patch;
+  RankSpan get ranks => _ranks;
+  MetaMode get mode => _mode;
+  int get revision => _revision;
+
+  void selectPatch(PatchPeriod? period) {
+    _patch = period == null || period.current ? null : period.update.published;
+    notifyListeners();
+  }
+
+  void selectRanks(RankSpan ranks) {
+    _ranks = ranks;
+    notifyListeners();
+  }
+
+  void selectMode(MetaMode mode) {
+    _mode = mode;
+    notifyListeners();
+  }
+
+  void refresh() {
+    _revision++;
+    notifyListeners();
+  }
 }
 
 class AtlasState extends ChangeNotifier {
@@ -41,6 +74,9 @@ class AtlasState extends ChangeNotifier {
 
   /// 独立导航通知。单纯切页不让战绩行、已有图鉴和头像一起重建。
   final navigation = ValueNotifier(Section.home);
+
+  /// 首页与数据页只订阅这份筛选状态，切换段位不会让个人资料和其他页面重建。
+  final statistics = StatFilters();
   Section get section => navigation.value;
   int selectedHero = 1;
   bool personalGuides = false;
@@ -188,6 +224,7 @@ class AtlasState extends ChangeNotifier {
     _closed = true;
     queryFocus.dispose();
     navigation.dispose();
+    statistics.dispose();
     super.dispose();
   }
 }

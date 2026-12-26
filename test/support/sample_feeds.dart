@@ -109,6 +109,14 @@ class SampleFeeds implements DocumentClient {
                 'https://store.steampowered.com/news/app/1422450/view/123456',
             'content': '<p>Sample patch</p>',
           },
+          {
+            'source': 'steam',
+            'title': 'Previous update',
+            'pub_date': '2026-12-19T03:35:22Z',
+            'link':
+                'https://store.steampowered.com/news/app/1422450/view/123453',
+            'content': '<p>Previous version</p>',
+          },
         ];
       case 'heroes':
         return [

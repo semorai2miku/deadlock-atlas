@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:luma/foundation.dart';
 import 'package:luma/src/atlas/catalog.dart';
 import 'package:luma/src/atlas/matches.dart';
+import 'package:luma/src/atlas/meta.dart';
 import 'package:luma/src/atlas/statistics.dart';
 import 'package:luma/src/deadlock/api.dart';
 import 'package:luma/src/deadlock/statistics_codec.dart';
@@ -10,26 +11,42 @@ import '../support/sample_feeds.dart';
 
 void main() {
   final period = SampleWindow(now: DateTime.utc(2026, 1, 2, 12));
-  test('英雄、装备和出装按同一自然日查询，跨年也能复用缓存', () async {
+  test('英雄与装备共用版本边界，出装独立按近期活跃度取样', () async {
     final feeds = SampleFeeds();
     final api = DeadlockApi(
       ResourceCache(MemoryDocuments(), GameDocuments(feeds)),
     );
     expect(period.since, DateTime.utc(2025, 12, 27));
-    final heroes = (await api.heroStats(period).open().last).value;
-    final items = (await api.equipmentStats(1, period).open().last).value;
+    final patches = PatchPeriod.from(
+      (await api.updates(chinese: false).open().last).value,
+      now: DateTime.utc(2026, 12, 26),
+    );
+    final range = MetaQuery(patches.last, ranks: RankSpan.tier(9));
+    final heroes = (await api.heroStats(range).open().last).value;
+    final items = (await api.equipmentStats(1, range).open().last).value;
     final builds = (await api.buildStats(1, period).open().last).value;
     final guides = (await api.builds(1, period: period).open().last).value;
-    await api
-        .heroStats(SampleWindow(now: DateTime.utc(2026, 1, 2, 23, 59)))
-        .open()
-        .last;
-    expect(feeds.requests, hasLength(4));
+    await api.heroStats(range).open().last;
+    expect(feeds.requests, hasLength(5));
     for (final uri in feeds.requests) {
-      expect(uri.queryParameters['min_unix_timestamp'], '${period.timestamp}');
-      if (uri.path.contains('/analytics/')) {
-        expect(uri.queryParameters['game_mode'], 'normal');
-        expect(uri.queryParameters['match_mode'], 'ranked,unranked');
+      final q = uri.queryParameters;
+      if (uri.path.endsWith('/hero-stats') ||
+          uri.path.endsWith('/item-stats')) {
+        expect(
+          q['min_unix_timestamp'],
+          '${DateTime.utc(2026, 12, 19, 4).millisecondsSinceEpoch ~/ 1000}',
+        );
+        expect(
+          q['max_unix_timestamp'],
+          '${DateTime.utc(2026, 12, 23, 14).millisecondsSinceEpoch ~/ 1000}',
+        );
+        expect(q['min_average_badge'], '91');
+        expect(q['max_average_badge'], '96');
+        expect(q['game_mode'], 'normal');
+        expect(q['match_mode'], 'ranked,unranked');
+      } else if (uri.path.endsWith('/builds') ||
+          uri.path.endsWith('hero-build-stats')) {
+        expect(q['min_unix_timestamp'], '${period.timestamp}');
       }
     }
     expect(items.first.usage(heroes.first), 48.0);

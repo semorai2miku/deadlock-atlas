@@ -24,8 +24,8 @@ void main() {
     expect(body, isNot(contains('<p>')));
     expect(sample.paths, hasLength(2));
     final official = (await api.updates(chinese: false).open().last).value;
-    expect(official.single.source, UpdateSource.steam);
-    expect(official.single.text, 'Sample patch');
+    expect(official.first.source, UpdateSource.steam);
+    expect(official.first.text, 'Sample patch');
   });
   test('只允许查看指定专栏内的公开文章，第三方地址和非正常响应不进入缓存', () async {
     final client = ThumbnailClient(GameDocuments(SampleFeeds()));

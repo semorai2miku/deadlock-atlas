@@ -1,5 +1,6 @@
 import 'package:luma/luma_ui.dart';
 import 'package:luma/src/atlas/catalog.dart';
+import 'package:luma/src/atlas/meta.dart';
 import 'package:luma/src/atlas/statistics.dart';
 import 'package:luma/src/desk/item_details.dart';
 import 'package:luma/src/desk/sample_widgets.dart';
@@ -11,7 +12,7 @@ import 'package:material_ui/material_ui.dart';
 class EquipmentStats extends StatefulWidget {
   const EquipmentStats(this.hero, this.period, {this.version = 0, super.key});
   final HeroSample hero;
-  final SampleWindow period;
+  final MetaQuery period;
   final int version;
 
   @override

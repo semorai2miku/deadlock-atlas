@@ -4,6 +4,7 @@ import 'package:luma/foundation.dart';
 import 'package:luma/src/atlas/battle_log.dart';
 import 'package:luma/src/atlas/catalog.dart';
 import 'package:luma/src/atlas/matches.dart';
+import 'package:luma/src/atlas/meta.dart';
 import 'package:luma/src/atlas/reports.dart';
 import 'package:luma/src/atlas/statistics.dart';
 import 'package:luma/src/atlas/updates.dart';
@@ -172,18 +173,25 @@ final class DeadlockApi {
   });
   Query<ItemCatalog> items() =>
       _catalog ??= _get('assets/items', itemsFrom, {'language': 'schinese'});
-  Map<String, String> _scope(SampleWindow period) => {
-    'min_unix_timestamp': '${period.timestamp}',
+  Map<String, String> _meta(MetaQuery filter) => {
+    'min_unix_timestamp': '${filter.period.minTimestamp}',
+    if (filter.period.maxTimestamp case final int t) 'max_unix_timestamp': '$t',
+    if (filter.ranks.low case final int badge) 'min_average_badge': '$badge',
+    if (filter.ranks.high case final int badge) 'max_average_badge': '$badge',
     'game_mode': 'normal',
-    'match_mode': 'ranked,unranked',
+    'match_mode': switch (filter.mode) {
+      MetaMode.normal => 'ranked,unranked',
+      MetaMode.ranked => 'ranked',
+      MetaMode.casual => 'unranked',
+    },
   };
 
-  Query<List<HeroSample>> heroStats(SampleWindow period) =>
-      _get('analytics/hero-stats', heroSamplesFrom, _scope(period));
+  Query<List<HeroSample>> heroStats(MetaQuery filter) =>
+      _get('analytics/hero-stats', heroSamplesFrom, _meta(filter));
 
-  Query<List<EquipmentSample>> equipmentStats(int hero, SampleWindow period) =>
+  Query<List<EquipmentSample>> equipmentStats(int hero, MetaQuery filter) =>
       _get('analytics/item-stats', equipmentSamplesFrom, {
-        ..._scope(period),
+        ..._meta(filter),
         'hero_ids': '$hero',
       });
 
@@ -195,7 +203,9 @@ final class DeadlockApi {
     'analytics/hero-build-stats',
     (json) => buildSamplesFrom(json, hero),
     {
-      ..._scope(period),
+      'min_unix_timestamp': '${period.timestamp}',
+      'game_mode': 'normal',
+      'match_mode': 'ranked,unranked',
       'hero_ids': '$hero',
       'min_matches': '5',
       if (highRank) 'min_average_badge': '91',

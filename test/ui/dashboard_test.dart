@@ -64,7 +64,7 @@ void main() {
     );
   });
 
-  testWidgets('英雄榜可筛选，切换英雄和天数刷新对应装备，点击打开物品资料', (tester) async {
+  testWidgets('英雄榜按版本、段位与模式过滤，所选英雄的装备与统计同步', (tester) async {
     final feeds = SampleFeeds();
     final desk = await openAtlas(tester, sample: feeds);
     desk.select(Section.stats);
@@ -81,8 +81,18 @@ void main() {
     expect(find.text('物品描述'), findsOneWidget);
     await _tap(tester, find.text('关闭'));
     await tester.pumpAndSettle();
-    await _tap(tester, find.byKey(const Key('sample-days')));
-    await _tap(tester, find.text('近 30 天').hitTestable());
+    final current = feeds.requests.lastWhere(
+      (r) => r.path.endsWith('hero-stats'),
+    );
+    expect(current.queryParameters.containsKey('max_unix_timestamp'), isFalse);
+    expect(current.queryParameters.containsKey('min_average_badge'), isFalse);
+    await _tap(tester, find.byKey(const Key('meta-version')));
+    await _tap(tester, find.text('Previous update'));
+    await _tap(tester, find.byKey(const Key('meta-rank')));
+    await _tap(tester, find.byKey(const ValueKey('rank-tier-9')));
+    await _tap(tester, find.byKey(const Key('apply-ranks')));
+    await _tap(tester, find.byKey(const Key('meta-mode')));
+    await _tap(tester, find.text('天梯').hitTestable());
     final equip = feeds.requests
         .where((r) => r.path.endsWith('item-stats'))
         .last;
@@ -90,10 +100,45 @@ void main() {
     final base = feeds.requests
         .where((r) => r.path.endsWith('hero-stats'))
         .last;
+    for (final key in [
+      'min_unix_timestamp',
+      'max_unix_timestamp',
+      'min_average_badge',
+      'max_average_badge',
+      'match_mode',
+    ]) {
+      expect(equip.queryParameters[key], isNotNull);
+      expect(equip.queryParameters[key], base.queryParameters[key]);
+    }
+    expect(base.queryParameters['min_average_badge'], '91');
+    expect(base.queryParameters['max_average_badge'], '96');
+    expect(base.queryParameters['match_mode'], 'ranked');
     expect(
-      equip.queryParameters['min_unix_timestamp'],
-      base.queryParameters['min_unix_timestamp'],
+      int.parse(base.queryParameters['max_unix_timestamp']!),
+      lessThan(int.parse(current.queryParameters['min_unix_timestamp']!)),
     );
+    desk.select(Section.home);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('幽虚影 · 天梯'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('小窗口通过紧凑筛选切换版本和自选段位', (tester) async {
+    final desk = await openAtlas(tester, size: const Size(340, 360));
+    desk.select(Section.stats);
+    await tester.pumpAndSettle();
+    final filters = find.byKey(const Key('compact-statistics'));
+    await _tap(tester, filters);
+    await _tap(tester, find.textContaining('游戏版本  ·'));
+    await _tap(tester, find.text('Previous update'));
+    await _tap(tester, filters);
+    await _tap(tester, find.textContaining('段位  ·'));
+    await _tap(tester, find.byKey(const ValueKey('rank-tier-9')));
+    await _tap(tester, find.byKey(const Key('rank-min')));
+    await _tap(tester, find.text('幽虚影 II').hitTestable());
+    await _tap(tester, find.byKey(const Key('apply-ranks')));
+    expect(desk.statistics.ranks.low, 92);
+    expect(desk.statistics.ranks.high, 96);
     expect(tester.takeException(), isNull);
   });
 

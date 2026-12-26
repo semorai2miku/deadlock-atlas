@@ -1,6 +1,7 @@
 import 'package:luma/luma_ui.dart';
 import 'package:luma/src/atlas/dashboard.dart';
 import 'package:luma/src/atlas/matches.dart';
+import 'package:luma/src/atlas/meta.dart';
 import 'package:luma/src/atlas/reports.dart';
 import 'package:luma/src/atlas/statistics.dart';
 import 'package:luma/src/atlas/updates.dart';
@@ -8,6 +9,7 @@ import 'package:luma/src/desk/dashboard_editor.dart';
 import 'package:luma/src/desk/guides_page.dart';
 import 'package:luma/src/desk/hero_results.dart';
 import 'package:luma/src/desk/matches_page.dart';
+import 'package:luma/src/desk/meta_filters.dart';
 import 'package:luma/src/desk/player_header.dart';
 import 'package:luma/src/desk/player_widgets.dart';
 import 'package:luma/src/desk/report_page.dart';
@@ -99,7 +101,6 @@ class _HomeTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final desk = AtlasScope.of(context);
     final linked = desk.library.linkedAccount;
-    final period = SampleWindow();
     Widget panel(Widget content, Section section, {String? title}) => LumaPanel(
       title: title ?? entry.label,
       trailing: IconButton(
@@ -215,32 +216,37 @@ class _HomeTile extends StatelessWidget {
       case HomeBlock.publicMatches:
         return publicMatches();
       case HomeBlock.leaders:
-        return panel(
-          QueryView<List<HeroSample>>(
-            query: desk.api.heroStats(period),
-            builder: (context, data, _) {
-              final rows = orderHeroes(
-                data.value.where(
-                  (r) => desk.heroes.isEmpty || desk.heroes.containsKey(r.hero),
-                ),
-                HeroOrder.winRate,
-              ).take(4);
-              return Column(
-                children: [
-                  if (rows.isEmpty) const Text('暂无统计'),
-                  for (final (index, row) in rows.indexed)
-                    HeroStanding(
-                      row,
-                      index: index,
-                      onTap: () => openHeroStats(context, row, period),
-                    ),
-                  if (data.failure != null) SyncLine(data),
-                ],
-              );
-            },
+        return VersionedStats(
+          builder: (context, period, _) => panel(
+            QueryView<List<HeroSample>>(
+              query: desk.api.heroStats(period),
+              refreshKey: desk.statistics.revision,
+              builder: (context, data, _) {
+                final rows = orderHeroes(
+                  data.value.where(
+                    (r) =>
+                        desk.heroes.isEmpty || desk.heroes.containsKey(r.hero),
+                  ),
+                  HeroOrder.winRate,
+                ).take(4);
+                return Column(
+                  children: [
+                    if (rows.isEmpty) const Text('暂无统计'),
+                    for (final (index, row) in rows.indexed)
+                      HeroStanding(
+                        row,
+                        index: index,
+                        onTap: () => openHeroStats(context, row, period),
+                      ),
+                    if (data.failure != null) SyncLine(data),
+                  ],
+                );
+              },
+            ),
+            Section.stats,
+            title:
+                '英雄胜率 · ${patchDate(period.period)}  ${period.ranks.label}${period.mode == MetaMode.normal ? '' : ' · ${period.mode.label}'}',
           ),
-          Section.stats,
-          title: '英雄胜率 · 近 7 天',
         );
       case HomeBlock.updates:
         return panel(
