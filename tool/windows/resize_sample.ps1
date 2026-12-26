@@ -1,5 +1,15 @@
 # Called by measure_windows.dart for its own test window only.
-param([Parameter(Mandatory)][int]$RunnerId, [switch]$Grow, [switch]$First, [switch]$DragFirst)
+param(
+    [Parameter(Mandatory)][int]$RunnerId,
+    [switch]$Grow,
+    [switch]$First,
+    [switch]$DragFirst,
+    [switch]$Direct,
+    [switch]$Idle,
+    [switch]$Keyboard,
+    [switch]$Busy,
+    [switch]$Minimize
+)
 $ErrorActionPreference = 'Stop'
 $expected = (Resolve-Path -LiteralPath "$PSScriptRoot\..\..\build\windows\x64\runner\Profile\DeadlockAtlas.exe").Path
 $runner = Get-Process -Id $RunnerId
@@ -17,12 +27,15 @@ using System.Text;
 public static class ProfileWindow {
     [StructLayout(LayoutKind.Sequential)]
     private struct Rect { public int x, y, right, bottom; }
+    [DllImport("kernel32.dll")] private static extern void GetSystemTimePreciseAsFileTime(out long time);
     [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr handle, out Rect rect);
     [DllImport("user32.dll")] private static extern bool GetClientRect(IntPtr handle, out Rect rect);
     [DllImport("user32.dll")] private static extern IntPtr GetWindow(IntPtr handle, uint command);
+    [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr handle, int message, IntPtr w, IntPtr l);
     [DllImport("user32.dll")] private static extern IntPtr SendMessage(IntPtr handle, int message, IntPtr w, IntPtr l);
     [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr handle, IntPtr after, int x, int y, int w, int h, uint flags);
     [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr handle);
+    [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr handle);
     [DllImport("user32.dll")] private static extern bool IsZoomed(IntPtr handle);
     [DllImport("user32.dll")] private static extern IntPtr SetThreadDpiAwarenessContext(IntPtr value);
     [DllImport("dwmapi.dll")] private static extern int DwmGetWindowAttribute(IntPtr hwnd, int attr, out int value, int bytes);
@@ -33,6 +46,8 @@ public static class ProfileWindow {
         Rect view, client;
         if (!GetClientRect(child, out view) || !GetClientRect(window, out client))
             throw new InvalidOperationException("Cannot inspect the client rectangle");
+        if (client.right <= 0 || client.bottom <= 0 || IsIconic(window))
+            throw new InvalidOperationException("Test window has no visible client area. Minimized=" + IsIconic(window));
         if (view.right < client.right || view.bottom < client.bottom)
             throw new InvalidOperationException("Flutter surface smaller than client area");
         return view;
@@ -55,7 +70,7 @@ public static class ProfileWindow {
         return window;
     }
 
-    public static object Initial(Process runner, bool dragFirst) {
+    public static object Initial(Process runner, bool dragFirst, bool direct, bool keyboard, bool busy, bool minimize) {
         // The helper exits immediately after the test. Use physical pixels even
         // when Windows PowerShell is running with a different DPI policy.
         SetThreadDpiAwarenessContext(new IntPtr(-4));
@@ -72,6 +87,9 @@ public static class ProfileWindow {
         var samples = new List<object>();
         var watch = new Stopwatch();
         Action<string, Action> record = (name, action) => {
+            Rect before = VerifySurface(window, child);
+            long start;
+            GetSystemTimePreciseAsFileTime(out start);
             watch.Restart();
             action();
             watch.Stop();
@@ -81,17 +99,34 @@ public static class ProfileWindow {
             var surface = VerifySurface(window, child);
             samples.Add(new {
                 step = name, ms = Math.Round(watch.Elapsed.TotalMilliseconds, 2),
+                unixUs = start / 10 - 11644473600000000L,
+                prior = before.right + "x" + before.bottom,
                 client = area.right + "x" + area.bottom,
                 surface = surface.right + "x" + surface.bottom
             });
         };
+        // WM_NCMOUSEMOVE normally precedes a click. Also run -Direct for
+        // commands which arrive without any pointer preparation.
+        Action<int> hover = (hit) => {
+            if (direct) return;
+            if (keyboard && hit == 9) {
+                // Send this test HWND a local shortcut hint only. No global keyboard input.
+                PostMessage(window, 0x0100, (IntPtr)0x5B, (IntPtr)1);
+                PostMessage(window, 0x0101, (IntPtr)0x5B, (IntPtr)1);
+            } else {
+                SendMessage(window, 0x00A0, (IntPtr)hit, IntPtr.Zero);
+            }
+            Thread.Sleep(140);
+        };
         Action maximize = () => {
+            hover(9); // HTMAXBUTTON
             record("maximize", () => SendMessage(window, 0x112, (IntPtr)0xF030, IntPtr.Zero));
             if (!IsZoomed(window)) throw new InvalidOperationException("Maximize failed");
             record("restore", () => SendMessage(window, 0x112, (IntPtr)0xF120, IntPtr.Zero));
             if (IsZoomed(window)) throw new InvalidOperationException("Restore failed");
         };
         Action drag = () => {
+            hover(17); // HTBOTTOMRIGHT
             record("edge", () => {
                 SendMessage(window, 0x0231, IntPtr.Zero, IntPtr.Zero);
                 if (!SetWindowPos(window, IntPtr.Zero, 0, 0, w+12, h+8, 0x16))
@@ -106,6 +141,44 @@ public static class ProfileWindow {
             });
         };
         if (dragFirst) { drag(); maximize(); } else { maximize(); drag(); }
+        if (minimize) {
+            Rect initial;
+            if (!GetClientRect(window, out initial)) throw new InvalidOperationException();
+            SendMessage(window, 0x112, (IntPtr)0xF020, IntPtr.Zero);
+            Thread.Sleep(1660);
+            if (!IsIconic(window)) throw new InvalidOperationException("Minimize failed");
+            SendMessage(window, 0x112, (IntPtr)0xF120, IntPtr.Zero);
+            Thread.Sleep(320);
+            Rect restored;
+            if (IsIconic(window) || !GetClientRect(window, out restored) ||
+                initial.right != restored.right || initial.bottom != restored.bottom)
+                throw new InvalidOperationException("Client area changed after minimize and restore");
+        }
+        // Wait past the quiet period, then check the memory bound separately.
+        if (busy) {
+            // The final resize has already been idle for 320 ms. Send motion
+            // only to this hidden window while it approaches its settle timer.
+            Rect pending = VerifySurface(window, child);
+            Thread.Sleep(990);
+            for (int i = 0; i < 4; i++) {
+                if (!PostMessage(window, 0x0200, IntPtr.Zero, (IntPtr)(0x00100010 + i)))
+                    throw new InvalidOperationException("Could not post local mouse motion");
+                Thread.Sleep(85);
+            }
+            Rect during = VerifySurface(window, child);
+            if (during.right != pending.right || during.bottom != pending.bottom)
+                throw new InvalidOperationException("Released the surface during input");
+            Thread.Sleep(1060);
+        } else {
+            Thread.Sleep(1660);
+        }
+        Rect settled = VerifySurface(window, child);
+        Rect idle;
+        if (!GetClientRect(window, out idle)) throw new InvalidOperationException();
+        if (settled.right - idle.right > 128 || settled.bottom - idle.bottom > 64)
+            throw new InvalidOperationException(String.Format(
+                "Unexpected surface {0}x{1} for {2}x{3}. Steps: {4}", settled.right,
+                settled.bottom, idle.right, idle.bottom, String.Join(", ", samples)));
         return samples;
     }
 
@@ -116,6 +189,8 @@ public static class ProfileWindow {
         int w = rect.right - rect.x, h = rect.bottom - rect.y;
         var times = new double[120];
         var child = GetWindow(window, 5); // GW_CHILD, the runner's Flutter view
+        SendMessage(window, 0x00A0, (IntPtr)17, IntPtr.Zero);
+        Thread.Sleep(140);
         var previous = VerifySurface(window, child);
         SurfaceChanges = 0;
         // WM_ENTERSIZEMOVE / WM_EXITSIZEMOVE delimit one continuous resize.
@@ -144,7 +219,8 @@ public static class ProfileWindow {
 }
 '@
 if ($First) {
-    [ProfileWindow]::Initial($runner, $DragFirst.IsPresent) | ConvertTo-Json -Compress -Depth 4
+    if ($Idle) { Start-Sleep -Milliseconds 6200 }
+    [ProfileWindow]::Initial($runner, $DragFirst.IsPresent, $Direct.IsPresent, $Keyboard.IsPresent, $Busy.IsPresent, $Minimize.IsPresent) | ConvertTo-Json -Compress -Depth 4
     exit 0
 }
 $times = [ProfileWindow]::Measure($runner, $Grow.IsPresent)

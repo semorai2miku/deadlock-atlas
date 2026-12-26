@@ -2,7 +2,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:ui' show FrameTiming;
+import 'dart:ui' show FramePhase, FrameTiming;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:luma/foundation.dart';
@@ -95,12 +95,17 @@ Future<void> _initial(String mode) async {
   final viewport = _element((w) => w is Scaffold);
   final dpr = View.of(viewport).devicePixelRatio;
   final sizes = <String>[_clientSize()];
+  final firstFrames = <int>[];
+  late final List<Map<String, dynamic>> steps;
   var recording = true;
   binding.addPersistentFrameCallback((_) {
     if (!recording || !viewport.mounted) return;
     final size = viewport.size! * dpr;
     final pixels = '${size.width.round()}x${size.height.round()}';
-    if (sizes.last != pixels) sizes.add(pixels);
+    if (sizes.last != pixels) {
+      sizes.add(pixels);
+      firstFrames.add(binding.platformDispatcher.frameData.frameNumber);
+    }
   });
   await _sample('firstFrames', () async {
     final result = await Process.run('powershell.exe', [
@@ -111,11 +116,16 @@ Future<void> _initial(String mode) async {
       '-RunnerId',
       '$pid',
       '-First',
-      if (mode == 'drag') '-DragFirst',
+      if (mode.contains('drag')) '-DragFirst',
+      if (mode == 'busy') '-Busy',
+      if (mode == 'minimize') '-Minimize',
+      if (mode.endsWith('direct')) '-Direct',
+      if (mode.startsWith('idle')) '-Idle',
+      if (mode.endsWith('key')) '-Keyboard',
     ]);
     recording = false;
     if (result.exitCode != 0) throw StateError(result.stderr.toString());
-    final steps = (jsonDecode(result.stdout.toString()) as List)
+    steps = (jsonDecode(result.stdout.toString()) as List)
         .cast<Map<String, dynamic>>();
     _measurements['initial'] = steps;
     _measurements['visible'] = sizes;
@@ -131,6 +141,70 @@ Future<void> _initial(String mode) async {
       throw StateError('Initial client size not restored');
     }
   });
+  // FrameTiming 和原生计时器使用同一 UTC 时间基准。按帧号匹配实际
+  // 绘制出目标尺寸的第一帧，避免把消息返回误当成绘制完成。
+  final frames = {for (final timing in _frames) timing.frameNumber: timing};
+  final startUs = steps.first['unixUs'] as int;
+  _measurements['frameTrace'] = [
+    for (final frame in _frames)
+      {
+        'atMs':
+            (frame.timestampInMicroseconds(FramePhase.rasterFinishWallTime) -
+                startUs) ~/
+            1000,
+        'rasterMs': frame.rasterDuration.inMilliseconds,
+        'newSize': firstFrames.contains(frame.frameNumber),
+      },
+  ];
+  var i = 0;
+  for (final step in steps) {
+    final start = step.remove('unixUs') as int;
+    step['atMs'] = (start - startUs) ~/ 1000;
+    if (sizes[i] == step['client']) continue;
+    final frame = frames[firstFrames[i++]];
+    if (frame == null) throw StateError('Missing frame timing for $step');
+    final end = frame.timestampInMicroseconds(FramePhase.rasterFinishWallTime);
+    final elapsed = end - start;
+    if (elapsed < 0) throw StateError('Invalid wall clock interval $elapsed');
+    step['frameMs'] = double.parse((elapsed / 1000).toStringAsFixed(2));
+    step['buildUs'] = frame.buildDuration.inMicroseconds;
+    step['rasterUs'] = frame.rasterDuration.inMicroseconds;
+  }
+  _write();
+}
+
+Future<void> _measureDrags(String size) async {
+  for (final grow in [false, true]) {
+    final name = grow ? 'grow' : 'resize';
+    await _sample(name, () async {
+      final result = await Process.run('powershell.exe', [
+        '-NoProfile',
+        '-NonInteractive',
+        '-File',
+        'tool/windows/resize_sample.ps1',
+        '-RunnerId',
+        '$pid',
+        if (grow) '-Grow',
+      ]);
+      if (result.exitCode != 0) throw StateError(result.stderr.toString());
+      final data = jsonDecode(result.stdout.toString()) as Map<String, dynamic>;
+      final times = (data['times'] as List).cast<num>();
+      final gaps = [
+        for (int i = 1; i < times.length; i++) times[i] - times[i - 1],
+      ]..sort();
+      _measurements['${name}Window'] = {
+        'surfaceChanges': data['changes'] as int,
+        'steps': times.length,
+        'elapsedMs': times.last.round(),
+        'p95GapMs': gaps[(gaps.length * .95).ceil() - 1],
+        'maxGapMs': gaps.last,
+      };
+    });
+    await _wait(160);
+    if (size != _clientSize()) {
+      throw StateError('Viewport not restored');
+    }
+  }
 }
 
 Future<void> main() async {
@@ -192,8 +266,20 @@ Future<void> main() async {
     _measurements['games'] = feeds.games;
     _measurements['fixtures'] = previews.existsSync();
     final mode = Platform.environment['ATLAS_WINDOW_PROBE'] ?? 'all';
-    await _initial(mode);
-    if (mode != 'all') {
+    // SC_MAXIMIZE changes the hidden window's presentation state. The steady
+    // run skips it to preserve the same conditions as older frame samples.
+    if (mode == 'items') {
+      state.select(Section.catalog);
+      await _wait(400);
+      _widget<SegmentedButton<bool>>().onSelectionChanged!({true});
+      await _wait(1650);
+      _measurements['shop'] =
+          (await state.api.items().open().last).value.shop.length;
+      await _measureDrags(size);
+    } else if (mode != 'steady') {
+      await _initial(mode);
+    }
+    if (mode != 'all' && mode != 'steady') {
       _measurements['complete'] = true;
       _write();
       timer.cancel();
@@ -232,38 +318,7 @@ Future<void> main() async {
         );
       }
     });
-    for (final grow in [false, true]) {
-      final name = grow ? 'grow' : 'resize';
-      await _sample(name, () async {
-        final result = await Process.run('powershell.exe', [
-          '-NoProfile',
-          '-NonInteractive',
-          '-File',
-          'tool/windows/resize_sample.ps1',
-          '-RunnerId',
-          '$pid',
-          if (grow) '-Grow',
-        ]);
-        if (result.exitCode != 0) throw StateError(result.stderr.toString());
-        final data =
-            jsonDecode(result.stdout.toString()) as Map<String, dynamic>;
-        final times = (data['times'] as List).cast<num>();
-        final gaps = [
-          for (int i = 1; i < times.length; i++) times[i] - times[i - 1],
-        ]..sort();
-        _measurements['${name}Window'] = {
-          'surfaceChanges': data['changes'] as int,
-          'steps': times.length,
-          'elapsedMs': times.last.round(),
-          'p95GapMs': gaps[(gaps.length * .95).ceil() - 1],
-          'maxGapMs': gaps.last,
-        };
-      });
-      await _wait(160);
-      if (size != _clientSize()) {
-        throw StateError('Viewport not restored');
-      }
-    }
+    await _measureDrags(size);
     state.select(Section.guides);
     await _wait(1450);
     final chooser = _element(
