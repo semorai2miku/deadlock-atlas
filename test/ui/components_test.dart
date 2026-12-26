@@ -11,6 +11,27 @@ Widget _host(Widget child) => MaterialApp(
 );
 
 void main() {
+  testWidgets('减少动效时使用静态加载标记，失败时提供可用的重试按钮', (tester) async {
+    await tester.pumpWidget(
+      _host(
+        const MediaQuery(
+          data: MediaQueryData(disableAnimations: true),
+          child: LumaStatus.loading(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.text('正在加载'), findsOneWidget);
+
+    var retries = 0;
+    await tester.pumpWidget(
+      _host(LumaStatus.failure(message: '暂时无法连接', retry: () => retries++)),
+    );
+    await tester.tap(find.text('重试'));
+    expect(retries, 1);
+  });
+
   testWidgets('任务执行时拒绝二次提交，异常交回宿主并恢复按钮', (tester) async {
     final pending = Completer<void>();
     final failure = Exception('测试失败');

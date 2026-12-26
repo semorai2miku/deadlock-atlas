@@ -5,4 +5,5 @@ export 'src/ui/adaptive_shell.dart';
 export 'src/ui/controls.dart';
 export 'src/ui/feedback.dart';
 export 'src/ui/panels.dart';
+export 'src/ui/status.dart';
 export 'src/ui/theme.dart';
