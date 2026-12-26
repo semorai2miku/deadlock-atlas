@@ -25,13 +25,10 @@ class MatchesPage extends StatelessWidget {
         : BattleHistory(
             account,
             key: ValueKey(account),
-            accountAction: state.library.linkedAccount == account
-                ? null
-                : IconButton(
-                    tooltip: '关联为我的角色',
-                    onPressed: () => linkAccount(context, candidate: account),
-                    icon: const Icon(Icons.link_rounded),
-                  ),
+            title: '玩家战绩',
+            onBack: state.openSearch,
+            onViewed: state.remember,
+            accountAction: linkPlayerAction(context, account),
           );
   }
 }

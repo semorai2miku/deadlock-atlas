@@ -50,11 +50,6 @@ String sideName(int? side) => switch (side) {
 String percentText(double? ratio) =>
     ratio == null ? '—' : '${ratio.toStringAsFixed(1)}%';
 
-void viewParticipant(BuildContext context, int account) {
-  AtlasScope.read(context).viewPlayer(account);
-  Navigator.of(context).popUntil((route) => route.isFirst);
-}
-
 class TeamLabel extends StatelessWidget {
   const TeamLabel(this.side, {super.key});
   final int side;
@@ -82,9 +77,15 @@ class TeamLabel extends StatelessWidget {
 }
 
 class ParticipantTitle extends StatelessWidget {
-  const ParticipantTitle(this.data, this.player, {super.key});
+  const ParticipantTitle(
+    this.data,
+    this.player, {
+    this.link = false,
+    super.key,
+  });
   final ReportData data;
   final Participant player;
+  final bool link;
 
   @override
   Widget build(BuildContext context) {
@@ -92,7 +93,9 @@ class ParticipantTitle extends StatelessWidget {
     final account = player.account;
     final name = data.name(player);
     return Tooltip(
-      message: account == null ? hero : '$name  ·  $account\n查看玩家战绩',
+      message: account == null
+          ? hero
+          : '$name  ·  $account${link ? '\n查看玩家战绩' : ''}',
       child: Row(
         children: [
           HeroIcon(player.hero, size: 32),

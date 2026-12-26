@@ -1,5 +1,6 @@
 import 'package:luma/luma_ui.dart';
 import 'package:luma/src/atlas/reports.dart';
+import 'package:luma/src/desk/profile.dart';
 import 'package:luma/src/desk/report_widgets.dart';
 import 'package:luma/src/desk/widgets.dart';
 import 'package:material_ui/material_ui.dart';
@@ -27,7 +28,7 @@ class MatchBoard extends StatelessWidget {
               padding: EdgeInsets.only(bottom: context.luma.gap),
               child: _TeamTable(data, side, inspect),
             ),
-        Text('点击玩家查看战绩，点击右侧装备图标查看出装、加点和个人数据。', style: context.type.bodySmall),
+        Text('点击头像或玩家名查看战绩，点击其余区域查看本局数据、装备与技能。', style: context.type.bodySmall),
       ],
     );
   }
@@ -82,10 +83,15 @@ class _TeamTable extends StatelessWidget {
           const Divider(height: 1),
           LayoutBuilder(
             builder: (context, limits) {
-              final width =
-                  limits.maxWidth /
-                  (MediaQuery.textScalerOf(context).scale(14) / 14);
+              final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+              final width = limits.maxWidth / scale;
               final columns = _columns(width, match);
+              final cells = columns.fold(0.0, (sum, c) => sum + c.width);
+              // 姓名区域不随大窗口无限延伸，空白和数值都属于本场明细。
+              final nameWidth = ((width - cells) * scale - 40).clamp(
+                0.0,
+                230 * scale,
+              );
               return Column(
                 children: [
                   Padding(
@@ -106,7 +112,7 @@ class _TeamTable extends StatelessWidget {
                     ),
                   ),
                   for (final player in players)
-                    _BoardLine(data, player, columns, inspect),
+                    _BoardLine(data, player, columns, inspect, nameWidth),
                 ],
               );
             },
@@ -186,7 +192,14 @@ class _Cell extends StatelessWidget {
 }
 
 class _BoardLine extends StatelessWidget {
-  const _BoardLine(this.data, this.player, this.columns, this.inspect);
+  const _BoardLine(
+    this.data,
+    this.player,
+    this.columns,
+    this.inspect,
+    this.nameWidth,
+  );
+  final double nameWidth;
   final ReportData data;
   final Participant player;
   final List<_Column> columns;
@@ -196,46 +209,64 @@ class _BoardLine extends StatelessWidget {
   Widget build(BuildContext context) {
     final account = player.account;
     final active = data.highlighted(player);
+    final index = data.match.players.indexOf(player);
     final radius = BorderRadius.circular(10);
+    final height = MediaQuery.textScalerOf(context)
+        .scale(50)
+        .clamp(48.0, 160.0);
     return Material(
       borderRadius: radius,
       color: active ? context.luma.selection : Colors.transparent,
-      child: Row(
-        children: [
-          Expanded(
-            child: InkWell(
-              key: account == null ? null : ValueKey('report-player-$account'),
-              onTap: account == null
-                  ? null
-                  : () => viewParticipant(context, account),
-              borderRadius: radius,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(9, 4, 0, 4),
-                child: Row(
-                  children: [
-                    Expanded(child: ParticipantTitle(data, player)),
-                    for (final column in columns)
-                      _Cell(column: column, player: player),
-                  ],
+      child: SizedBox(
+        height: height,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(
+              width: nameWidth,
+              child: InkWell(
+                key: account == null
+                    ? null
+                    : ValueKey('report-player-$account'),
+                onTap: account == null
+                    ? () => inspect(player)
+                    : () => openPlayerHistory(context, account),
+                borderRadius: radius,
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 9),
+                  child: ParticipantTitle(data, player, link: account != null),
                 ),
               ),
             ),
-          ),
-          SizedBox(
-            width: 40,
-            child: IconButton(
-              key: ValueKey(
-                'report-inspect-${data.match.players.indexOf(player)}',
+            Expanded(
+              child: Tooltip(
+                message: '查看${data.name(player)}的本局数据、装备与技能',
+                child: InkWell(
+                  key: ValueKey('report-inspect-$index'),
+                  onTap: () => inspect(player),
+                  borderRadius: radius,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      for (final column in columns)
+                        _Cell(column: column, player: player),
+                      SizedBox(
+                        width: 40,
+                        child: Icon(
+                          Icons.inventory_2_outlined,
+                          size: 17,
+                          color: active
+                              ? context.colors.primary
+                              : context.colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
-              tooltip: '查看${data.name(player)}的装备与技能',
-              onPressed: () => inspect(player),
-              icon: const Icon(Icons.inventory_2_outlined, size: 17),
-              color: active
-                  ? context.colors.primary
-                  : context.colors.onSurfaceVariant,
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

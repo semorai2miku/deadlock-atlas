@@ -14,11 +14,17 @@ import 'package:material_ui/material_ui.dart';
 class BattleHistory extends StatelessWidget {
   const BattleHistory(
     this.account, {
-    this.pinned = false,
+    this.title,
+    this.onBack,
+    this.onViewed,
+    this.initialFilter = noFilters,
     this.accountAction,
     super.key,
   });
-  final bool pinned;
+  final String? title;
+  final VoidCallback? onBack;
+  final ValueChanged<int>? onViewed;
+  final BattleSelection initialFilter;
   final Widget? accountAction;
   final int account;
 
@@ -29,15 +35,12 @@ class BattleHistory extends StatelessWidget {
       query: desk.api.history(account),
       refreshKey: desk.versionOf(account),
       onData: (history) {
-        if (history.games.isNotEmpty) desk.remember(account);
+        if (history.games.isNotEmpty) onViewed?.call(account);
       },
       fallback: (context, error, retry) => Column(
         children: [
-          PageHead(
-            pinned ? '我的战绩' : '玩家战绩',
-            back: pinned ? null : desk.openSearch,
-            trailing: accountAction,
-          ),
+          if (title != null)
+            PageHead(title!, back: onBack, trailing: accountAction),
           Expanded(
             child: Center(
               child: SingleChildScrollView(
@@ -55,7 +58,9 @@ class BattleHistory extends StatelessWidget {
       builder: (context, data, _) => _HistoryView(
         data: data,
         account: account,
-        pinned: pinned,
+        title: title,
+        onBack: onBack,
+        initialFilter: initialFilter,
         accountAction: accountAction,
       ),
     );
@@ -66,12 +71,16 @@ class _HistoryView extends StatefulWidget {
   const _HistoryView({
     required this.data,
     required this.account,
-    required this.pinned,
+    required this.title,
+    required this.onBack,
+    required this.initialFilter,
     required this.accountAction,
   });
   final Snapshot<MatchHistory> data;
   final int account;
-  final bool pinned;
+  final String? title;
+  final VoidCallback? onBack;
+  final BattleSelection initialFilter;
   final Widget? accountAction;
   @override
   State<_HistoryView> createState() => _HistoryViewState();
@@ -79,7 +88,7 @@ class _HistoryView extends StatefulWidget {
 
 class _HistoryViewState extends State<_HistoryView> {
   final _scroll = ScrollController();
-  BattleSelection _filter = noFilters;
+  late BattleSelection _filter = widget.initialFilter;
   int _size = 10;
   late BattleLog _log;
   late BattlePage _page;
@@ -160,12 +169,12 @@ class _HistoryViewState extends State<_HistoryView> {
                           account,
                           refresh: refresh,
                           trend: history.rankedTrend,
-                          title: widget.pinned ? '我的战绩' : '玩家战绩',
-                          leading: widget.pinned
+                          title: widget.title,
+                          leading: widget.onBack == null
                               ? null
                               : IconButton(
                                   tooltip: '返回查询',
-                                  onPressed: desk.openSearch,
+                                  onPressed: widget.onBack,
                                   icon: const Icon(Icons.arrow_back_rounded),
                                 ),
                           action: Row(

@@ -2,11 +2,37 @@ import 'dart:async';
 
 import 'package:luma/luma_ui.dart';
 import 'package:luma/src/atlas/matches.dart';
+import 'package:luma/src/desk/battle_filters.dart';
 import 'package:luma/src/desk/battle_history.dart';
 import 'package:luma/src/desk/player_widgets.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/desk/widgets.dart';
 import 'package:material_ui/material_ui.dart';
+
+/// 复盘和排行榜沿用当前路由栈，返回时恢复来源页，独立于侧栏中的搜索结果。
+void openPlayerHistory(
+  BuildContext context,
+  int account, {
+  BattleSelection initialFilter = noFilters,
+}) => pushPage(
+  context,
+  Builder(
+    builder: (route) => PageRouteFrame(
+      title: '玩家战绩',
+      action: linkPlayerAction(route, account),
+      body: BattleHistory(account, initialFilter: initialFilter),
+    ),
+  ),
+);
+
+Widget? linkPlayerAction(BuildContext context, int account) =>
+    AtlasScope.of(context).library.linkedAccount == account
+    ? null
+    : IconButton(
+        tooltip: '关联为我的角色',
+        onPressed: () => linkAccount(context, candidate: account),
+        icon: const Icon(Icons.link_rounded),
+      );
 
 Future<void> linkAccount(
   BuildContext context, {
@@ -179,7 +205,7 @@ class ProfilePage extends StatelessWidget {
       return BattleHistory(
         account,
         key: ValueKey(account),
-        pinned: true,
+        title: '我的战绩',
         accountAction: const _AccountMenu(),
       );
     }

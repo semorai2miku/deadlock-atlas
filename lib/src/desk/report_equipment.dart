@@ -4,6 +4,7 @@ import 'package:luma/src/atlas/loadout.dart';
 import 'package:luma/src/atlas/reports.dart';
 import 'package:luma/src/desk/attribute_grid.dart';
 import 'package:luma/src/desk/item_details.dart';
+import 'package:luma/src/desk/profile.dart';
 import 'package:luma/src/desk/report_widgets.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/desk/widgets.dart';
@@ -78,7 +79,7 @@ class _PlayerTotals extends StatelessWidget {
               Expanded(child: ParticipantTitle(data, p)),
               if (account != null)
                 TextButton(
-                  onPressed: () => viewParticipant(context, account),
+                  onPressed: () => openPlayerHistory(context, account),
                   child: const Text('玩家战绩'),
                 ),
             ],

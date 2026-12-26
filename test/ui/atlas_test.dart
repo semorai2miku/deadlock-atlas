@@ -183,8 +183,15 @@ void main() {
     expect(find.text('对局 #12345'), findsOneWidget);
     expect(find.textContaining('队伍 1'), findsOneWidget);
     await tap(tester, '参赛者42');
-    expect(desk.current, 42);
+    expect(desk.current, isNull);
     expect(find.text('玩家战绩'), findsOneWidget);
+    expect(find.text('好友代码  42'), findsOneWidget);
+    await tester.tap(find.byTooltip('返回'));
+    await tester.pumpAndSettle();
+    expect(find.text('对局 #12345'), findsOneWidget);
+    await tester.tap(find.byTooltip('返回'));
+    await tester.pumpAndSettle();
+    expect(find.text('12345'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

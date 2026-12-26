@@ -15,7 +15,7 @@ import 'package:material_ui/material_ui.dart';
 void openReport(BuildContext context, int id, {int? account}) =>
     pushPage(context, MatchDetails(id, account: account));
 
-/// 战绩行、首页、比赛号查询都从这里进入。观战者只控制初始选中项。
+/// 战绩行、首页、比赛号查询都从这里进入。来源账号只控制初始选中项。
 class MatchDetails extends StatelessWidget {
   const MatchDetails(this.id, {this.account, super.key});
   final int id;

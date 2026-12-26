@@ -81,8 +81,49 @@ void main() {
     );
     expect(requests, hasLength(1));
     await _tap(tester, find.text('参赛者43'));
-    expect(desk.current, 43);
+    expect(find.text('好友代码  43'), findsOneWidget);
+    expect(desk.current, isNull);
+    expect(desk.section, Section.profile);
+    expect(find.byTooltip('返回查询'), findsNothing);
+    await _tap(tester, find.byTooltip('返回'));
+    expect(find.text('对局 #100024'), findsOneWidget);
+    expect(find.text('参赛者43'), findsOneWidget);
+    await _tap(tester, find.byTooltip('返回'));
+    expect(find.text('好友代码  42'), findsOneWidget);
+    expect(requests, hasLength(1));
     expect(desk.library.linkedAccount, 42);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('点击数值打开个人明细，从明细进入玩家战绩再返回，保留对局和原搜索状态', (tester) async {
+    final sample = SampleFeeds();
+    final desk = await openAtlas(
+      tester,
+      sample: sample,
+      size: const Size(1300, 950),
+    );
+    desk.viewPlayer(77);
+    await tester.pumpAndSettle();
+    await _tap(tester, find.byKey(const Key('match-100024')));
+    final row = find.byKey(const ValueKey('report-inspect-1'));
+    final value = find.descendant(of: row, matching: find.byType(Text)).first;
+    await _tap(tester, value);
+    expect(find.text('参赛者43'), findsOneWidget);
+    expect(find.text('玩家战绩'), findsOneWidget);
+    await _tap(tester, find.text('玩家战绩'));
+    expect(find.text('好友代码  43'), findsOneWidget);
+    await _tap(tester, find.byKey(const Key('match-100023')));
+    expect(find.text('对局 #100023'), findsOneWidget);
+    await _tap(tester, find.byTooltip('返回'));
+    expect(find.text('好友代码  43'), findsOneWidget);
+    await _tap(tester, find.byTooltip('返回'));
+    expect(find.text('对局 #100024'), findsOneWidget);
+    expect(find.text('参赛者43'), findsOneWidget);
+    expect(find.text('玩家战绩'), findsOneWidget);
+    await _tap(tester, find.byTooltip('返回'));
+    expect(find.text('好友代码  77'), findsOneWidget);
+    expect(desk.current, 77);
+    expect(desk.library.recent, [77]);
     expect(tester.takeException(), isNull);
   });
 
