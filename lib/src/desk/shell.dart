@@ -132,14 +132,9 @@ class AtlasShell extends StatelessWidget {
                                         if (desk.mountedPages.contains(
                                           view.key,
                                         ))
-                                          TickerMode(
-                                            enabled: view.key == active,
-                                            child: ExcludeFocus(
-                                              excluding: view.key != active,
-                                              child: RepaintBoundary(
-                                                child: view.value,
-                                              ),
-                                            ),
+                                          LumaRetainedPage(
+                                            active: view.key == active,
+                                            child: view.value,
                                           )
                                         else
                                           const SizedBox.shrink(),

@@ -1,158 +1,22 @@
 import 'dart:async';
 
-import 'package:flutter/services.dart';
 import 'package:luma/luma_ui.dart';
-import 'package:luma/src/atlas/battle_log.dart';
 import 'package:luma/src/atlas/matches.dart';
 import 'package:luma/src/desk/report_page.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/desk/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
-class PlayerHeader extends StatelessWidget {
-  const PlayerHeader(this.account, {this.action, this.refresh = 0, super.key});
-  final int account;
-  final Widget? action;
-  final int refresh;
-
-  @override
-  Widget build(BuildContext context) {
-    final desk = AtlasScope.of(context);
-    final mine = desk.library.linkedAccount == account;
-    final nameStyle = context.type.titleLarge;
-    Widget name(String? text) => Text(
-      text != null && text.isNotEmpty ? text : '玩家 $account',
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: nameStyle,
-    );
-    Widget rank(String text, String tip) => Tooltip(
-      message: tip,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            Icons.workspace_premium_outlined,
-            size: 20,
-            color: context.colors.primary,
-          ),
-          const SizedBox(width: 6),
-          Flexible(
-            child: Text(
-              text,
-              style: context.type.titleSmall,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        ],
-      ),
-    );
-    return LayoutBuilder(
-      builder: (context, bounds) {
-        final narrow = bounds.maxWidth < 590;
-        final badge = QueryView<PlayerRank>(
-          query: desk.api.rank(account),
-          refreshKey: refresh,
-          builder: (context, result, _) {
-            final value = result.value;
-            final time = value.lastPlayed;
-            return rank(
-              value.name,
-              [
-                if (time != null)
-                  '最近排位记录 ${dateText(time, withYear: true)}'
-                else
-                  '最近可查的个人段位',
-                if (result.failure != null) messageFor(result.failure),
-              ].join('\n'),
-            );
-          },
-          fallback: (_, problem, _) => rank(
-            problem == null ? '查询段位中' : '段位暂不可用',
-            problem == null ? '正在查询' : messageFor(problem),
-          ),
-        );
-        return Row(
-          children: [
-            DecoratedBox(
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: context.luma.inset,
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(13),
-                child: Icon(
-                  mine ? Icons.person_pin_rounded : Icons.person_rounded,
-                  size: 28,
-                  color: context.colors.primary,
-                ),
-              ),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  QueryView<PublicProfile>(
-                    query: desk.api.profile(account),
-                    builder: (_, result, _) => name(result.value.name),
-                    fallback: (_, _, _) => name(null),
-                  ),
-                  const SizedBox(height: 5),
-                  Wrap(
-                    spacing: 6,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      Text('好友代码  $account', style: context.type.bodySmall),
-                      Tooltip(
-                        message: '复制 Steam ID',
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(6),
-                          onTap: () async {
-                            await Clipboard.setData(
-                              ClipboardData(
-                                text: PlayerId.steam64(account).toString(),
-                              ),
-                            );
-                            if (context.mounted) {
-                              notifyUser(context, 'Steam ID 已复制');
-                            }
-                          },
-                          child: Padding(
-                            padding: const EdgeInsets.all(4),
-                            child: Icon(
-                              Icons.copy_rounded,
-                              size: 14,
-                              color: context.colors.outline,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (narrow) badge,
-                ],
-              ),
-            ),
-            if (!narrow) ...[
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 170),
-                child: badge,
-              ),
-              const SizedBox(width: 16),
-            ],
-            ?action,
-          ],
-        );
-      },
-    );
-  }
-}
-
 class FormStrip extends StatelessWidget {
-  const FormStrip(this.history, {required this.account, super.key});
+  const FormStrip(
+    this.history, {
+    required this.account,
+    this.stripOnly = false,
+    super.key,
+  });
   final MatchHistory history;
   final int account;
+  final bool stripOnly;
 
   @override
   Widget build(BuildContext context) {
@@ -207,7 +71,9 @@ class FormStrip extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    '全部模式  ·  ${history.scored} 场计入${missing == 0 ? '' : '，$missing 场未计入'}',
+                    stripOnly
+                        ? '近 ${records.length} 场胜率  ${history.percentage}  ·  ${history.wins} 胜 ${history.losses} 负'
+                        : '全部模式  ·  ${history.scored} 场计入${missing == 0 ? '' : '，$missing 场未计入'}',
                     style: context.type.bodySmall,
                   ),
                 ),
@@ -238,6 +104,7 @@ class FormStrip extends StatelessWidget {
             ),
           ],
         );
+        if (stripOnly) return timeline;
         if (narrow) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,

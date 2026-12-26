@@ -89,8 +89,9 @@ final class CombatStats {
   double? get headshots => _ratio(criticalHits, heroHits);
 
   static double? _ratio(int? n, int? total) {
-    if (n == null || total == null || n < 0 || total <= 0 || n > total)
+    if (n == null || total == null || n < 0 || total <= 0 || n > total) {
       return null;
+    }
     return 100 * n / total;
   }
 }

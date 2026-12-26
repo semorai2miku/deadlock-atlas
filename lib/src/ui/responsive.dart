@@ -1,0 +1,73 @@
+import 'package:flutter/widgets.dart';
+
+/// 宽度连续变化时，只有列数、布局方向等选项变化才重新构造子树。
+/// 父组件更新、系统字号变化都会重新选择；子组件仍正常接收每帧的约束。
+class LumaResponsive<T extends Object> extends StatelessWidget {
+  const LumaResponsive({
+    required this.select,
+    required this.builder,
+    super.key,
+  });
+
+  final T Function(double width) select;
+  final Widget Function(T layout) builder;
+
+  @override
+  Widget build(BuildContext context) {
+    final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+    T? previous;
+    Widget? content;
+    return LayoutBuilder(
+      builder: (_, bounds) {
+        final layout = select(bounds.maxWidth / scale);
+        if (previous != layout) {
+          content = builder(layout);
+          previous = layout;
+        }
+        return content!;
+      },
+    );
+  }
+}
+
+/// 保留已访问页面和滚动位置，让不可见的页面沿用上一次显示时的约束。
+/// 用在 IndexedStack 内部，避免窗口缩放或侧栏动画触发所有后台页面重排。
+class LumaRetainedPage extends StatefulWidget {
+  const LumaRetainedPage({
+    required this.active,
+    required this.child,
+    super.key,
+  });
+  final bool active;
+  final Widget child;
+  @override
+  State<LumaRetainedPage> createState() => _LumaRetainedPageState();
+}
+
+class _LumaRetainedPageState extends State<LumaRetainedPage> {
+  Size? _size;
+  @override
+  Widget build(BuildContext context) {
+    final page = TickerMode(
+      enabled: widget.active,
+      child: ExcludeFocus(
+        excluding: !widget.active,
+        child: RepaintBoundary(child: widget.child),
+      ),
+    );
+    return LayoutBuilder(
+      builder: (_, constraints) {
+        if (widget.active || _size == null) _size = constraints.biggest;
+        final size = _size!;
+        return OverflowBox(
+          alignment: Alignment.topLeft,
+          minWidth: size.width,
+          maxWidth: size.width,
+          minHeight: size.height,
+          maxHeight: size.height,
+          child: page,
+        );
+      },
+    );
+  }
+}

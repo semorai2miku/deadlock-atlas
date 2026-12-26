@@ -61,8 +61,9 @@ MatchKind kindFrom(Object? match, Object? game) {
   if (game == 4 ||
       game == 'StreetBrawl' ||
       game == 'Street_Brawl' ||
-      game == 'street_brawl')
+      game == 'street_brawl') {
     return MatchKind.brawl;
+  }
   if (game != null && game != 1 && game != 'Normal' && game != 'normal') {
     return MatchKind.other;
   }
@@ -342,7 +343,7 @@ String compactResponse(String body, String path, String? accountIds) {
       if (row['account_id'].toString() == accountIds) {
         return jsonEncode({
           'name': plain(row['personaname']),
-          if (publicAvatar(row['avatarmedium']) case final url?) 'avatar': url,
+          'avatar': ?publicAvatar(row['avatarmedium']),
         });
       }
     }

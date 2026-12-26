@@ -269,7 +269,7 @@ class AtlasImage extends StatelessWidget {
                 ),
                 fit: fit,
                 frameBuilder: (context, child, frame, _) =>
-                    frame == null ? placeholder : child,
+                    frame == null ? const SizedBox.shrink() : child,
                 errorBuilder: (_, _, _) => placeholder,
               ),
       ),

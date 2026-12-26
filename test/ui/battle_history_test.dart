@@ -1,0 +1,166 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:luma/src/atlas/library.dart';
+import 'package:luma/src/desk/state.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../support/atlas_host.dart';
+
+Future<AtlasState> openHistory(
+  WidgetTester tester, {
+  required SampleFeeds sample,
+  Size size = const Size(1180, 800),
+}) async {
+  final prefs = MemoryPreferences();
+  await LocalLibrary(prefs).save(const Library(linkedAccount: 42));
+  final desk = await openAtlas(
+    tester,
+    preferences: prefs,
+    sample: sample,
+    size: size,
+  );
+  await settleStats(tester);
+  return desk;
+}
+
+Future<void> settleStats(WidgetTester tester) async {
+  await tester.pumpAndSettle();
+  await tester.pump(const Duration(milliseconds: 130));
+  await tester.pumpAndSettle();
+}
+
+Future<void> choose(WidgetTester tester, String id, String label) async {
+  await tester.tap(find.byKey(Key('filter-$id')));
+  await tester.pumpAndSettle();
+  final option = find.descendant(
+    of: find.byType(MenuItemButton),
+    matching: find.text(label),
+  );
+  await tester.tap(option.hitTestable().first);
+  await settleStats(tester);
+}
+
+void main() {
+  testWidgets('小窗口只查基础信息，放宽后才加载战斗数据', (tester) async {
+    final sample = SampleFeeds();
+    await openHistory(tester, sample: sample, size: const Size(520, 660));
+    expect(sample.paths.where((s) => s.endsWith('/metadata')), isEmpty);
+    tester.view.physicalSize = const Size(1220, 760);
+    await settleStats(tester);
+    expect(sample.paths.where((s) => s.endsWith('/metadata')), hasLength(1));
+    expect(find.text('目标伤害'), findsOneWidget);
+  });
+
+  testWidgets('附加列请求离线时仍可翻页，重新连接后重试补齐', (tester) async {
+    final sample = SampleFeeds();
+    await openHistory(tester, sample: sample);
+    sample.offline = true;
+    await tester.tap(find.byTooltip('下一页'));
+    await settleStats(tester);
+    expect(find.textContaining('部分战斗数据未更新'), findsOneWidget);
+    expect(find.byKey(const Key('match-100014')), findsOneWidget);
+    sample.offline = false;
+    await tester.tap(find.text('重试').hitTestable().first);
+    await settleStats(tester);
+    expect(find.textContaining('部分战斗数据未更新'), findsNothing);
+    expect(find.byKey(const Key('match-100014')), findsOneWidget);
+  });
+
+  testWidgets('整体概览保持不变，翻页每次只查缺失字段，返回复用已读页', (tester) async {
+    final sample = SampleFeeds();
+    final desk = await openHistory(tester, sample: sample);
+    int detailCalls() =>
+        sample.paths.where((s) => s.endsWith('/metadata')).length;
+    expect(find.text('整体胜率'), findsOneWidget);
+    expect(find.text('60%'), findsOneWidget);
+    expect(find.text('幽虚影 II'), findsOneWidget);
+    expect(find.text('超过 96% 的玩家'), findsOneWidget);
+    expect(find.byKey(const Key('match-100024')), findsOneWidget);
+    expect(find.text('15.2k'), findsWidgets);
+    expect(detailCalls(), 1);
+    await tester.tap(find.byTooltip('下一页'));
+    await settleStats(tester);
+    expect(find.byKey(const Key('match-100014')), findsOneWidget);
+    expect(find.byKey(const Key('match-100024')), findsNothing);
+    expect(detailCalls(), 2);
+    await tester.tap(find.byKey(const Key('page-3')));
+    await settleStats(tester);
+    expect(find.byKey(const Key('match-100004')), findsOneWidget);
+    expect(find.byKey(const Key('match-100000')), findsOneWidget);
+    expect(detailCalls(), 3);
+    await tester.tap(find.byTooltip('上一页'));
+    await settleStats(tester);
+    desk.select(Section.profile);
+    await tester.pumpAndSettle();
+    desk.select(Section.matches);
+    await settleStats(tester);
+    expect(find.byKey(const Key('match-100014')), findsOneWidget);
+    expect(detailCalls(), 3);
+    await choose(tester, 'size', '20 场 / 页');
+    expect(find.byKey(const Key('match-100024')), findsOneWidget);
+    expect(detailCalls(), 3);
+    expect(find.text('60%'), findsOneWidget);
+    expect(
+      sample.paths.where((s) => s.endsWith('/match-history')),
+      hasLength(1),
+    );
+  });
+
+  testWidgets('三种模式与英雄、胜负筛选可以交叉使用，筛选后回到第一页', (tester) async {
+    final sample = SampleFeeds();
+    await openHistory(tester, sample: sample);
+    await tester.tap(find.byTooltip('下一页'));
+    await settleStats(tester);
+    await choose(tester, 'mode', '匹配');
+    expect(find.textContaining('筛选结果  5 场  ·  5 胜 0 负'), findsOneWidget);
+    await choose(tester, 'mode', '乱斗');
+    expect(find.textContaining('筛选结果  5 场  ·  0 胜 5 负'), findsOneWidget);
+    await choose(tester, 'mode', '天梯');
+    expect(find.textContaining('筛选结果  15 场'), findsOneWidget);
+    expect(find.byKey(const Key('match-100024')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('filter-hero')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('filter-hero-search')),
+      'chiyan',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('hero-option-1')));
+    await settleStats(tester);
+    expect(find.textContaining('筛选结果  3 场'), findsOneWidget);
+    await choose(tester, 'outcome', '胜利');
+    expect(find.textContaining('筛选结果  2 场'), findsOneWidget);
+    expect(find.text('60%'), findsOneWidget);
+    await choose(tester, 'mode', '乱斗');
+    expect(find.text('没有符合条件的对局'), findsOneWidget);
+    await tester.tap(find.text('清空筛选'));
+    await settleStats(tester);
+    expect(find.text('共 25 场'), findsOneWidget);
+    expect(find.byKey(const Key('match-100024')), findsOneWidget);
+  });
+
+  testWidgets('连续翻页只加载停留页，侧栏收展和大历史滚动不重查账号', (tester) async {
+    final sample = SampleFeeds()..games = 165;
+    await openHistory(tester, sample: sample);
+    for (var i = 0; i < 3; i++) {
+      await tester.tap(find.byTooltip('下一页'));
+      await tester.pump(const Duration(milliseconds: 18));
+    }
+    await settleStats(tester);
+    expect(sample.paths.where((s) => s.endsWith('/metadata')), hasLength(2));
+    expect(find.byKey(const Key('match-100134')), findsOneWidget);
+    await choose(tester, 'size', '50 场 / 页');
+    final count = sample.paths.length;
+    await tester.drag(
+      find.byKey(const Key('history-scroll')),
+      const Offset(0, -650),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('sidebar-toggle')));
+    await tester.pump(const Duration(milliseconds: 78));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('sidebar-toggle')));
+    await tester.pumpAndSettle();
+    expect(sample.paths, hasLength(count));
+    expect(tester.takeException(), isNull);
+  });
+}

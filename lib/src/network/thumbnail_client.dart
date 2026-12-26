@@ -70,16 +70,25 @@ final class ThumbnailClient implements DocumentClient {
         );
       }
       if (response.statusCode != 200 || response.contentLength > _max) {
+        final seconds = int.tryParse(
+          response.headers.value('retry-after') ?? '',
+        );
         await response.listen(null).cancel();
         throw ResourceFailure(
           FailureKind.unavailable,
           status: response.statusCode,
+          retryAfter: Duration(
+            seconds: seconds != null && seconds > 0 ? seconds : 60,
+          ),
         );
       }
       final bytes = BytesBuilder(copy: false);
       await for (final chunk in response.timeout(const Duration(seconds: 12))) {
         if (bytes.length + chunk.length > _max) {
-          throw const ResourceFailure(FailureKind.invalid);
+          throw const ResourceFailure(
+            FailureKind.invalid,
+            retryAfter: Duration(minutes: 5),
+          );
         }
         bytes.add(chunk);
       }
@@ -93,7 +102,10 @@ final class ThumbnailClient implements DocumentClient {
                     ascii.decode(result.sublist(8, 12), allowInvalid: true) ==
                         'WEBP');
       if (!valid) {
-        throw const ResourceFailure(FailureKind.invalid);
+        throw const ResourceFailure(
+          FailureKind.invalid,
+          retryAfter: Duration(minutes: 5),
+        );
       }
       return DocumentResponse.modified(
         jsonEncode(base64Encode(result)),
@@ -107,9 +119,15 @@ final class ThumbnailClient implements DocumentClient {
             : const Duration(days: 7),
       );
     } on IOException {
-      throw const ResourceFailure(FailureKind.offline);
+      throw const ResourceFailure(
+        FailureKind.offline,
+        retryAfter: Duration(seconds: 20),
+      );
     } on TimeoutException {
-      throw const ResourceFailure(FailureKind.offline);
+      throw const ResourceFailure(
+        FailureKind.offline,
+        retryAfter: Duration(seconds: 20),
+      );
     }
   }
 }

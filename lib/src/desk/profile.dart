@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:luma/luma_ui.dart';
 import 'package:luma/src/atlas/matches.dart';
+import 'package:luma/src/desk/player_header.dart';
 import 'package:luma/src/desk/player_widgets.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/desk/widgets.dart';

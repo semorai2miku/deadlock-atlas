@@ -83,7 +83,7 @@ void main() {
     await tester.pumpAndSettle();
     desk.select(Section.matches);
     await tester.pumpAndSettle();
-    expect(feeds.paths.length, count);
+    expect(feeds.paths.length, count, reason: feeds.paths.join(', '));
     feeds.offline = true;
     await tester.tap(find.byTooltip('刷新战绩'));
     await tester.pumpAndSettle();

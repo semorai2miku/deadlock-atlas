@@ -64,87 +64,84 @@ class AtlasSidebar extends StatelessWidget {
       );
     }
 
-    final content = LayoutBuilder(
-      builder: (context, bounds) {
-        return SingleChildScrollView(
-          primary: false,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: bounds.maxHeight),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    final content = SingleChildScrollView(
+      primary: false,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          minHeight: MediaQuery.sizeOf(context).height,
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Column(
               children: [
-                Column(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.only(top: 8, bottom: 12),
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: SizedBox(
-                          width: rail,
-                          height: 48,
-                          child: Center(
-                            child: IconButton(
-                              key: const Key('sidebar-toggle'),
-                              tooltip: expanded ? '收起侧边栏' : '展开侧边栏',
-                              onPressed: onToggle,
-                              icon: Icon(
-                                Icons.view_sidebar_outlined,
-                                size: 22,
-                                color: context.colors.onSurfaceVariant,
-                              ),
-                            ),
+                Padding(
+                  padding: const EdgeInsets.only(top: 8, bottom: 12),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: SizedBox(
+                      width: rail,
+                      height: 48,
+                      child: Center(
+                        child: IconButton(
+                          key: const Key('sidebar-toggle'),
+                          tooltip: expanded ? '收起侧边栏' : '展开侧边栏',
+                          onPressed: onToggle,
+                          icon: _DockIcon(
+                            expanded: expanded,
+                            color: context.colors.onSurfaceVariant,
                           ),
                         ),
                       ),
                     ),
-                    for (final s in Section.values)
-                      if (s != Section.settings) item(s),
-                  ],
+                  ),
                 ),
-                Column(
-                  children: [
-                    const SizedBox(height: 22),
-                    if (expanded)
-                      SizedBox(
-                        height: 58,
-                        child: ClipRect(
-                          child: OverflowBox(
-                            alignment: Alignment.centerLeft,
-                            minWidth: full,
-                            maxWidth: full,
-                            child: Padding(
-                              padding: const EdgeInsets.only(left: 18),
-                              child: Align(
-                                alignment: Alignment.centerLeft,
-                                child: Image.asset(
-                                  'assets/brand/atlas-logo-${dark ? 'dark' : 'light'}.png',
-                                  width: 134,
-                                  semanticLabel: '异锁图鉴 Deadlock Atlas',
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    item(Section.settings),
-                    _RailRow(
-                      expanded: expanded,
-                      label: dark ? '切换到浅色' : '切换到深色',
-                      color: context.colors.onSurfaceVariant,
-                      icon: dark
-                          ? Icons.light_mode_outlined
-                          : Icons.dark_mode_outlined,
-                      onTap: onTheme,
-                      showTooltip: true,
-                    ),
-                    const SizedBox(height: 14),
-                  ],
-                ),
+                for (final s in Section.values)
+                  if (s != Section.settings) item(s),
               ],
             ),
-          ),
-        );
-      },
+            Column(
+              children: [
+                const SizedBox(height: 22),
+                if (expanded)
+                  SizedBox(
+                    height: 58,
+                    child: ClipRect(
+                      child: OverflowBox(
+                        alignment: Alignment.centerLeft,
+                        minWidth: full,
+                        maxWidth: full,
+                        child: Padding(
+                          padding: const EdgeInsets.only(left: 18),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: Image.asset(
+                              'assets/brand/atlas-logo-${dark ? 'dark' : 'light'}.png',
+                              width: 134,
+                              semanticLabel: '异锁图鉴 Deadlock Atlas',
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                item(Section.settings),
+                _RailRow(
+                  expanded: expanded,
+                  label: dark ? '切换到浅色' : '切换到深色',
+                  color: context.colors.onSurfaceVariant,
+                  icon: dark
+                      ? Icons.light_mode_outlined
+                      : Icons.dark_mode_outlined,
+                  onTap: onTheme,
+                  showTooltip: true,
+                ),
+                const SizedBox(height: 14),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
 
     return TweenAnimationBuilder<double>(
@@ -165,6 +162,56 @@ class AtlasSidebar extends StatelessWidget {
       child: content,
     );
   }
+}
+
+class _DockIcon extends StatelessWidget {
+  const _DockIcon({required this.expanded, required this.color});
+  final bool expanded;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween(end: expanded ? 8.5 : 5.5),
+    duration: context.reduceMotion
+        ? Duration.zero
+        : const Duration(milliseconds: 180),
+    curve: Curves.easeOutCubic,
+    builder: (context, divider, _) => CustomPaint(
+      size: const Size.square(24),
+      painter: _DockPainter(color, divider),
+    ),
+  );
+}
+
+class _DockPainter extends CustomPainter {
+  const _DockPainter(this.tint, this.divider);
+  final Color tint;
+  final double divider;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final pen = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.9
+      ..strokeCap = StrokeCap.round
+      ..color = tint;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(1.5, 3, 21, 18),
+        const Radius.circular(4),
+      ),
+      pen,
+    );
+    canvas.drawLine(Offset(divider, 3.5), Offset(divider, 20.5), pen);
+    pen.strokeWidth = 1.4;
+    for (final y in [8.0, 12.0, 16.0]) {
+      canvas.drawLine(Offset(3.75, y), Offset(divider - 1.75, y), pen);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DockPainter old) =>
+      tint != old.tint || divider != old.divider;
 }
 
 class _RailRow extends StatelessWidget {
