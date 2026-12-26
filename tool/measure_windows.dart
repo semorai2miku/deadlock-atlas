@@ -6,6 +6,7 @@ import 'dart:ui' show FrameTiming;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:luma/foundation.dart';
+import 'package:luma/luma_ui.dart';
 import 'package:luma/src/app/appearance_controller.dart';
 import 'package:luma/src/app/atlas_app.dart';
 import 'package:luma/src/app/providers.dart';
@@ -60,21 +61,25 @@ Future<void> _sample(String name, Future<void> Function() action) async {
   _write();
 }
 
-T _widget<T extends Widget>([Key? key]) {
-  T? found;
+Element _element(bool Function(Widget) match, {Element? root}) {
+  Element? found;
   void visit(Element element) {
     if (found != null) return;
-    final widget = element.widget;
-    if (widget is T && (key == null || widget.key == key)) {
-      found = widget;
+    if (match(element.widget)) {
+      found = element;
       return;
     }
     element.visitChildren(visit);
   }
 
-  visit(WidgetsBinding.instance.rootElement!);
-  return found ?? (throw StateError('Missing $T in test app'));
+  visit(root ?? WidgetsBinding.instance.rootElement!);
+  return found ?? (throw StateError('Missing control in test app'));
 }
+
+T _widget<T extends Widget>([Key? key]) =>
+    _element((widget) => widget is T && (key == null || widget.key == key))
+            .widget
+        as T;
 
 Future<void> main() async {
   final binding = WidgetsFlutterBinding.ensureInitialized();
@@ -167,26 +172,58 @@ Future<void> main() async {
         );
       }
     });
-    await _sample('resize', () async {
-      final result = await Process.run('powershell.exe', [
-        '-NoProfile',
-        '-NonInteractive',
-        '-File',
-        'tool/windows/resize_sample.ps1',
-        '-RunnerId',
-        '$pid',
-      ]);
-      if (result.exitCode != 0) throw StateError(result.stderr.toString());
-      final times = (jsonDecode(result.stdout.toString()) as List).cast<num>();
-      final gaps = [
-        for (int i = 1; i < times.length; i++) times[i] - times[i - 1],
-      ]..sort();
-      _measurements['resizeWindow'] = {
-        'steps': times.length,
-        'elapsedMs': times.last.round(),
-        'p95GapMs': gaps[(gaps.length * .95).ceil() - 1],
-        'maxGapMs': gaps.last,
-      };
+    for (final grow in [false, true]) {
+      final name = grow ? 'grow' : 'resize';
+      await _sample(name, () async {
+        final result = await Process.run('powershell.exe', [
+          '-NoProfile',
+          '-NonInteractive',
+          '-File',
+          'tool/windows/resize_sample.ps1',
+          '-RunnerId',
+          '$pid',
+          if (grow) '-Grow',
+        ]);
+        if (result.exitCode != 0) throw StateError(result.stderr.toString());
+        final data =
+            jsonDecode(result.stdout.toString()) as Map<String, dynamic>;
+        final times = (data['times'] as List).cast<num>();
+        final gaps = [
+          for (int i = 1; i < times.length; i++) times[i] - times[i - 1],
+        ]..sort();
+        _measurements['${name}Window'] = {
+          'surfaceChanges': data['changes'] as int,
+          'steps': times.length,
+          'elapsedMs': times.last.round(),
+          'p95GapMs': gaps[(gaps.length * .95).ceil() - 1],
+          'maxGapMs': gaps.last,
+        };
+      });
+      await _wait(160);
+      if (size != binding.platformDispatcher.views.first.physicalSize) {
+        throw StateError('Viewport not restored');
+      }
+    }
+    state.select(Section.guides);
+    await _wait(1450);
+    final chooser = _element(
+      (w) =>
+          w is LumaSelect<int?> &&
+          w.searchKey == const Key('guide-hero-search'),
+    );
+    final menu =
+        (_element((w) => w is RawMenuAnchor, root: chooser).widget
+                as RawMenuAnchor)
+            .controller;
+    await _sample('heroMenu', () async {
+      for (var i = 0; i < 8; i++) {
+        menu.open();
+        await _wait(205);
+        if (!menu.isOpen) throw StateError('Cannot open hero menu');
+        menu.close();
+        await _wait(165);
+        if (menu.isOpen) throw StateError('Cannot close hero menu');
+      }
     });
     state.select(Section.settings);
     await _wait(1450);

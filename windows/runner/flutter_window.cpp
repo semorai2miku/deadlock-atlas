@@ -102,16 +102,26 @@ void FlutterWindow::ResizeViewport() {
   HWND view = flutter_controller_->view()->GetNativeWindow();
   RECT surface{};
   if (!GetClientRect(view, &surface) || !client.right || !client.bottom) return;
+  // Notify Dart before expanding. The synchronous resize frame must not
+  // reflow the contents to the larger temporary surface.
+  viewport_active_ = true;
+  auto size = flutter::EncodableList{Value(static_cast<int>(client.right)),
+                                     Value(static_cast<int>(client.bottom))};
+  viewport_channel_->InvokeMethod("size",
+                                  std::make_unique<Value>(std::move(size)));
+
   if (client.right > surface.right || client.bottom > surface.bottom) {
-    const LONG w = client.right > surface.right ? client.right + 256 : surface.right;
-    const LONG h = client.bottom > surface.bottom ? client.bottom + 160 : surface.bottom;
+    // Leave space for a typical drag at 125% DPI. Only reserve space in
+    // growing dimensions and release it as soon as the drag finishes.
+    constexpr LONG kExtraWidth = 448;
+    constexpr LONG kExtraHeight = 240;
+    const LONG w = client.right > surface.right ? client.right + kExtraWidth
+                                                : surface.right;
+    const LONG h = client.bottom > surface.bottom ? client.bottom + kExtraHeight
+                                                  : surface.bottom;
     SetWindowPos(view, nullptr, 0, 0, w, h,
                  SWP_NOMOVE | SWP_NOACTIVATE | SWP_NOZORDER);
   }
-  viewport_active_ = true;
-  auto size = flutter::EncodableList{
-      Value(static_cast<int>(client.right)), Value(static_cast<int>(client.bottom))};
-  viewport_channel_->InvokeMethod("size", std::make_unique<Value>(std::move(size)));
 }
 
 void FlutterWindow::FinishResize() {
@@ -120,7 +130,8 @@ void FlutterWindow::FinishResize() {
   const RECT client = GetClientArea();
   if (client.right && client.bottom) {
     SetWindowPos(flutter_controller_->view()->GetNativeWindow(), nullptr, 0, 0,
-                 client.right, client.bottom, SWP_NOMOVE | SWP_NOACTIVATE | SWP_NOZORDER);
+                 client.right, client.bottom,
+                 SWP_NOMOVE | SWP_NOACTIVATE | SWP_NOZORDER);
   }
   viewport_channel_->InvokeMethod("size", nullptr);
 }
