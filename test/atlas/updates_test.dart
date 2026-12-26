@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:luma/foundation.dart';
 import 'package:luma/network.dart';
+import 'package:luma/src/atlas/update_text.dart';
 import 'package:luma/src/atlas/updates.dart';
 import 'package:luma/src/deadlock/api.dart';
 import 'package:luma/src/deadlock/updates_codec.dart';
@@ -19,6 +20,27 @@ class _LimitedFeeds extends SampleFeeds {
 }
 
 void main() {
+  test('本地排版区分改动、标签和小标题，数值、负号与时间保留原样', () {
+    final lines = NoteLine.parse(
+      '更新时间：2026年12月23日 23:00（北京时间）\n\n【英雄调整】\n'
+      '• 织焰：技能冷却 -2.5 秒\n'
+      '• 15:30 前恢复开放\n-15% → -10%\n'
+      '街头乱斗\n- 商店范围扩大',
+    );
+    expect(lines, hasLength(7));
+    expect(lines.first.label, '更新时间');
+    expect(lines.first.text, contains('23:00'));
+    expect(lines[1].style, NoteStyle.heading);
+    expect(lines[2].style, NoteStyle.bullet);
+    expect(lines[2].label, '织焰');
+    expect(lines[2].text, '技能冷却 -2.5 秒');
+    expect(lines[3].label, isNull);
+    expect(lines[3].text, '15:30 前恢复开放');
+    expect(lines[4].text, '-15% → -10%');
+    expect(lines[5].style, NoteStyle.heading);
+    expect(lines[6].text, '商店范围扩大');
+  });
+
   test('正文限频后保留目录并在不同文章间共享退避，等待结束后可重试', () async {
     final feeds = _LimitedFeeds();
     var now = DateTime.utc(2026, 12, 26);

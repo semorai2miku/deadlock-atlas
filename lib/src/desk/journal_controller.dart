@@ -52,13 +52,15 @@ final class JournalController extends ChangeNotifier {
 
   Future<void> _save(List<GameUpdate> rows) async {
     if (closed || rows.isEmpty) return;
+    final changed = storageError ? rows : journal.changes(rows);
+    if (changed.isEmpty) return;
     try {
-      await _store.save(rows);
+      await _store.save(changed);
     } on Exception {
       storageError = true;
     }
     if (closed) return;
-    journal = journal.merge(rows);
+    journal = journal.merge(changed);
     notifyListeners();
   }
 

@@ -12,10 +12,20 @@ import 'package:luma/storage.dart';
 
 import '../support/sample_feeds.dart';
 
+final class _RecordingJournal extends MemoryJournal {
+  final writes = <List<GameUpdate>>[];
+  @override
+  Future<void> save(List<GameUpdate> rows) async {
+    writes.add(rows);
+    await super.save(rows);
+  }
+}
+
 final class _News extends SampleFeeds {
   bool throttle = false;
   bool noStorage = false;
   bool changeOfficial = false;
+  bool reviseLatest = false;
   int? next;
   @override
   Future<DocumentResponse> fetch(
@@ -31,6 +41,11 @@ final class _News extends SampleFeeds {
   @override
   Object sample(Uri uri) {
     if (uri.path.endsWith('/view') && throttle) return {'code': -509};
+    if (uri.path.endsWith('/patches') && reviseLatest) {
+      final records = super.sample(uri) as List;
+      (records.first as Map)['content'] = '<p>Corrected sample</p>';
+      return records;
+    }
     if (uri.path.endsWith('/patches') && changeOfficial) {
       return [
         {
@@ -99,6 +114,26 @@ void main() {
     expect(lost.journal.chinese.first.articleText, contains('英雄调整'));
     expect(lost.officialError?.kind, FailureKind.offline);
     expect(source.paths, ['/v2/patches', '/v2/patches']);
+  });
+
+  test('重复检查不重写数据库，已发布的公告修订只写变化的一条', () async {
+    final store = _RecordingJournal();
+    final source = _News();
+    final book = open(store, source);
+    await book.start();
+    store.writes.clear();
+    final second = open(store, source);
+    await second.start();
+    expect(store.writes, isEmpty);
+    final latest = second.journal.chinese.first;
+    final index = await UpdateFeed(GameDocuments(source)).list(chinese: true);
+    expect(second.journal.changes(index), isEmpty);
+    source.reviseLatest = true;
+    await second.check();
+    expect(store.writes.single.single.text, 'Corrected sample');
+    expect(second.journal.official.first.text, 'Corrected sample');
+    expect(second.journal.chinese.first.articleText, latest.articleText);
+    expect(second.journal.chinese.first.complete, isTrue);
   });
 
   test('官方领先时重新取中文目录，不重复下载旧正文，等时后停止，远端换页保留本地历史', () async {

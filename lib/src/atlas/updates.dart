@@ -106,6 +106,19 @@ final class Journal {
     return completed == null || completed.published.isBefore(date);
   }
 
+  /// 目录通常会重复返回整页旧记录。摘要没有带正文时，已有的本地正文依然有效。
+  List<GameUpdate> changes(Iterable<GameUpdate> incoming) => incoming.where((
+    row,
+  ) {
+    final previous = _entries[row.link];
+    return previous == null ||
+        previous.title != row.title ||
+        !previous.published.isAtSameMomentAs(row.published) ||
+        previous.text != row.text ||
+        previous.articleId != row.articleId ||
+        (row.articleText != null && previous.articleText != row.articleText);
+  }).toList();
+
   Journal merge(List<GameUpdate> incoming) => Journal([
     ..._entries.values,
     for (final row in incoming)
