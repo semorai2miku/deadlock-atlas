@@ -230,7 +230,7 @@ void main() {
         );
       }
     }
-    final samples = _PreviewFeeds();
+    final samples = _PreviewFeeds()..rankedPlayers = 207;
     final desk = await openAtlas(
       tester,
       key: key,

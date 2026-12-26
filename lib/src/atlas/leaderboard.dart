@@ -5,9 +5,12 @@ import 'package:luma/src/atlas/statistics.dart';
 typedef LadderPeriod = ({String label, int start, int? end});
 
 final class LadderFilter {
-  const LadderFilter(this.period, {this.hero});
+  const LadderFilter(this.period, {this.hero, this.page = 1})
+    : assert(page > 0);
   final LadderPeriod period;
   final int? hero;
+  final int page;
+  int get start => (page - 1) * limit + 1;
   static const limit = 100;
   static const minimum = 10;
 
@@ -16,6 +19,24 @@ final class LadderFilter {
     start: SampleWindow(days: days, now: now).timestamp,
     end: null,
   );
+}
+
+/// 接口没有总人数。多读后一名判断是否还有下一页，只补齐本页的玩家资料。
+final class LadderPage {
+  LadderPage(List<LadderEntry> players, int start)
+    : entries = List.unmodifiable(
+        players
+            .where(
+              (e) =>
+                  e.position >= start &&
+                  e.position < start + LadderFilter.limit,
+            )
+            .take(LadderFilter.limit),
+      ),
+      hasNext = players.any((e) => e.position >= start + LadderFilter.limit);
+
+  final List<LadderEntry> entries;
+  final bool hasNext;
 }
 
 /// position 是榜单名次，rank 是游戏段位。用接口直接返回的账号 ID 进入战绩。

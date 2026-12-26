@@ -136,14 +136,18 @@ final class DeadlockApi {
     if (period.end case final int end) 'max_unix_timestamp': '${end - 1}',
   };
 
-  Query<List<LadderEntry>> leaderboard(LadderFilter filter) =>
-      _get('analytics/scoreboards/players', ladderFrom, {
-        'sort_by': 'rank',
-        ..._rankedPeriod(filter.period),
-        'min_matches': '${LadderFilter.minimum}',
-        if (filter.hero case final int hero) 'hero_id': '$hero',
-        'limit': '${LadderFilter.limit}',
-      });
+  Query<LadderPage> leaderboard(LadderFilter filter) => _get(
+    'analytics/scoreboards/players',
+    (json) => LadderPage(ladderFrom(json), filter.start),
+    {
+      'sort_by': 'rank',
+      ..._rankedPeriod(filter.period),
+      'min_matches': '${LadderFilter.minimum}',
+      if (filter.hero case final int hero) 'hero_id': '$hero',
+      if (filter.page > 1) 'start': '${filter.start}',
+      'limit': '${LadderFilter.limit + 1}',
+    },
+  );
 
   Query<Map<int, PublicProfile>> ladderProfiles(Iterable<int> accounts) =>
       _profiles(_accounts(accounts));

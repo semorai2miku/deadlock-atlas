@@ -59,6 +59,7 @@ class SampleFeeds implements DocumentClient {
   );
   bool offline = false;
   int games = 25;
+  int rankedPlayers = 36;
   static const names = [
     '炽焱',
     '柒',
@@ -94,14 +95,16 @@ class SampleFeeds implements DocumentClient {
     }
     if (uri.path == '/v1/analytics/scoreboards/players') {
       final hero = uri.queryParameters['hero_id'] != null;
+      final index = int.parse(uri.queryParameters['start'] ?? '1') - 1;
+      final end = index + int.parse(uri.queryParameters['limit']!);
       return [
-        for (var i = 0; i < 36; i++)
+        for (var i = index; i < rankedPlayers && i < end; i++)
           {
             'account_id': 42 + i,
             'rank': i + 1,
-            'value': 103470 - i * 1070.0,
-            'badge': 116 - i ~/ 10,
-            'badge_progress': 38470 - i * 1070,
+            'value': 103470 - i * (38000 ~/ rankedPlayers),
+            'badge': 116 - i * 4 ~/ rankedPlayers,
+            'badge_progress': 38470 - i * (38000 ~/ rankedPlayers),
             'matches': (hero ? 18 : 31) + (i % 9) * 3,
           },
       ];

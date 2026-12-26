@@ -75,7 +75,7 @@ List<LadderEntry> ladderFrom(Object? data) {
     final matches = number(row['matches']);
     if (position == null ||
         position <= 0 ||
-        position > LadderFilter.limit ||
+        position > 0xffffffff ||
         account == null ||
         !PlayerId.valid(account) ||
         badge == null ||

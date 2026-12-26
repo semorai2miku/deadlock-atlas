@@ -69,11 +69,16 @@ void main() {
     final period = LadderFilter.recent(7);
     final seasons = await read(api.rankedSeasons());
     expect(seasons, isNotEmpty);
-    final world = await read(api.leaderboard(LadderFilter(period)));
+    final first = await read(api.leaderboard(LadderFilter(period)));
+    final world = first.entries;
     expect(world, isNotEmpty);
-    final heroBoard = await read(
+    if (first.hasNext) {
+      final next = await read(api.leaderboard(LadderFilter(period, page: 2)));
+      expect(next.entries.first.position, LadderFilter.limit + 1);
+    }
+    final heroBoard = (await read(
       api.leaderboard(LadderFilter(period, hero: 1)),
-    );
+    )).entries;
     expect(heroBoard, isNotEmpty);
     final ids = world.map((e) => e.account);
     final profiles = await read(api.ladderProfiles(ids));

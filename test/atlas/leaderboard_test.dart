@@ -51,23 +51,28 @@ void main() {
       'value': 72000.0,
       'badge_progress': 7000,
     };
-    final entries = ladderFrom(
-      compactLadder([
-        row,
-        row,
-        {...row, 'account_id': 77},
-        {...row, 'account_id': 21, 'rank': 1},
-        {
-          ...row,
-          'account_id': 0,
-          'possible_account_ids': [1, 2],
-        },
-        {...row, 'account_id': 76, 'badge': 0},
-        {...row, 'account_id': 12, 'matches': 9},
-        {...row, 'account_id': 3, 'rank': 101},
-        {...row, 'account_id': 1 << 32},
-      ]),
+    final page = LadderPage(
+      ladderFrom(
+        compactLadder([
+          row,
+          row,
+          {...row, 'account_id': 77},
+          {...row, 'account_id': 21, 'rank': 1},
+          {
+            ...row,
+            'account_id': 0,
+            'possible_account_ids': [1, 2],
+          },
+          {...row, 'account_id': 76, 'badge': 0},
+          {...row, 'account_id': 12, 'matches': 9},
+          {...row, 'account_id': 3, 'rank': 101},
+          {...row, 'account_id': 1 << 32},
+        ]),
+      ),
+      1,
     );
+    expect(page.hasNext, isTrue);
+    final entries = page.entries;
     expect(entries.map((e) => e.position), [1, 3, 3]);
     expect(entries.map((e) => e.account), unorderedEquals([21, 42, 77]));
     expect(entries.first.rank.badge, 116);
@@ -147,7 +152,8 @@ void main() {
     final seasons = (await api.rankedSeasons().open().last).value;
     final season = seasons.last;
     expect(season.end, 1750000000);
-    final all = (await api.leaderboard(LadderFilter(season)).open().last).value;
+    final all =
+        (await api.leaderboard(LadderFilter(season)).open().last).value.entries;
     final solo =
         (await api.leaderboard(LadderFilter(season, hero: 1)).open().last)
             .value;
@@ -159,7 +165,7 @@ void main() {
     expect(profiles[42]?.name, '参赛者42');
     expect(regions[42], LadderRegion.asia);
     expect(all.first.results(forms[42], null)?.total, 31);
-    expect(solo.first.results(forms[42], 1)?.wins, 14);
+    expect(solo.entries.first.results(forms[42], 1)?.wins, 14);
     expect(feeds.requests, hasLength(6));
     for (final uri in feeds.requests) {
       final params = uri.queryParameters;
@@ -172,7 +178,7 @@ void main() {
       if (uri.path.endsWith('/players')) {
         expect(params['sort_by'], 'rank');
         expect(params['min_matches'], '10');
-        expect(params['limit'], '100');
+        expect(params['limit'], '101');
       }
       if (uri.path.startsWith('/v1/players/')) {
         expect(params['account_ids'], ids.join(','));
@@ -199,7 +205,7 @@ void main() {
       hasLength(36),
     );
     expect(
-      (await api.leaderboard(LadderFilter(season)).open().last).value,
+      (await api.leaderboard(LadderFilter(season)).open().last).value.entries,
       hasLength(36),
     );
     expect(feeds.requests, hasLength(6));

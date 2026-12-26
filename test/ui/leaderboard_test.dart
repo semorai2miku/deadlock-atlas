@@ -223,4 +223,58 @@ void main() {
     expect(_key('ladder-player-42'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('手动翻页、回车跳页、尾页边界与返回列表都保留全局排名', (tester) async {
+    final sample = SampleFeeds()..rankedPlayers = 207;
+    final desk = await openAtlas(tester, sample: sample);
+    desk.select(Section.leaderboard);
+    await tester.pumpAndSettle();
+    final boards = sample.requests.where(
+      (u) => u.path.endsWith('/scoreboards/players'),
+    );
+    final batch = sample.requests.where(
+      (u) => u.path.endsWith('/players/region'),
+    );
+    expect(boards, hasLength(1));
+    expect(
+      batch.single.queryParameters['account_ids']!.split(','),
+      hasLength(100),
+    );
+    expect(_key('ladder-player-42'), findsOneWidget);
+    await _tap(tester, find.byTooltip('下一页'));
+    expect(boards.last.queryParameters['start'], '101');
+    expect(find.text('101'), findsOneWidget);
+    expect(_key('ladder-player-142'), findsOneWidget);
+    await _tap(tester, _key('ladder-player-142'));
+    expect(find.text('好友代码  142'), findsOneWidget);
+    await _tap(tester, find.byTooltip('返回'));
+    expect(_key('ladder-player-142'), findsOneWidget);
+    final page = _key('ladder-page-input');
+    await tester.enterText(page, '3');
+    await tester.pumpAndSettle();
+    expect(boards, hasLength(2));
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(boards.last.queryParameters['start'], '201');
+    expect(batch.last.queryParameters['account_ids']!.split(','), hasLength(7));
+    expect(_key('ladder-player-242'), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is IconButton && w.tooltip == '下一页' && w.onPressed == null,
+      ),
+      findsOneWidget,
+    );
+    await tester.enterText(page, '40');
+    await _tap(tester, _key('ladder-page-go'));
+    expect(find.text('本页没有排名'), findsOneWidget);
+    expect(boards.last.queryParameters['start'], '3901');
+    await _tap(tester, find.byTooltip('返回第一页'));
+    expect(_key('ladder-player-42'), findsOneWidget);
+    expect(boards, hasLength(4));
+    await _tap(tester, find.byTooltip('下一页'));
+    await _tap(tester, find.text('英雄排行'));
+    expect(boards.last.queryParameters['start'], isNull);
+    expect(_key('ladder-player-42'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

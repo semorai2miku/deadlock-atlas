@@ -1,7 +1,7 @@
-import 'package:flutter/services.dart';
 import 'package:luma/luma_ui.dart';
 import 'package:luma/src/atlas/battle_log.dart';
 import 'package:luma/src/atlas/matches.dart';
+import 'package:luma/src/desk/page_jump.dart';
 import 'package:luma/src/desk/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -104,7 +104,7 @@ class BattlePager extends StatelessWidget {
                 onChanged: onSize,
               ),
             const Spacer(),
-            _PageButton(
+            PageButton(
               tooltip: '上一页',
               onPressed: current > 1 ? () => onPage(current - 1) : null,
               icon: const Icon(Icons.chevron_left_rounded),
@@ -151,7 +151,7 @@ class BattlePager extends StatelessWidget {
                       ),
                     ),
                   ),
-            _PageButton(
+            PageButton(
               tooltip: '下一页',
               onPressed: current < page.count
                   ? () => onPage(current + 1)
@@ -159,136 +159,10 @@ class BattlePager extends StatelessWidget {
               icon: const Icon(Icons.chevron_right_rounded),
             ),
             const SizedBox(width: 6),
-            _PageJump(page: page, onPage: onPage),
+            PageJump(number: page.number, count: page.count, onPage: onPage),
           ],
         ),
       );
     },
   );
-}
-
-class _PageButton extends StatelessWidget {
-  const _PageButton({
-    required this.tooltip,
-    required this.onPressed,
-    required this.icon,
-    super.key,
-  });
-
-  final String tooltip;
-  final VoidCallback? onPressed;
-  final Icon icon;
-
-  @override
-  Widget build(BuildContext context) => SizedBox.square(
-    dimension: 36,
-    child: IconButton(
-      tooltip: tooltip,
-      onPressed: onPressed,
-      padding: EdgeInsets.zero,
-      icon: icon,
-    ),
-  );
-}
-
-/// 只有提交时才翻页，输入多位数时不预取中间页。
-class _PageJump extends StatefulWidget {
-  const _PageJump({required this.page, required this.onPage});
-  final BattlePage page;
-  final ValueChanged<int> onPage;
-
-  @override
-  State<_PageJump> createState() => _PageJumpState();
-}
-
-class _PageJumpState extends State<_PageJump> {
-  late final _input = TextEditingController(text: '${widget.page.number}');
-  final _focus = FocusNode();
-
-  @override
-  void didUpdateWidget(_PageJump oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.page != oldWidget.page) _reset();
-  }
-
-  void _reset() {
-    _input.text = '${widget.page.number}';
-  }
-
-  void _submit() {
-    final n = int.tryParse(_input.text);
-    _focus.unfocus();
-    if (n == null) return _reset();
-    final target = n.clamp(1, widget.page.count);
-    if (target == widget.page.number) return _reset();
-    widget.onPage(target);
-  }
-
-  @override
-  void dispose() {
-    _focus.dispose();
-    _input.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final count = widget.page.count;
-    final shape = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(9),
-      borderSide: BorderSide(
-        color: context.colors.outline.withValues(alpha: .55),
-      ),
-    );
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Tooltip(
-          message: '输入页码，按回车跳转（1–$count）',
-          child: SizedBox(
-            width: count >= 1000 ? 70 : 54,
-            height: 36,
-            child: TextField(
-              key: const Key('page-input'),
-              controller: _input,
-              focusNode: _focus,
-              textAlign: TextAlign.center,
-              textAlignVertical: TextAlignVertical.center,
-              selectAllOnFocus: true,
-              keyboardType: TextInputType.number,
-              inputFormatters: [
-                FilteringTextInputFormatter.digitsOnly,
-                LengthLimitingTextInputFormatter(7),
-              ],
-              onSubmitted: (_) => _submit(),
-              style: context.type.labelLarge,
-              decoration: InputDecoration(
-                hintText: '页码',
-                isDense: true,
-                enabledBorder: shape,
-                focusedBorder: shape.copyWith(
-                  borderSide: BorderSide(
-                    color: context.colors.primary,
-                    width: 1.6,
-                  ),
-                ),
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 3,
-                  vertical: 10,
-                ),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(width: 6),
-        Text('/ $count', style: context.type.labelLarge),
-        _PageButton(
-          key: const Key('page-go'),
-          tooltip: '跳转到指定页',
-          onPressed: _submit,
-          icon: const Icon(Icons.arrow_forward_rounded, size: 18),
-        ),
-      ],
-    );
-  }
 }
