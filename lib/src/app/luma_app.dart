@@ -17,6 +17,9 @@ class LumaApp extends ConsumerWidget {
     final state = ref.watch(appearanceProvider);
     final data = state.value;
     final appearance = data?.value ?? const Appearance();
+    void apply(Appearance next) =>
+        unawaited(ref.read(appearanceProvider.notifier).apply(next));
+
     final density = appearance.compact
         ? LumaDensity.compact
         : LumaDensity.comfortable;
@@ -46,9 +49,18 @@ class LumaApp extends ConsumerWidget {
       home: data != null
           ? Gallery(
               value: appearance,
-              storageFailed: data.storageFailed,
-              onChange: (next) =>
-                  unawaited(ref.read(appearanceProvider.notifier).apply(next)),
+              onChange: apply,
+              warning: switch (data.issue) {
+                AppearanceIssue.read => (
+                  message: '无法读取外观，暂时使用默认设置',
+                  retry: () => ref.invalidate(appearanceProvider),
+                ),
+                AppearanceIssue.write => (
+                  message: '无法保存外观，设置只在本次运行生效',
+                  retry: () => apply(appearance),
+                ),
+                null => null,
+              },
             )
           : Scaffold(
               body: Center(

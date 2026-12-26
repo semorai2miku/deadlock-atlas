@@ -123,13 +123,27 @@ void main() {
     }
   });
 
+  testWidgets('读取失败后的重试重新加载原设置，不写入默认外观', (tester) async {
+    final repository = TestAppearanceRepository(
+      value: const Appearance(accent: Accent.amber),
+    )..fails = true;
+    await openGallery(tester, repository: repository);
+    expect(find.textContaining('无法读取外观'), findsOneWidget);
+    repository.fails = false;
+    await tester.tap(find.text('重试'));
+    await tester.pumpAndSettle();
+    expect(repository.saves, 0);
+    expect(find.text('琥珀'), findsOneWidget);
+  });
+
   testWidgets('无法读写时保留本次外观，可在存储恢复后重试', (tester) async {
     final repository = TestAppearanceRepository()..fails = true;
     await openGallery(tester, repository: repository);
-    expect(find.textContaining('无法保存外观'), findsOneWidget);
+    expect(find.textContaining('无法读取外观'), findsOneWidget);
     await tester.tap(find.byTooltip('晴川'));
     await tester.pumpAndSettle();
     expect(find.text('晴川'), findsOneWidget);
+    expect(find.textContaining('无法保存外观'), findsOneWidget);
     expect(repository.saves, 0);
     repository.fails = false;
     await tester.tap(find.text('重试'));

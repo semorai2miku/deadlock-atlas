@@ -11,13 +11,13 @@ class Gallery extends StatefulWidget {
   const Gallery({
     required this.value,
     required this.onChange,
-    required this.storageFailed,
+    this.warning,
     super.key,
   });
 
   final Appearance value;
   final ValueChanged<Appearance> onChange;
-  final bool storageFailed;
+  final ({String message, VoidCallback retry})? warning;
 
   @override
   State<Gallery> createState() => _GalleryState();
@@ -104,13 +104,13 @@ class _GalleryState extends State<Gallery> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (widget.storageFailed) ...[
+                  if (widget.warning case final warning?) ...[
                     LumaTile(
                       icon: Icons.warning_amber_rounded,
-                      title: '无法保存外观，设置只在本次运行生效',
+                      title: warning.message,
                       color: context.colors.error,
                       trailing: TextButton(
-                        onPressed: () => onChange(value),
+                        onPressed: warning.retry,
                         child: const Text('重试'),
                       ),
                     ),

@@ -75,9 +75,6 @@ void main() {
     repository.firstWrite.complete();
     await Future.wait(pending);
     expect(repository.writes, [first, last]);
-    expect(
-      container.read(appearanceProvider).requireValue.storageFailed,
-      isFalse,
-    );
+    expect(container.read(appearanceProvider).requireValue.issue, isNull);
   });
 }
