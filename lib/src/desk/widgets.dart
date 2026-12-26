@@ -218,6 +218,7 @@ class AtlasImage extends StatelessWidget {
   const AtlasImage(
     this.uri, {
     this.size = 40,
+    this.decodeSize,
     this.radius = 10,
     this.label = '?',
     this.fit = BoxFit.cover,
@@ -228,6 +229,9 @@ class AtlasImage extends StatelessWidget {
   final String? uri;
   final String label;
   final double size;
+
+  /// 图标随窗口缩放时，可用最大显示尺寸作为解码尺寸，复用同一份内存缓存。
+  final double? decodeSize;
   final double radius;
   final BoxFit fit;
   final Widget? loading;
@@ -250,10 +254,10 @@ class AtlasImage extends StatelessWidget {
           ),
         );
     final desk = AtlasScope.read(context);
-    final width = (size * MediaQuery.devicePixelRatioOf(context)).ceil().clamp(
-      32,
-      512,
-    );
+    final width =
+        ((decodeSize ?? size) * MediaQuery.devicePixelRatioOf(context))
+            .ceil()
+            .clamp(32, 512);
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
       child: SizedBox.square(
@@ -282,9 +286,16 @@ class AtlasImage extends StatelessWidget {
 
 /// 技能贴图通常是白色透明轮廓，两种主题都需要固定的深色背景。
 class ItemIcon extends StatelessWidget {
-  const ItemIcon(this.item, {this.size = 40, this.radius = 10, super.key});
+  const ItemIcon(
+    this.item, {
+    this.size = 40,
+    this.decodeSize,
+    this.radius = 10,
+    super.key,
+  });
   final ItemEntry? item;
   final double size;
+  final double? decodeSize;
   final double radius;
 
   @override
@@ -294,6 +305,7 @@ class ItemIcon extends StatelessWidget {
       item?.image,
       label: item?.name ?? '?',
       size: ability ? size * .78 : size,
+      decodeSize: decodeSize,
       radius: ability ? 0 : radius,
       fit: BoxFit.contain,
     );

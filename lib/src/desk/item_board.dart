@@ -8,6 +8,8 @@ import 'package:luma/src/desk/item_visuals.dart';
 import 'package:luma/src/desk/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
+const _maxIconSize = 86.0;
+
 /// 各列共用价格行和滚动位置。按整行惰性构建，拖动窗口时只在列数改变时重新分行。
 class ItemBoard extends StatelessWidget {
   const ItemBoard({
@@ -49,7 +51,7 @@ class ItemBoard extends StatelessWidget {
                             ? (lane / 94).floor().clamp(1, 14)
                             : (lane / 69).floor().clamp(1, 4);
                         final icon = switch (lane / slots) {
-                          >= 106 => 86.0,
+                          >= 106 => _maxIconSize,
                           >= 96 => 78.0,
                           >= 86 => 68.0,
                           >= 78 => 62.0,
@@ -287,7 +289,12 @@ class _Tile extends StatelessWidget {
                       children: [
                         AspectRatio(
                           aspectRatio: 1,
-                          child: ItemIcon(item, size: size, radius: 11),
+                          child: ItemIcon(
+                            item,
+                            size: size,
+                            decodeSize: _maxIconSize,
+                            radius: 11,
+                          ),
                         ),
                         if (item.active)
                           const Positioned(

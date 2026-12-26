@@ -17,6 +17,7 @@ class _Shop extends SampleFeeds {
           'shopable': true,
           'name': '装备$i',
           'class_name': 'sample_$i',
+          if (i == 0) 'shop_image_webp': 'https://assets-bucket.deadlock-api.com/assets-api-res/images/items/sample.webp',
           'item_slot_type': ['weapon', 'spirit', 'vitality'][i % 3],
           'item_tier': i < 3
               ? 1
@@ -123,8 +124,18 @@ void main() {
 
   testWidgets('宽屏的同价三类各排四件，缩放后不重复请求物品', (tester) async {
     final feeds = await _open(tester);
+    final image = find.descendant(
+      of: find.byKey(const ValueKey('item-1')),
+      matching: find.byType(Image),
+    );
+    Future<Object> imageKey() =>
+        tester.widget<Image>(image).image.obtainKey(ImageConfiguration.empty);
+    final before = await imageKey();
+    final initialSize = tester.getSize(image);
     tester.view.physicalSize = const Size(1580, 940);
     await tester.pumpAndSettle();
+    expect(tester.getSize(image).width, greaterThan(initialSize.width));
+    expect(await imageKey(), before);
     final heading = tester.getCenter(find.text('3,200'));
     final names = find.textContaining(RegExp(r'^装备[0-9]+$'));
     final visibleRows = <int, List<double>>{};
