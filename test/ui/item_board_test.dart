@@ -89,6 +89,32 @@ Future<_Shop> _open(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('切换物品类型和数量时搜索框的位置、大小与搜索词保持不变', (tester) async {
+    await _open(tester);
+    final search = find.byKey(const Key('item-search'));
+    final initial = tester.getRect(search);
+    await tester.enterText(search, '装备');
+    await tester.pumpAndSettle();
+    for (final kind in ['传说物品', '圣诞特供', '异化物品', '增强物品', '普通物品']) {
+      await tester.tap(find.text(kind));
+      await tester.pump(const Duration(milliseconds: 70));
+      expect(tester.getRect(search), initial);
+      await tester.pumpAndSettle();
+      expect(tester.getRect(search), initial);
+      expect(tester.widget<TextField>(search).controller!.text, '装备');
+    }
+    expect(find.text('126 件'), findsOneWidget);
+    tester.view.physicalSize = const Size(850, 695);
+    await tester.pumpAndSettle();
+    final compact = tester.getRect(search);
+    await tester.tap(find.byKey(const Key('item-kind')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('传说物品').hitTestable().last);
+    await tester.pumpAndSettle();
+    expect(tester.getRect(search), compact);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('同一魂价三列对齐，按行加载，点击分类可独看并恢复，切换阶级不重新联网', (tester) async {
     final feeds = await _open(tester);
     expect(find.text('126 件'), findsOneWidget);

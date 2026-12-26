@@ -100,13 +100,16 @@ class _BrowserState extends State<_Browser> {
             ],
             if (layout.tabs)
               for (final kind in ItemKind.values)
-                Padding(
-                  padding: const EdgeInsets.only(right: 6),
-                  child: ChoiceChip(
-                    label: Text(kind.title),
-                    selected: _kind == kind,
-                    showCheckmark: false,
-                    onSelected: (_) => _selectKind(kind),
+                SizedBox(
+                  width: 96,
+                  child: Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: ChoiceChip(
+                      label: Text(kind.title, maxLines: 1),
+                      selected: _kind == kind,
+                      showCheckmark: false,
+                      onSelected: (_) => _selectKind(kind),
+                    ),
                   ),
                 )
             else
@@ -121,14 +124,15 @@ class _BrowserState extends State<_Browser> {
                   width: 128,
                 ),
               ),
-            if (tiers.length > 1) ...[
+            // 切换到只有一个阶级的类别时保留控件位置，避免搜索框伸缩。
+            if (!layout.small || tiers.length > 1) ...[
               const SizedBox(width: 8),
               Flexible(
                 flex: layout.small ? 1 : 0,
                 child: LumaSelect<int>(
                   key: const Key('item-tier'),
                   value: _tier,
-                  options: [0, ...tiers],
+                  options: tiers.length > 1 ? [0, ...tiers] : const [],
                   label: (tier) => tier == 0 ? '全部阶级' : 'T$tier',
                   onChanged: (tier) => setState(() => _tier = tier),
                   width: 112,
@@ -140,7 +144,15 @@ class _BrowserState extends State<_Browser> {
               const SizedBox(width: 2)
             else ...[
               const SizedBox(width: 12),
-              Text('$count 件', style: context.type.bodySmall),
+              SizedBox(
+                width: 56,
+                child: Text(
+                  '$count 件',
+                  textAlign: TextAlign.end,
+                  style: context.type.bodySmall,
+                  maxLines: 1,
+                ),
+              ),
             ],
             if (!layout.tiny || data.failure != null) refresh,
           ],
