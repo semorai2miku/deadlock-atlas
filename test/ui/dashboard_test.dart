@@ -8,8 +8,9 @@ import 'package:material_ui/material_ui.dart';
 import '../support/atlas_host.dart';
 
 Future<void> _tap(WidgetTester tester, Finder target) async {
-  if (target.hitTestable().evaluate().isEmpty)
+  if (target.hitTestable().evaluate().isEmpty) {
     await tester.ensureVisible(target.first);
+  }
   await tester.pumpAndSettle();
   await tester.tap(target.first);
   await tester.pumpAndSettle();
@@ -78,7 +79,7 @@ void main() {
     expect(find.text('平均购买 05:21'), findsOneWidget);
     await _tap(tester, find.text('扩容弹匣'));
     expect(find.text('物品描述'), findsOneWidget);
-    Navigator.of(tester.element(find.byType(AlertDialog))).pop();
+    await _tap(tester, find.text('关闭'));
     await tester.pumpAndSettle();
     await _tap(tester, find.byKey(const Key('sample-days')));
     await _tap(tester, find.text('近 30 天').hitTestable());

@@ -1,7 +1,7 @@
 import 'package:luma/luma_ui.dart';
 import 'package:luma/src/atlas/catalog.dart';
 import 'package:luma/src/atlas/statistics.dart';
-import 'package:luma/src/desk/catalog_page.dart';
+import 'package:luma/src/desk/item_details.dart';
 import 'package:luma/src/desk/sample_widgets.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/desk/widgets.dart';
@@ -151,7 +151,7 @@ class _EquipmentStatsState extends State<EquipmentStats> {
                   }
                   final row = rows[index - 1];
                   final item = entries[row.item]!;
-                  return _EquipmentRow(item, row, widget.hero);
+                  return _EquipmentRow(item, row, widget.hero, items.value);
                 },
               ),
             ),
@@ -234,7 +234,8 @@ class _HeroSummary extends StatelessWidget {
 }
 
 class _EquipmentRow extends StatelessWidget {
-  const _EquipmentRow(this.item, this.row, this.hero);
+  const _EquipmentRow(this.item, this.row, this.hero, this.catalog);
+  final ItemCatalog catalog;
   final ItemEntry item;
   final EquipmentSample row;
   final HeroSample hero;
@@ -243,7 +244,7 @@ class _EquipmentRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final usage = row.usage(hero);
     return InkWell(
-      onTap: () => showItem(context, item),
+      onTap: () => showItem(context, item, catalog: catalog),
       borderRadius: BorderRadius.circular(10),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 3),

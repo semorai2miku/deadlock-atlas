@@ -3,8 +3,8 @@ import 'dart:async';
 import 'package:luma/luma_ui.dart';
 import 'package:luma/src/atlas/catalog.dart';
 import 'package:luma/src/atlas/library.dart';
-import 'package:luma/src/desk/catalog_page.dart';
 import 'package:luma/src/desk/community_guides.dart';
+import 'package:luma/src/desk/item_details.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/desk/widgets.dart';
 import 'package:material_ui/material_ui.dart';
@@ -331,7 +331,9 @@ class _GuideDetailsState extends State<GuideDetails> {
             ),
           Flexible(
             child: InkWell(
-              onTap: item == null ? null : () => showItem(context, item),
+              onTap: item == null
+                  ? null
+                  : () => showItem(context, item, catalog: catalog),
               borderRadius: BorderRadius.circular(12),
               child: Padding(
                 padding: const EdgeInsets.all(10),

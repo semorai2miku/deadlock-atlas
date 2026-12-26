@@ -18,12 +18,24 @@ final class Snapshot<T> {
 }
 
 final class Query<T> {
-  Query(this.cache, this.resource, this.parse);
+  Query(this.cache, this.resource, this.parse, {this.reuseDecoded = false});
+  final bool reuseDecoded;
+  (String, Future<T>)? _last;
   final ResourceCache cache;
   final PublicResource resource;
   final T Function(Object? json) parse;
 
-  Future<T> _decode(String body) async {
+  /// 只为跨页面共享的大型素材表保留最后一次解析。是否需要联网仍由缓存层决定。
+  Future<T> _decode(String body) {
+    if (!reuseDecoded) return _parse(body);
+    final previous = _last;
+    if (previous != null && previous.$1 == body) return previous.$2;
+    final job = _parse(body);
+    _last = (body, job);
+    return job;
+  }
+
+  Future<T> _parse(String body) async {
     try {
       final mapper = parse;
       if (body.length > 128 * 1024) {

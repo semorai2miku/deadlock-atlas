@@ -40,8 +40,7 @@ final class Dashboard {
     final names = {for (final entry in HomeBlock.values) entry.name: entry};
     List<HomeBlock> parse(Object? list) => [
       if (list is List)
-        for (final value in list)
-          if (names[value] case final block?) block,
+        for (final value in list) ?names[value],
     ];
     final blocks = parse(data['blocks']);
     if (blocks.isEmpty && (data['blocks'] as List).isNotEmpty) {

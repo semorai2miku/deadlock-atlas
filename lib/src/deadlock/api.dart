@@ -50,7 +50,14 @@ final class GameDocuments implements DocumentClient {
 }
 
 final class DeadlockApi {
-  const DeadlockApi(this.cache);
+  DeadlockApi(this.cache);
+  Query<ItemCatalog>? _catalog;
+
+  Future<void> clearCache() {
+    _catalog = null;
+    return cache.clear();
+  }
+
   final ResourceCache cache;
 
   Query<T> _get<T>(
@@ -61,9 +68,11 @@ final class DeadlockApi {
     cache,
     PublicResource(
       Uri.https('api.deadlock-api.com', '/v1/$route', query),
-      language: 'zh-CN',
+      // 使用独立中文素材缓存键，避免沿用旧版缺少属性的精简文档。
+      language: route.startsWith('assets/') ? 'zh-Hans' : 'zh-CN',
     ),
     parse,
+    reuseDecoded: route == 'assets/items',
   );
 
   Query<List<GameUpdate>> updates({required bool chinese}) => Query(
@@ -161,7 +170,7 @@ final class DeadlockApi {
     'only_active': 'true',
   });
   Query<ItemCatalog> items() =>
-      _get('assets/items', itemsFrom, {'language': 'schinese'});
+      _catalog ??= _get('assets/items', itemsFrom, {'language': 'schinese'});
   Map<String, String> _scope(SampleWindow period) => {
     'min_unix_timestamp': '${period.timestamp}',
     'game_mode': 'normal',

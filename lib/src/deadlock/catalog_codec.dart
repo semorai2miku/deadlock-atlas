@@ -1,0 +1,268 @@
+import 'package:luma/src/atlas/catalog.dart';
+import 'package:luma/src/deadlock/item_properties.dart';
+import 'package:luma/src/deadlock/json_fields.dart';
+import 'package:luma/src/deadlock/winter_items.dart';
+
+String? picture(Object? value) {
+  if (value is! String) return null;
+  final uri = Uri.tryParse(value);
+  return uri != null &&
+          uri.scheme == 'https' &&
+          uri.host == 'assets-bucket.deadlock-api.com' &&
+          !uri.hasPort &&
+          uri.userInfo.isEmpty &&
+          uri.path.startsWith('/assets-api-res/images/')
+      ? value
+      : null;
+}
+
+Map<int, HeroEntry> heroesFrom(Object? data) {
+  final heroes = <int, HeroEntry>{};
+  for (final row in rows(data)) {
+    final id = positive(row['id']);
+    final images = fields(row['images']);
+    final description = fields(row['description']);
+    final items = fields(row['items']);
+    heroes[id] = HeroEntry(
+      id: id,
+      name: plain(row['name']),
+      alias: plain(row['search_name']),
+      icon: picture(images['icon_image_small_webp']),
+      card: picture(images['icon_hero_card_webp']),
+      role: plain(description['role']),
+      lore: plain(description['lore']),
+      weapon: items['weapon_primary'] is String
+          ? items['weapon_primary'] as String
+          : null,
+      complexity: number(row['complexity']),
+      stats: _heroLines(fields(row['starting_stats']), _starting),
+      growth: _heroLines(fields(row['standard_level_up_upgrades']), _growth),
+      description: plain(description['playstyle']),
+      skills: [
+        for (var j = 1; j <= 4; j++)
+          if (items['signature$j'] case final String name) name,
+      ],
+    );
+  }
+  if (heroes.isEmpty) throw const FormatException('英雄列表为空');
+  return heroes;
+}
+
+const _starting = <String, (String, String)>{
+  'max_health': ('最大生命', ''),
+  'base_health_regen': ('生命恢复', '/秒'),
+  'max_move_speed': ('移动速度', '米/秒'),
+  'sprint_speed': ('冲刺额外速度', '米/秒'),
+  'stamina': ('体力', ''),
+  'stamina_regen_per_second': ('体力恢复', '/秒'),
+  'light_melee_damage': ('轻近战伤害', ''),
+  'heavy_melee_damage': ('重近战伤害', ''),
+  'ground_dash_distance_in_meters': ('地面冲刺距离', '米'),
+  'air_dash_distance_in_meters': ('空中冲刺距离', '米'),
+};
+const _growth = <String, (String, String)>{
+  'MODIFIER_VALUE_BASE_HEALTH_FROM_LEVEL': ('生命值', ''),
+  'MODIFIER_VALUE_BASE_BULLET_DAMAGE_FROM_LEVEL': ('子弹伤害', ''),
+  'MODIFIER_VALUE_BASE_MELEE_DAMAGE_FROM_LEVEL': ('近战伤害', ''),
+  'MODIFIER_VALUE_TECH_POWER': ('元灵力量', ''),
+  'MODIFIER_VALUE_TECH_RESIST': ('元灵抗性', '%'),
+  'MODIFIER_VALUE_BULLET_ARMOR_DAMAGE_RESIST': ('子弹抗性', '%'),
+  'MODIFIER_VALUE_OUT_OF_COMBAT_HEALTH_REGEN': ('脱战恢复', '/秒'),
+};
+
+List<PropertyLine> _heroLines(
+  Json attributes,
+  Map<String, (String, String)> labels,
+) {
+  final lines = <PropertyLine>[];
+  for (final entry in labels.entries) {
+    final field = attributes[entry.key];
+    final value = field is num ? field : fields(field)['value'];
+    if (value is! num || value == 0) continue;
+    final text = value.toStringAsFixed(3).replaceFirst(RegExp(r'\.?0+$'), '');
+    lines.add((
+      label: entry.value.$1,
+      value: '$text${entry.value.$2}',
+      detail: '',
+    ));
+  }
+  return lines;
+}
+
+List<Json> compactHeroes(Object? data) => [
+  for (final row in rows(data))
+    {
+      ...pick(row, ['id', 'name', 'search_name', 'complexity', 'description']),
+      'images': pick(fields(row['images']), [
+        'icon_image_small_webp',
+        'icon_hero_card_webp',
+      ]),
+      'items': pick(fields(row['items']), [
+        'signature1',
+        'signature2',
+        'signature3',
+        'signature4',
+        'weapon_primary',
+      ]),
+      'starting_stats': pick(
+        fields(row['starting_stats']),
+        _starting.keys.toList(),
+      ),
+      'standard_level_up_upgrades': pick(
+        fields(row['standard_level_up_upgrades']),
+        _growth.keys.toList(),
+      ),
+    },
+];
+
+List<Json> compactItems(Object? data) => [
+  for (final row in rows(data))
+    if (row['type'] == 'weapon')
+      {
+        ...pick(row, ['class_name', 'type']),
+        'weapon_info': pick(fields(row['weapon_info']), [
+          'bullet_damage',
+          'bullets',
+          'cycle_time',
+          'burst_shot_count',
+          'intra_burst_cycle_time',
+          'clip_size',
+          'reload_duration',
+          'bullet_speed',
+          'damage_falloff_start_range',
+          'damage_falloff_end_range',
+          'crit_bonus_start',
+        ]),
+      }
+    else if (row['type'] == 'upgrade' || row['type'] == 'ability')
+      {
+        ...pick(row, [
+          'id',
+          'name',
+          'class_name',
+          'type',
+          'shopable',
+          'disabled',
+          'cost',
+          'component_items',
+          'item_tier',
+          'shop_image_webp',
+          'image_webp',
+          'item_slot_type',
+          'is_active_item',
+        ]),
+        ...itemProperties(row),
+      },
+];
+
+List<String> _strings(Object? value) =>
+    value is List ? value.whereType<String>().toList() : const [];
+
+List<PropertyLine> _lines(Object? value) => [
+  for (final entry in rows(value ?? []))
+    (
+      label: plain(entry['label']),
+      value: plain(entry['value']),
+      detail: plain(entry['detail']),
+    ),
+];
+
+ItemCatalog itemsFrom(Object? data) {
+  final entries = <ItemEntry>[];
+  final weapons = <String, WeaponStats>{};
+  for (final row in rows(data)) {
+    final key = plain(row['class_name']);
+    if (row['type'] == 'weapon') {
+      final stats = _weapon(fields(row['weapon_info']));
+      if (stats != null && key.isNotEmpty) weapons[key] = stats;
+      continue;
+    }
+    final rawName = plain(row['name']);
+    final winter = winterNames[key];
+    final lost = rawName == key || rawName.isEmpty;
+    final translated = lost && winter != null;
+    final name = translated ? winter : rawName;
+    if (name.isEmpty || number(row['id']) == null) continue;
+    final rank = number(row['item_tier']);
+    final ability = row['type'] == 'ability';
+    final replaced = temporaryItems[key];
+    final available =
+        row['type'] == 'upgrade' &&
+        row['shopable'] == true &&
+        row['disabled'] != true &&
+        replaced == null &&
+        (!lost || translated);
+    final kind = !available
+        ? null
+        : winter != null
+        ? ItemKind.holiday
+        : rank == 5
+        ? ItemKind.legendary
+        : ItemKind.standard;
+    entries.add(
+      ItemEntry(
+        id: row['id'] as int,
+        key: key,
+        name: name,
+        kind: kind,
+        tier: rank,
+        active: row['is_active_item'] == true,
+        isAbility: ability,
+        translated: translated,
+        variantOf: replaced,
+        image: picture(row['shop_image_webp'] ?? row['image_webp']),
+        description: plain(fields(row['description'])['desc']),
+        category: switch (row['item_slot_type']) {
+          'weapon' => '武器',
+          'vitality' => '活力',
+          'spirit' => '元灵',
+          _ => ability ? '技能' : '装备',
+        },
+        cost: kind == ItemKind.standard ? number(row['cost']) : null,
+        inShop: kind == ItemKind.standard,
+        components: _strings(row['component_items']),
+        effects: _strings(row['effects']),
+        stats: _lines(row['stats']),
+        enhanced: _lines(row['enhanced']),
+        corrupted: _lines(row['corrupted']),
+        skillLevels: [
+          if (row['levels'] case final List<dynamic> levels)
+            for (final tier in levels) _lines(tier),
+        ],
+      ),
+    );
+  }
+  if (entries.isEmpty) throw const FormatException('装备列表为空');
+  return ItemCatalog(entries, weapons: weapons);
+}
+
+WeaponStats? _weapon(Json row) {
+  double? value(String name) => switch (row[name]) {
+    final num v when v.isFinite => v.toDouble(),
+    _ => null,
+  };
+  // 引擎射程与弹速采用英寸，玩家资料用米。
+  double? metric(String name) {
+    final distance = value(name);
+    return distance == null ? null : distance * 0.0254;
+  }
+
+  final damage = value('bullet_damage');
+  final cycle = value('cycle_time');
+  if (cycle == null || cycle <= 0 || damage == null || damage <= 0) return null;
+  final burst = number(row['burst_shot_count']) ?? 1;
+  final pellets = number(row['bullets']) ?? 1;
+  return WeaponStats(
+    damage: damage,
+    cycle: cycle,
+    pellets: pellets > 0 ? pellets : 1,
+    burst: burst > 0 ? burst : 1,
+    interval: burst <= 1 ? 0 : value('intra_burst_cycle_time') ?? 0,
+    ammo: number(row['clip_size']),
+    reload: value('reload_duration'),
+    speed: metric('bullet_speed'),
+    falloffStart: metric('damage_falloff_start_range'),
+    falloffEnd: metric('damage_falloff_end_range'),
+    critical: value('crit_bonus_start'),
+  );
+}

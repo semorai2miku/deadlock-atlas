@@ -118,7 +118,18 @@ class SampleFeeds implements DocumentClient {
               'name': names[i],
               'search_name': i == 0 ? 'chiyan' : '',
               'description': {'role': '测试英雄', 'playstyle': '这是测试用的英雄介绍。'},
-              'items': {'signature1': 'fire'},
+              'items': {
+                'weapon_primary': 'sample_weapon',
+                'signature1': 'fire',
+              },
+              'complexity': 1,
+              'starting_stats': {
+                'max_health': {'value': 785},
+                'stamina': {'value': 3},
+              },
+              'standard_level_up_upgrades': {
+                'MODIFIER_VALUE_BASE_HEALTH_FROM_LEVEL': 41,
+              },
             },
         ];
       case 'match-history':
@@ -237,6 +248,54 @@ class SampleFeeds implements DocumentClient {
         ];
       case 'items':
         return [
+          {
+            'type': 'weapon',
+            'class_name': 'sample_weapon',
+            'weapon_info': {
+              'bullet_damage': 5.72,
+              'cycle_time': 0.105,
+              'bullets': 1,
+              'clip_size': 27,
+              'reload_duration': 2.25,
+            },
+          },
+          {
+            'type': 'upgrade',
+            'id': 6,
+            'class_name': 'upgrade_hand_warmers',
+            'name': 'upgrade_hand_warmers',
+            'shopable': true,
+            'item_tier': 1,
+            'properties': {
+              'WarmedUpFireRate': {'value': 25},
+            },
+            'tooltip_sections': [
+              {
+                'section_attributes': [
+                  {
+                    'properties': ['WarmedUpFireRate'],
+                  },
+                ],
+              },
+            ],
+          },
+          {
+            'type': 'upgrade',
+            'id': 7,
+            'class_name': 'legend',
+            'name': '传说样品',
+            'shopable': true,
+            'item_tier': 5,
+            'cost': 9999,
+          },
+          {
+            'type': 'upgrade',
+            'id': 8,
+            'class_name': 'old',
+            'name': '旧版装备',
+            'shopable': true,
+            'disabled': true,
+          },
           for (var i = 1; i < 4; i++)
             {
               'type': i == 1 ? 'ability' : 'upgrade',
@@ -247,6 +306,25 @@ class SampleFeeds implements DocumentClient {
               'item_slot_type': 'weapon',
               'class_name': i == 1 ? 'fire' : 'mod$i',
               'description': {'desc': '物品描述'},
+              'item_tier': 1,
+              if (i == 3) 'component_items': ['mod2'],
+              if (i == 2) ...{
+                'properties': {
+                  'Ammo': {'value': '30', 'postfix': '%', 'label': '最大弹药量'},
+                },
+                'upgrades': [
+                  {
+                    'property_upgrades': [
+                      {'name': 'Ammo', 'bonus': '30'},
+                    ],
+                  },
+                ],
+                'corrupted_info': {
+                  'property_upgrades': [
+                    {'name': 'Ammo', 'bonus': '70'},
+                  ],
+                },
+              },
             },
         ];
       case 'hero-stats':

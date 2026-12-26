@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:luma/luma_ui.dart';
 import 'package:luma/src/atlas/catalog.dart';
+import 'package:luma/src/desk/hero_details.dart';
+import 'package:luma/src/desk/item_details.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/desk/widgets.dart';
 import 'package:material_ui/material_ui.dart';
@@ -16,6 +18,8 @@ class _CatalogPageState extends State<CatalogPage> {
   bool _items = false;
   String _filter = '';
   String _type = '全部';
+  ItemKind _kind = ItemKind.standard;
+  int _tier = 0;
   final _text = TextEditingController();
   @override
   void dispose() {
@@ -31,12 +35,12 @@ class _CatalogPageState extends State<CatalogPage> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         PageHead(
-          '英雄图鉴',
+          _items ? '物品图鉴' : '英雄图鉴',
           trailing: SegmentedButton<bool>(
             showSelectedIcon: false,
             segments: const [
               ButtonSegment(value: false, label: Text('英雄')),
-              ButtonSegment(value: true, label: Text('装备')),
+              ButtonSegment(value: true, label: Text('物品')),
             ],
             selected: {_items},
             onSelectionChanged: (selected) => setState(() {
@@ -50,7 +54,7 @@ class _CatalogPageState extends State<CatalogPage> {
           controller: _text,
           onChanged: (value) => setState(() => _filter = value.trim()),
           decoration: InputDecoration(
-            hintText: _items ? '搜索装备名称' : '搜索英雄名称或拼音',
+            hintText: _items ? '搜索物品、属性或内部名' : '搜索英雄名称或拼音',
             prefixIcon: const Icon(Icons.search_rounded),
             suffixIcon: _text.text.isEmpty
                 ? null
@@ -70,42 +74,153 @@ class _CatalogPageState extends State<CatalogPage> {
             child: QueryView<ItemCatalog>(
               query: desk.api.items(),
               builder: (context, snapshot, refresh) {
-                final list = snapshot.value.shop
+                final catalog = snapshot.value;
+                final list = catalog
+                    .ofKind(_kind)
                     .where(
-                      (v) =>
-                          v.name.contains(_filter) &&
-                          (_type == '全部' || _type == v.category),
+                      (item) =>
+                          item.matches(_filter) &&
+                          (_type == '全部' || item.category == _type) &&
+                          (_tier == 0 || item.tier == _tier),
                     )
                     .toList();
+                void choose(ItemKind value) => setState(() {
+                  _kind = value;
+                  _tier = 0;
+                });
                 return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 4,
-                      children: [
-                        for (final type in ['全部', '武器', '活力', '元灵'])
-                          ChoiceChip(
-                            label: Text(type),
-                            selected: type == _type,
-                            onSelected: (_) => setState(() => _type = type),
+                    LumaResponsive(
+                      select: (width) => width >= 730,
+                      builder: (wide) => Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (wide)
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 4,
+                              children: [
+                                for (final kind in ItemKind.values)
+                                  ChoiceChip(
+                                    label: Text(kind.title),
+                                    showCheckmark: false,
+                                    selected: _kind == kind,
+                                    onSelected: (_) => choose(kind),
+                                  ),
+                              ],
+                            ),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: SingleChildScrollView(
+                                  scrollDirection: Axis.horizontal,
+                                  child: Row(
+                                    children: [
+                                      if (!wide) ...[
+                                        DropdownButton<ItemKind>(
+                                          key: const Key('item-kind'),
+                                          value: _kind,
+                                          underline: const SizedBox.shrink(),
+                                          items: [
+                                            for (final kind in ItemKind.values)
+                                              DropdownMenuItem(
+                                                value: kind,
+                                                child: Text(kind.title),
+                                              ),
+                                          ],
+                                          onChanged: (v) {
+                                            if (v != null) choose(v);
+                                          },
+                                        ),
+                                        const SizedBox(width: 12),
+                                      ],
+                                      DropdownButton<String>(
+                                        value: _type,
+                                        underline: const SizedBox.shrink(),
+                                        items: [
+                                          for (final type in [
+                                            '全部',
+                                            '武器',
+                                            '活力',
+                                            '元灵',
+                                          ])
+                                            DropdownMenuItem(
+                                              value: type,
+                                              child: Text(
+                                                type == '全部' ? '全部类型' : type,
+                                              ),
+                                            ),
+                                        ],
+                                        onChanged: (value) {
+                                          if (value != null) {
+                                            setState(() => _type = value);
+                                          }
+                                        },
+                                      ),
+                                      const SizedBox(width: 14),
+                                      if (_kind != ItemKind.legendary)
+                                        DropdownButton<int>(
+                                          value: _tier,
+                                          underline: const SizedBox.shrink(),
+                                          items: [
+                                            const DropdownMenuItem(
+                                              value: 0,
+                                              child: Text('全部阶级'),
+                                            ),
+                                            for (
+                                              var tier = 1;
+                                              tier <=
+                                                  (_kind == ItemKind.enhanced
+                                                      ? 5
+                                                      : 4);
+                                              tier++
+                                            )
+                                              DropdownMenuItem(
+                                                value: tier,
+                                                child: Text('T$tier'),
+                                              ),
+                                          ],
+                                          onChanged: (value) {
+                                            if (value != null) {
+                                              setState(() => _tier = value);
+                                            }
+                                          },
+                                        ),
+                                      const SizedBox(width: 16),
+                                      Text(
+                                        '${list.length} 件',
+                                        style: context.type.bodySmall,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              if (wide) SyncLine(snapshot),
+                              IconButton(
+                                onPressed: snapshot.refreshing ? null : refresh,
+                                tooltip: '刷新物品',
+                                icon: const Icon(
+                                  Icons.refresh_rounded,
+                                  size: 20,
+                                ),
+                              ),
+                            ],
                           ),
-                        IconButton(
-                          onPressed: refresh,
-                          tooltip: '刷新装备',
-                          icon: const Icon(Icons.refresh_rounded),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                    if (snapshot.failure != null) SyncLine(snapshot),
-                    const SizedBox(height: 12),
                     Expanded(
                       child: list.isEmpty
-                          ? const Center(child: Text('没有匹配的装备'))
+                          ? const Center(child: Text('没有匹配的物品'))
                           : _CatalogGrid(
+                              key: ValueKey((_filter, _kind, _tier, _type)),
                               count: list.length,
-                              buildTile: (context, index) =>
-                                  ItemTile(list[index]),
+                              buildTile: (context, index) => ItemTile(
+                                list[index],
+                                catalog: catalog,
+                                kind: _kind,
+                              ),
                             ),
                     ),
                   ],
@@ -149,7 +264,7 @@ class _CatalogPageState extends State<CatalogPage> {
                         ),
                         title: hero.name,
                         subtitle: hero.role,
-                        onTap: () => pushPage(context, _HeroDetails(hero)),
+                        onTap: () => pushPage(context, HeroDetails(hero)),
                       );
                     },
                   ),
@@ -161,7 +276,7 @@ class _CatalogPageState extends State<CatalogPage> {
 }
 
 class _CatalogGrid extends StatelessWidget {
-  const _CatalogGrid({required this.count, required this.buildTile});
+  const _CatalogGrid({required this.count, required this.buildTile, super.key});
   final int count;
   final IndexedWidgetBuilder buildTile;
   @override
@@ -235,160 +350,24 @@ class _GridButton extends StatelessWidget {
 }
 
 class ItemTile extends StatelessWidget {
-  const ItemTile(this.item, {super.key});
+  const ItemTile(
+    this.item, {
+    required this.catalog,
+    required this.kind,
+    super.key,
+  });
   final ItemEntry item;
+  final ItemCatalog catalog;
+  final ItemKind kind;
   @override
   Widget build(BuildContext context) => _GridButton(
-    leading: AtlasImage(item.image, label: item.name, size: 48, radius: 12),
+    leading: AtlasImage(item.image, label: item.name, size: 51, radius: 12),
     title: item.name,
-    subtitle: '${item.category}   ·   ${item.cost ?? '—'} 魂魄',
-    onTap: () => showItem(context, item),
+    subtitle: switch (kind) {
+      ItemKind.enhanced => '${item.category}  ·  ${item.enhanced.length} 项增强',
+      ItemKind.corrupted => '${item.category}  ·  ${item.corrupted.length} 项异化',
+      _ => itemSubtitle(item),
+    },
+    onTap: () => showItem(context, item, catalog: catalog, kind: kind),
   );
-}
-
-void showItem(BuildContext context, ItemEntry item) {
-  unawaited(
-    showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Row(
-          children: [
-            AtlasImage(item.image, label: item.name, size: 46),
-            const SizedBox(width: 12),
-            Expanded(child: Text(item.name)),
-          ],
-        ),
-        content: SizedBox(
-          width: 410,
-          child: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  '${item.category}   ·   ${item.cost ?? '—'} 魂魄',
-                  style: ctx.type.titleSmall,
-                ),
-                const SizedBox(height: 12),
-                SelectableText(
-                  item.description.isEmpty ? '当前版本暂无文字说明' : item.description,
-                ),
-              ],
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('关闭'),
-          ),
-        ],
-      ),
-    ),
-  );
-}
-
-class _HeroDetails extends StatelessWidget {
-  const _HeroDetails(this.hero);
-  final HeroEntry hero;
-  @override
-  Widget build(BuildContext context) {
-    final desk = AtlasScope.of(context);
-    return PageRouteFrame(
-      title: hero.name,
-      action: FilledButton.icon(
-        icon: const Icon(Icons.layers_outlined),
-        label: const Text('查看出装'),
-        onPressed: () {
-          Navigator.pop(context);
-          desk.showBuilds(hero.id);
-        },
-      ),
-      body: ReadingPage(
-        children: [
-          LumaPanel(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                AtlasImage(
-                  hero.card ?? hero.icon,
-                  size: MediaQuery.sizeOf(context).width < 600 ? 68 : 124,
-                  radius: 17,
-                  label: hero.name,
-                ),
-                SizedBox(width: context.luma.gap),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        hero.role.isEmpty ? hero.name : hero.role,
-                        style: context.type.titleLarge,
-                      ),
-                      const SizedBox(height: 12),
-                      Text(hero.description, style: context.type.bodyLarge),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          SizedBox(height: context.luma.gap),
-          QueryView<ItemCatalog>(
-            query: desk.api.items(),
-            builder: (context, data, refresh) => LumaPanel(
-              title: '英雄技能',
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (hero.skills.isEmpty) const Text('暂未收录技能资料'),
-                  LumaGroup(
-                    children: [
-                      for (final key in hero.skills)
-                        if (data.value.byName[key] case final item?)
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 15),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                AtlasImage(
-                                  item.image,
-                                  size: 48,
-                                  label: item.name,
-                                ),
-                                const SizedBox(width: 16),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        item.name,
-                                        style: context.type.titleMedium,
-                                      ),
-                                      const SizedBox(height: 5),
-                                      Text(
-                                        item.description.isEmpty
-                                            ? '暂未收录说明'
-                                            : item.description,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          )
-                        else
-                          const Text('当前版本暂无该技能资料'),
-                    ],
-                  ),
-                  SyncLine(data),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }

@@ -170,7 +170,7 @@ class AtlasState extends ChangeNotifier {
   }
 
   Future<void> clearCache() async {
-    await api.cache.clear();
+    await api.clearCache();
     if (_closed) return;
     heroes = const {};
     loadingHeroes = false;

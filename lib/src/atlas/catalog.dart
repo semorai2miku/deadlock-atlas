@@ -1,3 +1,48 @@
+/// 属性的数值和来源注释已在接口适配层做单位转换与本地化。
+typedef PropertyLine = ({String label, String value, String detail});
+
+enum ItemKind {
+  standard('普通物品'),
+  legendary('传说物品'),
+  holiday('圣诞特供'),
+  corrupted('异化物品'),
+  enhanced('增强物品');
+
+  const ItemKind(this.title);
+  final String title;
+}
+
+final class WeaponStats {
+  const WeaponStats({
+    required this.damage,
+    required this.cycle,
+    required this.pellets,
+    required this.burst,
+    required this.interval,
+    required this.ammo,
+    this.reload,
+    this.speed,
+    this.falloffStart,
+    this.falloffEnd,
+    this.critical,
+  });
+  final double damage;
+  final double cycle;
+  final int pellets;
+  final int burst;
+  final double interval;
+  final int? ammo;
+  final double? reload;
+  final double? speed;
+  final double? falloffStart;
+  final double? falloffEnd;
+  final double? critical;
+
+  /// 理论持续射击频率，连发时每发都有一段组内间隔。霰弹的弹丸数只影响伤害。
+  double get shotsPerSecond => burst / (cycle + interval * burst);
+  double get dps => damage * pellets * shotsPerSecond;
+}
+
 final class HeroEntry {
   const HeroEntry({
     required this.id,
@@ -8,6 +53,11 @@ final class HeroEntry {
     required this.role,
     required this.description,
     required this.skills,
+    this.weapon,
+    this.complexity,
+    this.lore = '',
+    this.stats = const [],
+    this.growth = const [],
   });
   final int id;
   final String name;
@@ -17,6 +67,11 @@ final class HeroEntry {
   final String role;
   final String description;
   final List<String> skills;
+  final String? weapon;
+  final int? complexity;
+  final String lore;
+  final List<PropertyLine> stats;
+  final List<PropertyLine> growth;
 
   bool matches(String text) =>
       name.contains(text.trim()) ||
@@ -33,6 +88,18 @@ final class ItemEntry {
     required this.category,
     required this.cost,
     required this.inShop,
+    this.active = false,
+    this.tier,
+    this.kind,
+    this.components = const [],
+    this.stats = const [],
+    this.enhanced = const [],
+    this.corrupted = const [],
+    this.skillLevels = const [],
+    this.effects = const [],
+    this.translated = false,
+    this.variantOf,
+    this.isAbility = false,
   });
   final int id;
   final String key;
@@ -42,16 +109,51 @@ final class ItemEntry {
   final String category;
   final int? cost;
   final bool inShop;
+  final bool isAbility;
+  final bool active;
+  final int? tier;
+  final ItemKind? kind;
+  final String? variantOf;
+  final bool translated;
+  final List<String> components;
+  final List<PropertyLine> stats;
+  final List<String> effects;
+  final List<PropertyLine> enhanced;
+  final List<PropertyLine> corrupted;
+  final List<List<PropertyLine>> skillLevels;
+
+  bool belongsTo(ItemKind group) => switch (group) {
+    ItemKind.enhanced => kind != null && enhanced.isNotEmpty,
+    ItemKind.corrupted => kind != null && corrupted.isNotEmpty,
+    _ => kind == group,
+  };
+  bool matches(String query) {
+    final needle = query.toLowerCase().trim();
+    return name.toLowerCase().contains(needle) ||
+        key.replaceAll('_', ' ').contains(needle) ||
+        stats.any((line) => line.label.toLowerCase().contains(needle));
+  }
 }
 
 final class ItemCatalog {
-  ItemCatalog(List<ItemEntry> entries)
+  ItemCatalog(List<ItemEntry> entries, {this.weapons = const {}})
     : byId = {for (final e in entries) e.id: e},
       byName = {for (final e in entries) e.key: e};
+  final Map<String, WeaponStats> weapons;
   final Map<int, ItemEntry> byId;
   final Map<String, ItemEntry> byName;
-  late final shop = byId.values.where((e) => e.inShop).toList()
-    ..sort((a, b) => (a.cost ?? 0).compareTo(b.cost ?? 0));
+  late final _available = byId.values.where((e) => e.kind != null).toList()
+    ..sort((a, b) {
+      final byTier = (a.tier ?? 0).compareTo(b.tier ?? 0);
+      return byTier != 0 ? byTier : a.name.compareTo(b.name);
+    });
+  Iterable<ItemEntry> ofKind(ItemKind kind) =>
+      _available.where((e) => e.belongsTo(kind));
+  late final shop = ofKind(ItemKind.standard).toList();
+  Iterable<ItemEntry> upgradesTo(String name) =>
+      shop.where((item) => item.components.contains(name));
+  Iterable<ItemEntry> variantsOf(String name) =>
+      byId.values.where((item) => item.variantOf == name);
 }
 
 final class GuideSection {

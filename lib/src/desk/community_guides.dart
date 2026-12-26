@@ -98,8 +98,9 @@ class _CommunityGuidesState extends State<CommunityGuides> {
                     _list(guides, items, stats: stats),
                 fallback: (context, error, retry) {
                   if (_highRank) {
-                    if (error == null)
+                    if (error == null) {
                       return const Center(child: CircularProgressIndicator());
+                    }
                     return Center(
                       child: SingleChildScrollView(
                         child: LumaStatus.failure(

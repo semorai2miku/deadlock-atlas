@@ -4,10 +4,13 @@ import 'package:luma/src/atlas/battle_log.dart';
 import 'package:luma/src/atlas/catalog.dart';
 import 'package:luma/src/atlas/matches.dart';
 
+import 'package:luma/src/deadlock/catalog_codec.dart';
 import 'package:luma/src/deadlock/json_fields.dart';
 import 'package:luma/src/deadlock/statistics_codec.dart';
 import 'package:luma/src/deadlock/updates_codec.dart';
 
+export 'package:luma/src/deadlock/catalog_codec.dart'
+    show heroesFrom, itemsFrom, picture;
 export 'package:luma/src/deadlock/json_fields.dart' show plain;
 
 DateTime _time(Object? value) =>
@@ -197,71 +200,6 @@ List<MatchReport> reportsFrom(Object? data) => [
     ),
 ];
 
-String? picture(Object? value) {
-  if (value is! String) return null;
-  final uri = Uri.tryParse(value);
-  return uri != null &&
-          uri.scheme == 'https' &&
-          uri.host == 'assets-bucket.deadlock-api.com' &&
-          !uri.hasPort &&
-          uri.userInfo.isEmpty &&
-          uri.path.startsWith('/assets-api-res/images/')
-      ? value
-      : null;
-}
-
-Map<int, HeroEntry> heroesFrom(Object? data) {
-  final heroes = <int, HeroEntry>{};
-  for (final row in rows(data)) {
-    final id = positive(row['id']);
-    final images = fields(row['images']);
-    final description = fields(row['description']);
-    final items = fields(row['items']);
-    heroes[id] = HeroEntry(
-      id: id,
-      name: plain(row['name']),
-      alias: plain(row['search_name']),
-      icon: picture(images['icon_image_small_webp']),
-      card: picture(images['icon_hero_card_webp']),
-      role: plain(description['role']),
-      description: plain(description['playstyle']),
-      skills: [
-        for (var j = 1; j <= 4; j++)
-          if (items['signature$j'] case final String name) name,
-      ],
-    );
-  }
-  if (heroes.isEmpty) throw const FormatException('英雄列表为空');
-  return heroes;
-}
-
-ItemCatalog itemsFrom(Object? data) {
-  final result = <ItemEntry>[];
-  for (final row in rows(data)) {
-    final name = plain(row['name']);
-    if (name.isEmpty || number(row['id']) == null) continue;
-    result.add(
-      ItemEntry(
-        id: row['id'] as int,
-        key: plain(row['class_name']),
-        name: name,
-        image: picture(row['shop_image_webp'] ?? row['image_webp']),
-        description: plain(fields(row['description'])['desc']),
-        category: switch (row['item_slot_type']) {
-          'weapon' => '武器',
-          'vitality' => '活力',
-          'spirit' => '元灵',
-          _ => row['type'] == 'ability' ? '技能' : '装备',
-        },
-        cost: number(row['cost']),
-        inShop: row['type'] == 'upgrade' && row['shopable'] == true,
-      ),
-    );
-  }
-  if (result.isEmpty) throw const FormatException('装备列表为空');
-  return ItemCatalog(result);
-}
-
 List<Guide> guidesFrom(Object? data, int hero) {
   final guides = <Guide>[];
   for (final row in rows(data)) {
@@ -374,38 +312,12 @@ String compactResponse(
     return jsonEncode([for (final row in rows(json)) _compactBuild(row)]);
   }
   if (path.endsWith('/heroes')) {
-    heroesFrom(json);
-    return jsonEncode([
-      for (final row in rows(json))
-        pick(row, [
-          'id',
-          'name',
-          'search_name',
-          'items',
-          'images',
-          'description',
-        ]),
-    ]);
+    final reduced = compactHeroes(json);
+    heroesFrom(reduced);
+    return jsonEncode(reduced);
   }
   if (path.endsWith('/items')) {
-    final reduced = [
-      for (final row in rows(json))
-        if (row['type'] == 'upgrade' || row['type'] == 'ability')
-          {
-            ...pick(row, [
-              'id',
-              'name',
-              'class_name',
-              'type',
-              'shopable',
-              'cost',
-              'shop_image_webp',
-              'image_webp',
-              'item_slot_type',
-            ]),
-            'description': {'desc': plain(fields(row['description'])['desc'])},
-          },
-    ];
+    final reduced = compactItems(json);
     itemsFrom(reduced);
     return jsonEncode(reduced);
   }

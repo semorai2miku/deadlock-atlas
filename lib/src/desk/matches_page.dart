@@ -447,11 +447,12 @@ class _NameResults extends StatelessWidget {
           query: desk.api.searchPlayers(name),
           builder: (context, data, _) {
             final results = data.value.entries.toList();
-            if (results.isEmpty)
+            if (results.isEmpty) {
               return const LumaStatus.empty(
                 title: '未找到玩家',
                 message: '可用好友代码或数字 Steam ID 精确查询。',
               );
+            }
             return ListView.builder(
               itemCount: results.length,
               itemBuilder: (context, i) {

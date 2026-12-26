@@ -3,9 +3,11 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:drift/native.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:luma/foundation.dart';
 import 'package:luma/network.dart';
+import 'package:luma/src/atlas/catalog.dart';
 import 'package:luma/src/atlas/matches.dart';
 import 'package:luma/src/atlas/statistics.dart';
 import 'package:luma/src/deadlock/api.dart';
@@ -132,6 +134,25 @@ void main() {
   test('英雄、装备统计和近期社区方案', () async {
     final catalog = await read(api.items());
     expect(catalog.shop, isNotEmpty);
+    final heroes = await read(api.heroes());
+    final mapped = heroes.values
+        .where((hero) => catalog.weapons.containsKey(hero.weapon))
+        .length;
+    expect(mapped, greaterThan(25));
+    expect(
+      catalog.shop.every((e) => e.kind == ItemKind.standard && e.inShop),
+      isTrue,
+    );
+    expect(catalog.ofKind(ItemKind.enhanced).length, greaterThan(100));
+    expect(catalog.ofKind(ItemKind.corrupted).length, greaterThan(50));
+    expect(catalog.ofKind(ItemKind.legendary), isNotEmpty);
+    // 只输出素材覆盖数量，便于手动核查版本变化。
+    debugPrint(
+      '素材覆盖 · 主武器 $mapped/${heroes.length}  · ${[for (final category in ItemKind.values) "${category.title} ${catalog.ofKind(category).length}"].join("  ")}',
+    );
+    debugPrint(
+      '素材文档字符数 ${(await cache.read(api.items().resource))?.body.length}',
+    );
     final period = SampleWindow();
     final samples = await read(api.heroStats(period));
     expect(samples.length, greaterThan(10));

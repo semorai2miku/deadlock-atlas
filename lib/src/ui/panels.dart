@@ -72,6 +72,59 @@ class LumaGroup extends StatelessWidget {
   );
 }
 
+/// 为包含自适应表格、图形的详情提供有限宽度，避免预估子树的固有尺寸。
+class LumaDetailDialog extends StatelessWidget {
+  const LumaDetailDialog({
+    required this.title,
+    required this.content,
+    required this.actions,
+    this.maxWidth = 660,
+    super.key,
+  });
+  final Widget title;
+  final Widget content;
+  final List<Widget> actions;
+  final double maxWidth;
+  @override
+  Widget build(BuildContext context) {
+    final gap = MediaQuery.sizeOf(context).width < 560 ? 14.0 : 24.0;
+    return Dialog(
+      insetPadding: EdgeInsets.all(gap),
+      constraints: BoxConstraints(maxWidth: maxWidth),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Flexible(
+            child: SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(gap, gap, gap, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  DefaultTextStyle.merge(
+                    style: context.type.titleLarge,
+                    child: title,
+                  ),
+                  SizedBox(height: gap),
+                  content,
+                ],
+              ),
+            ),
+          ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(gap, 4, gap, 12),
+            child: Wrap(
+              alignment: WrapAlignment.end,
+              spacing: 8,
+              children: actions,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class LumaTile extends StatelessWidget {
   const LumaTile({
     required this.icon,

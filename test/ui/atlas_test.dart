@@ -180,7 +180,9 @@ void main() {
     await tester.enterText(find.byType(TextField), 'chiyan');
     await tester.pumpAndSettle();
     await tap(tester, '炽焱');
-    expect(find.text('燃烧弹'), findsOneWidget);
+    expect(find.text('初始属性'), findsOneWidget);
+    expect(find.text('54.5'), findsOneWidget);
+    expect(find.textContaining('燃烧弹'), findsOneWidget);
     await tap(tester, '查看出装');
     expect(find.text('1,150 场  ·  胜率 53.7%'), findsOneWidget);
     await tap(tester, '高分局');
