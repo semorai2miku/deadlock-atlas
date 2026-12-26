@@ -174,7 +174,8 @@ class ProfilePage extends StatefulWidget {
 }
 
 class _ProfilePageState extends State<ProfilePage> {
-  int _refresh = 0;
+  bool _all = false;
+  bool _expanded = false;
   Future<void> _remove() async {
     final desk = AtlasScope.of(context);
     if (!await ask(
@@ -203,7 +204,7 @@ class _ProfilePageState extends State<ProfilePage> {
               : IconButton(
                   tooltip: '更新我的战绩',
                   icon: const Icon(Icons.refresh_rounded),
-                  onPressed: () => setState(() => _refresh++),
+                  onPressed: () => desk.refreshPlayer(account),
                 ),
         ),
         if (account == null) ...[
@@ -258,7 +259,7 @@ class _ProfilePageState extends State<ProfilePage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                PlayerHeader(account, refresh: _refresh),
+                PlayerHeader(account, refresh: desk.versionOf(account)),
                 const SizedBox(height: 12),
                 SelectableText('Steam ID    ${PlayerId.steam64(account)}'),
                 const SizedBox(height: 12),
@@ -284,7 +285,7 @@ class _ProfilePageState extends State<ProfilePage> {
           gap,
           QueryView<MatchHistory>(
             query: desk.api.history(account),
-            refreshKey: _refresh,
+            refreshKey: desk.versionOf(account),
             builder: (context, snapshot, _) {
               final history = snapshot.value;
               if (history.recent.isEmpty) {
@@ -295,12 +296,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   ),
                 );
               }
-              final byHero = <int, List<PlayedGame>>{};
-              for (final game in history.recent) {
-                (byHero[game.hero] ??= []).add(game);
-              }
-              final ordered = byHero.entries.toList()
-                ..sort((a, b) => b.value.length.compareTo(a.value.length));
+              final ordered = _all ? history.allHeroes : history.recentHeroes;
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -316,11 +312,44 @@ class _ProfilePageState extends State<ProfilePage> {
                   ),
                   gap,
                   LumaPanel(
-                    title: '常用英雄 · 近 ${history.recent.length} 场',
-                    child: LumaGroup(
+                    title: '常用英雄',
+                    trailing: DropdownButton<bool>(
+                      value: _all,
+                      isDense: true,
+                      underline: const SizedBox.shrink(),
+                      items: [
+                        DropdownMenuItem(
+                          value: false,
+                          child: Text('近 ${history.recent.length} 场'),
+                        ),
+                        DropdownMenuItem(
+                          value: true,
+                          child: Text('全部收录 (${history.games.length})'),
+                        ),
+                      ],
+                      onChanged: (v) => setState(() {
+                        _all = v ?? false;
+                        _expanded = false;
+                      }),
+                    ),
+                    child: Column(
                       children: [
-                        for (final entry in ordered.take(6))
-                          _HeroForm(entry.key, MatchHistory(entry.value)),
+                        LumaGroup(
+                          children: [
+                            for (final entry in ordered.take(
+                              _expanded ? ordered.length : 6,
+                            ))
+                              _HeroForm(entry.key, entry.value),
+                          ],
+                        ),
+                        if (ordered.length > 6)
+                          TextButton(
+                            onPressed: () =>
+                                setState(() => _expanded = !_expanded),
+                            child: Text(
+                              _expanded ? '收起' : '查看全部 ${ordered.length} 位英雄',
+                            ),
+                          ),
                       ],
                     ),
                   ),
@@ -337,7 +366,7 @@ class _ProfilePageState extends State<ProfilePage> {
 class _HeroForm extends StatelessWidget {
   const _HeroForm(this.id, this.history);
   final int id;
-  final MatchHistory history;
+  final Results history;
   @override
   Widget build(BuildContext context) {
     final desk = AtlasScope.of(context);
@@ -353,7 +382,7 @@ class _HeroForm extends StatelessWidget {
               children: [
                 Text(desk.heroName(id), style: context.type.titleSmall),
                 Text(
-                  '${history.games.length} 场  ·  ${history.wins} 胜 ${history.losses} 负',
+                  '${history.total} 场  ·  ${history.wins} 胜 ${history.losses} 负',
                   style: context.type.bodySmall,
                 ),
               ],

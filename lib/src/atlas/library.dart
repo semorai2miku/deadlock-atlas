@@ -63,12 +63,18 @@ final class Library {
   final List<int> recent;
   final List<SavedGuide> guides;
 
-  Library link(int? id) =>
-      Library(linkedAccount: id, recent: recent, guides: guides);
+  Library link(int? id) => Library(
+    linkedAccount: id,
+    recent: recent.where((v) => v != id).toList(),
+    guides: guides,
+  );
 
   Library remember(int id) => Library(
     linkedAccount: linkedAccount,
-    recent: <int>{id, ...recent}.take(8).toList(),
+    recent: <int>{
+      id,
+      ...recent,
+    }.where((v) => v != linkedAccount).take(8).toList(),
     guides: guides,
   );
 
@@ -111,6 +117,7 @@ final class LocalLibrary {
           entries
               .whereType<int>()
               .where(PlayerId.valid)
+              .where((value) => value != id)
               .toSet()
               .take(8)
               .toList(),

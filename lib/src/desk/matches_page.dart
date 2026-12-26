@@ -414,7 +414,6 @@ class _Timeline extends StatefulWidget {
 
 class _TimelineState extends State<_Timeline> {
   int _length = 20;
-  int _refresh = 0;
   @override
   Widget build(BuildContext context) {
     final state = AtlasScope.of(context);
@@ -437,7 +436,7 @@ class _TimelineState extends State<_Timeline> {
                 ),
               IconButton(
                 tooltip: '刷新战绩',
-                onPressed: () => setState(() => _refresh++),
+                onPressed: () => state.refreshPlayer(account),
                 icon: const Icon(Icons.refresh_rounded),
               ),
             ],
@@ -446,7 +445,7 @@ class _TimelineState extends State<_Timeline> {
         Expanded(
           child: QueryView<MatchHistory>(
             query: state.api.history(account),
-            refreshKey: _refresh,
+            refreshKey: state.versionOf(account),
             onData: (history) {
               if (history.games.isNotEmpty) state.remember(account);
             },
@@ -465,7 +464,7 @@ class _TimelineState extends State<_Timeline> {
                           children: [
                             PlayerHeader(
                               account,
-                              refresh: _refresh,
+                              refresh: state.versionOf(account),
                               action: mine
                                   ? IconButton(
                                       tooltip: '我的角色',

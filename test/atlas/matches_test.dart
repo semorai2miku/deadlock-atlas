@@ -84,6 +84,16 @@ void main() {
       0,
     );
   });
+
+  test('每位英雄的全部收录数据不会被最近 20 场截断', () {
+    final history = MatchHistory([
+      for (var i = 1; i <= 25; i++)
+        game(i, i <= 5 ? Outcome.win : Outcome.loss),
+    ]);
+    expect(history.recentHeroes.single.value.percentage, '0%');
+    expect(history.allHeroes.single.value.percentage, '20%');
+    expect(history.allHeroes.single.value.total, 25);
+  });
   test('不根据队伍猜胜负，缺失数据不补零', () {
     final h = historyFrom([
       {

@@ -89,6 +89,47 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('上次同步'), findsOneWidget);
     expect(find.text('60%'), findsOneWidget);
+    desk.select(Section.profile);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('上次同步'), findsOneWidget);
+    expect(
+      feeds.paths.where((p) => p.endsWith('/match-history')),
+      hasLength(2),
+    );
+    final reads = feeds.paths.length;
+    await tap(tester, '近 20 场');
+    await tap(tester, '全部收录 (25)');
+    expect(feeds.paths.length, reads);
+  });
+
+  testWidgets('更换关联后从历史移除该账号，清除最近查询和缓存均保留本机角色', (tester) async {
+    final prefs = MemoryPreferences();
+    final docs = MemoryDocuments();
+    await LocalLibrary(prefs)
+        .save(const Library(linkedAccount: 42, recent: [77, 88]));
+    final desk = await openAtlas(tester, preferences: prefs, documents: docs);
+    await tap(tester, '我的角色');
+    await tap(tester, '更换账号');
+    await tester.enterText(find.byType(TextField), '77');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('将替换当前关联的 42'), findsOneWidget);
+    await tap(tester, '确认关联');
+    expect(desk.current, 77);
+    expect(desk.library.recent, [88]);
+    expect(find.text('好友代码  77'), findsOneWidget);
+    await tap(tester, '设置');
+    await tap(tester, '清除最近查询');
+    await tap(tester, '清除');
+    expect(desk.library.recent, isEmpty);
+    expect(docs.values, isNotEmpty);
+    await tap(tester, '清理缓存');
+    await tap(tester, '清理');
+    expect(docs.values, isEmpty);
+    expect(desk.heroes, isEmpty);
+    expect((await LocalLibrary(prefs).load()).linkedAccount, 77);
+    await tap(tester, '战绩');
+    expect(desk.heroes, isNotEmpty);
+    expect(find.text('好友代码  77'), findsOneWidget);
   });
 
   testWidgets('按比赛号查看双方，点选参赛者进入战绩', (tester) async {

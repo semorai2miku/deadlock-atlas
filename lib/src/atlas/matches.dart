@@ -105,8 +105,44 @@ final class MatchHistory {
   MatchHistory._(this.games);
   final List<PlayedGame> games;
   late final recent = List<PlayedGame>.unmodifiable(games.take(20));
-  late final wins = recent.where((g) => g.outcome == Outcome.win).length;
-  late final losses = recent.where((g) => g.outcome == Outcome.loss).length;
+  late final _form = Results.of(recent);
+  int get scored => _form.scored;
+  int get wins => _form.wins;
+  int get losses => _form.losses;
+  double? get winRate => _form.winRate;
+  String get percentage => _form.percentage;
+
+  late final recentHeroes = _group(recent);
+  late final allHeroes = _group(games);
+
+  static List<MapEntry<int, Results>> _group(Iterable<PlayedGame> records) {
+    final groups = <int, List<PlayedGame>>{};
+    for (final game in records) {
+      (groups[game.hero] ??= []).add(game);
+    }
+    final result = groups.entries
+        .map((entry) => MapEntry(entry.key, Results.of(entry.value)))
+        .toList();
+    result.sort((a, b) {
+      final count = b.value.total.compareTo(a.value.total);
+      return count != 0 ? count : a.key.compareTo(b.key);
+    });
+    return List.unmodifiable(result);
+  }
+}
+
+/// 胜率始终按传入样本中胜负明确的场次计算，不在分组后重复截取 20 场。
+final class Results {
+  const Results(this.total, this.wins, this.losses);
+
+  factory Results.of(List<PlayedGame> records) => Results(
+    records.length,
+    records.where((g) => g.outcome == Outcome.win).length,
+    records.where((g) => g.outcome == Outcome.loss).length,
+  );
+  final int total;
+  final int wins;
+  final int losses;
   int get scored => wins + losses;
   double? get winRate => scored == 0 ? null : 100 * wins / scored;
 

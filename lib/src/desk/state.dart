@@ -28,6 +28,13 @@ class AtlasState extends ChangeNotifier {
   Section section = Section.matches;
   int selectedHero = 1;
   int guideRequest = 0;
+  final _playerVersions = <int, int>{};
+  int versionOf(int account) => _playerVersions[account] ?? 0;
+  void refreshPlayer(int account) {
+    _playerVersions[account] = versionOf(account) + 1;
+    notifyListeners();
+  }
+
   int revision = 0;
   final mountedPages = {Section.matches};
   final queryFocus = FocusNode();
@@ -48,21 +55,24 @@ class AtlasState extends ChangeNotifier {
 
   Future<void> loadHeroes() async {
     if (loadingHeroes || _closed) return;
+    final requestedRevision = revision;
     loadingHeroes = true;
     heroError = false;
     notifyListeners();
     try {
       await for (final data in api.heroes().open()) {
-        if (_closed) return;
+        if (_closed || revision != requestedRevision) return;
         heroes = data.value;
         heroError = data.failure != null;
         notifyListeners();
       }
     } on Exception {
-      heroError = true;
+      if (revision == requestedRevision) heroError = true;
     } finally {
-      loadingHeroes = false;
-      if (!_closed) notifyListeners();
+      if (!_closed && revision == requestedRevision) {
+        loadingHeroes = false;
+        notifyListeners();
+      }
     }
   }
 
@@ -81,6 +91,9 @@ class AtlasState extends ChangeNotifier {
   }
 
   void viewPlayer(int? id) {
+    if (current != id && current != library.linkedAccount) {
+      _playerVersions.remove(current);
+    }
     current = id;
     select(Section.matches);
   }
@@ -108,7 +121,10 @@ class AtlasState extends ChangeNotifier {
         if (_closed) return false;
         final changed = next.linkedAccount != library.linkedAccount;
         library = next;
-        if (changed) current = next.linkedAccount;
+        if (changed) {
+          current = next.linkedAccount;
+          _playerVersions.removeWhere((id, _) => id != current);
+        }
         notifyListeners();
         return true;
       } on Exception {
@@ -132,6 +148,9 @@ class AtlasState extends ChangeNotifier {
     await api.cache.clear();
     if (_closed) return;
     heroes = const {};
+    loadingHeroes = false;
+    _playerVersions.clear();
+    heroError = false;
     mountedPages
       ..clear()
       ..add(section);
