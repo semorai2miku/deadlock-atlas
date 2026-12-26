@@ -195,7 +195,8 @@ class _HistoryViewState extends State<_HistoryView> {
                           Padding(
                             padding: EdgeInsets.symmetric(vertical: gap + 5),
                             child: _Overview(
-                              history,
+                              _log.selection,
+                              filtered: _filter != noFilters,
                               account: account,
                               inline: layout.inline,
                               roomy: layout.roomy,
@@ -224,13 +225,6 @@ class _HistoryViewState extends State<_HistoryView> {
                             value: _filter,
                             onChanged: _setFilter,
                           ),
-                          if (_filter != noFilters && _page.total != 0) ...[
-                            const SizedBox(height: 10),
-                            Text(
-                              '筛选结果  ${_page.total} 场  ·  ${_log.results.wins} 胜 ${_log.results.losses} 负  ·  胜率 ${_log.results.percentage}',
-                              style: context.type.bodySmall,
-                            ),
-                          ],
                           const SizedBox(height: 12),
                         ],
                       ],
@@ -286,11 +280,13 @@ class _HistoryViewState extends State<_HistoryView> {
 class _Overview extends StatelessWidget {
   const _Overview(
     this.history, {
+    required this.filtered,
     required this.account,
     required this.inline,
     required this.roomy,
   });
   final MatchHistory history;
+  final bool filtered;
   final int account;
   final bool inline;
   final bool roomy;
@@ -324,25 +320,27 @@ class _Overview extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         metric(
-          '整体胜率',
+          filtered ? '胜率' : '整体胜率',
           overall.percentage,
-          '全部模式 · ${overall.wins} 胜 ${overall.losses} 负\n胜负明确的 ${overall.scored} 场计入胜率',
+          '${overall.wins} 胜 ${overall.losses} 负\n胜负明确的 ${overall.scored} 场计入胜率',
         ),
         SizedBox(width: roomy ? 44 : 30),
         metric(
-          '综合 KDA',
+          filtered ? 'KDA' : '综合 KDA',
           history.overallKda?.toStringAsFixed(2) ?? '—',
           '按战绩完整且胜负明确的比赛计算\n总击杀与助攻之和 ÷ 总死亡，零死亡按 1 计',
         ),
         SizedBox(width: roomy ? 44 : 30),
         metric(
-          '收录场次',
+          filtered ? '对局场次' : '收录场次',
           amount(overall.total),
-          '全部已收录的公开对局，按比赛号去重\n包括 ${overall.total - overall.scored} 场未计入胜率的对局',
+          '当前范围内的公开对局，按比赛号去重\n包括 ${overall.total - overall.scored} 场未计入胜率的对局',
         ),
       ],
     );
-    final strip = FormStrip(history, account: account, stripOnly: true);
+    final strip = history.games.isEmpty
+        ? const SizedBox.shrink()
+        : FormStrip(history, account: account, stripOnly: true);
     if (!inline) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,

@@ -1,25 +1,24 @@
 import 'package:luma/src/atlas/matches.dart';
 
-/// 先对完整历史取交集，再分页。切换条件和页数不改变战绩概览的样本。
+/// 概览和列表共享同一份筛选结果，翻页只截取列表。
 final class BattleLog {
   BattleLog(
     MatchHistory history, {
     int? hero,
     MatchKind? mode,
     Outcome? outcome,
-  }) : games = hero == null && mode == null && outcome == null
-           ? history.games
-           : List.unmodifiable(
-               history.games.where(
-                 (game) =>
-                     (hero == null || game.hero == hero) &&
-                     (mode == null || game.kind == mode) &&
-                     (outcome == null || game.outcome == outcome),
-               ),
+  }) : selection = hero == null && mode == null && outcome == null
+           ? history
+           : history.where(
+               (game) =>
+                   (hero == null || game.hero == hero) &&
+                   (mode == null || game.kind == mode) &&
+                   (outcome == null || game.outcome == outcome),
              );
 
-  final List<PlayedGame> games;
-  late final results = Results.of(games);
+  final MatchHistory selection;
+  List<PlayedGame> get games => selection.games;
+  Results get results => selection.overall;
 
   BattlePage page(int number, {int size = 10}) {
     if (size < 1) throw ArgumentError.value(size, 'size');

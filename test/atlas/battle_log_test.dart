@@ -35,7 +35,7 @@ void main() {
       ),
   ]);
 
-  test('概览统计全部有结果的比赛，筛选和分页只影响清单', () {
+  test('筛选改变概览和近期走势，翻页不改变筛选样本', () {
     expect(sample.overall.total, 47);
     expect(sample.overall.scored, 45);
     expect(sample.overall.percentage, '44.4%');
@@ -50,6 +50,11 @@ void main() {
     );
     expect(log.games.length, 10);
     expect(log.results.percentage, '100%');
+    expect(log.selection.recent, log.games);
+    expect(log.selection.overallKda, 3.5);
+    expect(log.selection.percentage, '100%');
+    expect(BattleLog(sample).selection, same(sample));
+    expect(BattleLog(sample, hero: 99).selection.overallKda, isNull);
     expect(log.page(1).games.first.id, 19);
     expect(sample.overall.wins, 20);
     final empty = BattleLog(sample, hero: 1, mode: MatchKind.ranked);

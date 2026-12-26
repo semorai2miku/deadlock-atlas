@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:luma/luma_ui.dart';
 import 'package:luma/src/atlas/battle_log.dart';
 import 'package:luma/src/atlas/matches.dart';
@@ -75,7 +76,7 @@ class BattlePager extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LumaResponsive(
     select: (width) =>
-        (full: width >= 595, count: width >= 410, sizes: width >= 300),
+        (full: width >= 770, count: width >= 500, sizes: width >= 380),
     builder: (layout) {
       final current = page.number;
       return Padding(
@@ -142,9 +143,7 @@ class BattlePager extends StatelessWidget {
                         ),
                       ),
                     ),
-                  )
-            else
-              Text('$current / ${page.count}', style: context.type.labelLarge),
+                  ),
             IconButton(
               tooltip: '下一页',
               onPressed: current < page.count
@@ -152,9 +151,100 @@ class BattlePager extends StatelessWidget {
                   : null,
               icon: const Icon(Icons.chevron_right_rounded),
             ),
+            const SizedBox(width: 6),
+            _PageJump(page: page, onPage: onPage),
           ],
         ),
       );
     },
   );
+}
+
+/// 只有提交时才翻页，输入多位数时不预取中间页。
+class _PageJump extends StatefulWidget {
+  const _PageJump({required this.page, required this.onPage});
+  final BattlePage page;
+  final ValueChanged<int> onPage;
+
+  @override
+  State<_PageJump> createState() => _PageJumpState();
+}
+
+class _PageJumpState extends State<_PageJump> {
+  late final _input = TextEditingController(text: '${widget.page.number}');
+  final _focus = FocusNode();
+
+  @override
+  void didUpdateWidget(_PageJump oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.page != oldWidget.page) _reset();
+  }
+
+  void _reset() {
+    _input.text = '${widget.page.number}';
+  }
+
+  void _submit() {
+    final n = int.tryParse(_input.text);
+    _focus.unfocus();
+    if (n == null) return _reset();
+    final target = n.clamp(1, widget.page.count);
+    if (target == widget.page.number) return _reset();
+    widget.onPage(target);
+  }
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    _input.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final count = widget.page.count;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Tooltip(
+          message: '输入页码，按回车跳转（1–$count）',
+          child: SizedBox(
+            width: count >= 1000 ? 70 : 54,
+            height: 36,
+            child: TextField(
+              key: const Key('page-input'),
+              controller: _input,
+              focusNode: _focus,
+              textAlign: TextAlign.center,
+              textAlignVertical: TextAlignVertical.center,
+              selectAllOnFocus: true,
+              keyboardType: TextInputType.number,
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(7),
+              ],
+              onSubmitted: (_) => _submit(),
+              style: context.type.labelLarge,
+              decoration: const InputDecoration(
+                hintText: '页码',
+                isDense: true,
+                contentPadding: EdgeInsets.symmetric(
+                  horizontal: 3,
+                  vertical: 8,
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 6),
+        Text('/ $count', style: context.type.labelLarge),
+        IconButton(
+          key: const Key('page-go'),
+          tooltip: '跳转到指定页',
+          onPressed: _submit,
+          icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+        ),
+      ],
+    );
+  }
 }

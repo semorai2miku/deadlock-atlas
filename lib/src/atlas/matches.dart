@@ -121,6 +121,11 @@ final class MatchHistory {
 
   MatchHistory._(this.games);
   final List<PlayedGame> games;
+
+  /// 从已去重、按时间倒序的记录中取子集，保留时间顺序，避免重复排序。
+  MatchHistory where(bool Function(PlayedGame) include) =>
+      MatchHistory._(List.unmodifiable(games.where(include)));
+
   late final recent = List<PlayedGame>.unmodifiable(games.take(20));
   late final overall = Results.of(games);
   late final overallKda = _kda(games);

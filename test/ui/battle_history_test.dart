@@ -105,18 +105,57 @@ void main() {
     );
   });
 
-  testWidgets('只提供英雄和天梯、匹配、乱斗筛选，筛选后回到第一页', (tester) async {
+  testWidgets('直接跳转到省略页，回车与按钮共用范围限制，筛选后复位', (tester) async {
+    final sample = SampleFeeds()..games = 165;
+    await openHistory(tester, sample: sample);
+    final input = find.byKey(const Key('page-input'));
+    String number() => tester.widget<TextField>(input).controller!.text;
+    expect(number(), '1');
+    expect(find.byKey(const Key('page-12')), findsNothing);
+    await tester.enterText(input, '12');
+    await settleStats(tester);
+    expect(sample.battleDetails, hasLength(1));
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await settleStats(tester);
+    expect(find.byKey(const Key('match-100054')), findsOneWidget);
+    expect(number(), '12');
+    await tester.enterText(input, '999');
+    await tester.tap(find.byKey(const Key('page-go')));
+    await settleStats(tester);
+    expect(number(), '17');
+    expect(find.byKey(const Key('match-100004')), findsOneWidget);
+    await tester.tap(find.byTooltip('上一页'));
+    await settleStats(tester);
+    expect(number(), '16');
+    await choose(tester, 'mode', '匹配');
+    expect(number(), '1');
+    await tester.enterText(input, '0');
+    await tester.tap(find.byKey(const Key('page-go')));
+    await settleStats(tester);
+    expect(number(), '1');
+  });
+
+  testWidgets('按模式与英雄筛选时，胜率、KDA 和走势一起切换，翻页保持样本', (tester) async {
     final sample = SampleFeeds();
     await openHistory(tester, sample: sample);
     await tester.tap(find.byTooltip('下一页'));
     await settleStats(tester);
     await choose(tester, 'mode', '匹配');
-    expect(find.textContaining('筛选结果  5 场  ·  5 胜 0 负'), findsOneWidget);
+    expect(find.textContaining('筛选结果'), findsNothing);
+    expect(find.text('100%'), findsOneWidget);
+    expect(find.text('5.15'), findsOneWidget);
+    expect(find.textContaining('近 5 场胜率  100%'), findsOneWidget);
     await choose(tester, 'mode', '乱斗');
-    expect(find.textContaining('筛选结果  5 场  ·  0 胜 5 负'), findsOneWidget);
+    expect(find.text('0%'), findsOneWidget);
+    expect(find.text('6.00'), findsOneWidget);
     await choose(tester, 'mode', '天梯');
-    expect(find.textContaining('筛选结果  15 场'), findsOneWidget);
+    expect(find.text('共 15 场'), findsOneWidget);
+    expect(find.text('66.7%'), findsOneWidget);
+    expect(find.text('5.20'), findsOneWidget);
     expect(find.byKey(const Key('match-100024')), findsOneWidget);
+    await tester.tap(find.byTooltip('下一页'));
+    await settleStats(tester);
+    expect(find.text('5.20'), findsOneWidget);
     await tester.tap(find.byKey(const Key('filter-hero')));
     await tester.pumpAndSettle();
     await tester.enterText(
@@ -126,18 +165,22 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('hero-option-1')));
     await settleStats(tester);
-    expect(find.textContaining('筛选结果  3 场'), findsOneWidget);
+    expect(find.text('共 3 场'), findsOneWidget);
+    expect(find.text('3.13'), findsOneWidget);
     expect(find.byKey(const Key('filter-outcome')), findsNothing);
-    expect(find.text('60%'), findsOneWidget);
+    expect(find.text('66.7%'), findsOneWidget);
     await tester.tap(find.byKey(const Key('filter-mode')));
     await tester.pumpAndSettle();
     expect(find.text('人机'), findsNothing);
     await tester.tap(find.text('乱斗').hitTestable().first);
     await settleStats(tester);
     expect(find.text('没有符合条件的对局'), findsOneWidget);
+    expect(find.text('3.13'), findsNothing);
     await tester.tap(find.text('清空筛选'));
     await settleStats(tester);
     expect(find.text('共 25 场'), findsOneWidget);
+    expect(find.text('60%'), findsOneWidget);
+    expect(find.text('5.38'), findsOneWidget);
     expect(find.byKey(const Key('match-100024')), findsOneWidget);
   });
 
