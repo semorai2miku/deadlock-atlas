@@ -121,6 +121,32 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('宽屏的同价三类各排四件，缩放后不重复请求物品', (tester) async {
+    final feeds = await _open(tester);
+    tester.view.physicalSize = const Size(1580, 940);
+    await tester.pumpAndSettle();
+    final heading = tester.getCenter(find.text('3,200'));
+    final names = find.textContaining(RegExp(r'^装备[0-9]+$'));
+    final visibleRows = <int, List<double>>{};
+    for (final element in names.evaluate()) {
+      final box = element.renderObject! as RenderBox;
+      final center = box.localToGlobal(box.size.center(Offset.zero));
+      if (center.dy > heading.dy) {
+        (visibleRows[center.dy.round()] ??= []).add(center.dx);
+      }
+    }
+    final row = visibleRows[(visibleRows.keys.toList()..sort()).first]!;
+    expect(row, hasLength(12));
+    final board = tester.getRect(find.byType(ItemBoard));
+    for (var lane = 0; lane < 3; lane++) {
+      final start = board.left + board.width * lane / 3;
+      final end = start + board.width / 3;
+      expect(row.where((x) => x >= start && x < end), hasLength(4));
+    }
+    expect(feeds.paths.where((s) => s.endsWith('/assets/items')), hasLength(1));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('搜索属性和效果，详情区分基础、主动、被动，合成在同一层来回切换', (tester) async {
     await _open(tester);
     for (final term in ['冷却时间', '叠加', '开启后']) {
@@ -142,6 +168,15 @@ void main() {
       '合成材料',
     ]) {
       expect(find.text(text), findsOneWidget, reason: text);
+    }
+    for (final hidden in ['常用英雄', '模拟出装', '资料来自', '数据来源']) {
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('item-detail')),
+          matching: find.textContaining(hidden),
+        ),
+        findsNothing,
+      );
     }
     final related = find.byKey(const ValueKey('related-1'));
     await tester.ensureVisible(related);
