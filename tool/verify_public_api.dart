@@ -44,21 +44,31 @@ void main() {
   test('官方公告与中文正文存入独立归档，可从数据库读取', () async {
     await book.start();
     expect(book.officialError, isNull);
-    expect(book.chineseError, isNull);
     expect(book.storageError, isFalse);
     final log = book.journal;
+    final saved = await archive.read();
     expect(log.official, isNotEmpty);
+    expect(saved.where((e) => !e.chinese), hasLength(log.official.length));
+    expect(saved.where((e) => e.chinese), hasLength(log.chinese.length));
+    final first = log.official.first;
+    expect(saved.singleWhere((e) => e.link == first.link).text, first.text);
+    debugPrint(
+      '已入库 · 官方 ${log.official.length} 条 · 专栏 ${log.chinese.length} 篇 · 可配对 ${log.official.where((o) => log.translation(o) != null).length} 条',
+    );
+    expect(
+      book.chineseError,
+      isNull,
+      reason: log.chinese.isEmpty ? '中文专栏目录未返回' : '中文目录已入库，最新正文未返回',
+    );
     expect(log.chinese, isNotEmpty);
     final latest = log.chinese.first;
     expect(latest.articleText, isNotEmpty);
     expect(
-      (await archive.read())
-          .firstWhere((e) => e.link == latest.link)
-          .articleText,
+      saved.singleWhere((e) => e.link == latest.link).articleText,
       latest.articleText,
     );
     debugPrint(
-      '官方 ${log.official.length} 条 · 专栏 ${log.chinese.length} 篇 · 最新正文 ${latest.articleText!.length} 字 · 最新公告匹配中文 ${log.translation(log.official.first) != null}',
+      '最新正文 ${latest.articleText!.length} 字 · 最新公告匹配中文 ${log.translation(first) != null}',
     );
   });
 

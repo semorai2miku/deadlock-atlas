@@ -12,6 +12,7 @@ import 'package:luma/src/desk/state.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../test/support/atlas_host.dart';
+import 'record_dashboard.dart';
 import 'render_previews.dart' show loadWindowsFonts;
 
 /// 仅给演示数据匹配已缓存的素材。截图中没有真实用户或真实比赛数据。
@@ -194,6 +195,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('edit-home')));
     await shot('edit-dark');
+    if (const bool.fromEnvironment('ATLAS_PREVIEW_MOTION')) {
+      await recordDashboard(tester, key);
+    }
     final origin = tester.getCenter(
       find.byKey(const ValueKey('enabled-recent')),
     );
