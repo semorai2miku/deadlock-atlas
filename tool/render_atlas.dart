@@ -190,6 +190,29 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('深色'));
     await shot('dark');
+    desk.select(Section.home);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('edit-home')));
+    await shot('edit-dark');
+    final origin = tester.getCenter(
+      find.byKey(const ValueKey('enabled-recent')),
+    );
+    final destination = tester.getCenter(
+      find.byKey(const ValueKey('enabled-leaders')),
+    );
+    final drag = await tester.startGesture(origin);
+    await drag.moveBy(const Offset(24, 0));
+    await tester.pump();
+    await drag.moveTo(
+      Offset.lerp(origin, destination, .60)! + const Offset(0, -36),
+    );
+    await shot('snap');
+    await drag.up();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('取消'));
+    await tester.pumpAndSettle();
+    desk.select(Section.profile);
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('sidebar-toggle')));
     await shot('collapsed');
     await tester.tap(find.byKey(const Key('filter-mode')));

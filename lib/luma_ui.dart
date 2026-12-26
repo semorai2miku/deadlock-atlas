@@ -8,5 +8,6 @@ export 'src/ui/panels.dart';
 export 'src/ui/range_picker.dart';
 export 'src/ui/responsive.dart';
 export 'src/ui/select.dart';
+export 'src/ui/snap_grid.dart';
 export 'src/ui/status.dart';
 export 'src/ui/theme.dart';

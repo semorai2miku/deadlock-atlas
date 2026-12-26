@@ -19,12 +19,44 @@ import 'package:luma/src/desk/updates_page.dart';
 import 'package:luma/src/desk/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
-class HomePage extends StatelessWidget {
+class HomePage extends StatefulWidget {
   const HomePage({super.key});
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  bool _editing = false;
+  void _edit() => setState(() => _editing = true);
 
   @override
   Widget build(BuildContext context) {
     final layout = AtlasScope.of(context).library.dashboard;
+    return AnimatedSwitcher(
+      duration: context.reduceMotion
+          ? Duration.zero
+          : const Duration(milliseconds: 175),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      layoutBuilder: (current, previous) => Stack(
+        fit: StackFit.expand,
+        children: [
+          for (final old in previous)
+            ExcludeFocus(child: IgnorePointer(child: old)),
+          ?current,
+        ],
+      ),
+      child: _editing
+          ? DashboardEditor(
+              initial: layout,
+              onClose: () => setState(() => _editing = false),
+              preview: (block) => _HomeTile(block, preview: true),
+            )
+          : _normal(context, layout),
+    );
+  }
+
+  Widget _normal(BuildContext context, Dashboard layout) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -40,7 +72,7 @@ class HomePage extends StatelessWidget {
               ),
               TextButton.icon(
                 key: const Key('edit-home'),
-                onPressed: () => editDashboard(context),
+                onPressed: _edit,
                 icon: const Icon(Icons.tune_rounded, size: 20),
                 label: const Text('编辑首页'),
               ),
@@ -51,7 +83,7 @@ class HomePage extends StatelessWidget {
           child: layout.blocks.isEmpty
               ? Center(
                   child: FilledButton.icon(
-                    onPressed: () => editDashboard(context),
+                    onPressed: _edit,
                     icon: const Icon(Icons.add_rounded),
                     label: const Text('添加首页组件'),
                   ),
@@ -94,30 +126,37 @@ class HomePage extends StatelessWidget {
 }
 
 class _HomeTile extends StatelessWidget {
-  const _HomeTile(this.entry, {super.key});
+  const _HomeTile(this.entry, {this.preview = false, super.key});
+  final bool preview;
   final HomeBlock entry;
   @override
   Widget build(BuildContext context) {
     final desk = AtlasScope.of(context);
     final linked = desk.library.linkedAccount;
-    Widget panel(Widget content, Section section, {String? title}) => LumaPanel(
-      title: title ?? entry.label,
-      trailing: IconButton(
-        tooltip: '查看更多${title ?? entry.label}',
-        onPressed: () {
-          if (section == Section.guides && desk.library.guides.isNotEmpty) {
-            desk.showSavedGuides();
-          } else if (section == Section.matches) {
-            desk.viewPlayer(null);
-          } else {
-            desk.select(section);
-          }
-        },
-        icon: const Icon(Icons.arrow_forward_rounded, size: 19),
-        visualDensity: VisualDensity.compact,
-      ),
-      child: content,
-    );
+    Widget panel(Widget content, Section section, {String? title}) => preview
+        ? Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            child: content,
+          )
+        : LumaPanel(
+            title: title ?? entry.label,
+            trailing: IconButton(
+              tooltip: '查看更多${title ?? entry.label}',
+              onPressed: () {
+                if (section == Section.guides &&
+                    desk.library.guides.isNotEmpty) {
+                  desk.showSavedGuides();
+                } else if (section == Section.matches) {
+                  desk.viewPlayer(null);
+                } else {
+                  desk.select(section);
+                }
+              },
+              icon: const Icon(Icons.arrow_forward_rounded, size: 19),
+              visualDensity: VisualDensity.compact,
+            ),
+            child: content,
+          );
 
     Widget history(int account, Widget Function(MatchHistory) builder) =>
         QueryView<MatchHistory>(
@@ -155,6 +194,22 @@ class _HomeTile extends StatelessWidget {
     switch (entry) {
       case HomeBlock.profile:
         if (linked == null) return const _LinkBanner();
+        if (preview) {
+          return Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                PlayerHeader(linked, refresh: desk.versionOf(linked)),
+                const SizedBox(height: 10),
+                history(
+                  linked,
+                  (data) => FormStrip(data, account: linked, stripOnly: true),
+                ),
+              ],
+            ),
+          );
+        }
         return LumaPanel(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
