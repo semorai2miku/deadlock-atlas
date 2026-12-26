@@ -23,6 +23,23 @@ migrate_working_dir/
 # is commented out by default.
 #.vscode/
 
+# Local credentials and release signing material
+.env
+.env.*
+!.env.example
+!.env.sample
+!.env.template
+key.properties
+*.jks
+*.keystore
+*.p8
+*.p12
+*.pfx
+*.key
+*.pem
+*.mobileprovision
+*.provisionprofile
+
 # Flutter/Dart/Pub related
 **/doc/api/
 **/ios/Flutter/.last_build_id

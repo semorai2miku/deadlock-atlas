@@ -52,3 +52,9 @@ flutter build apk --release --split-per-abi
 Windows 需要保留 `build/windows/x64/runner/Release` 整个目录，双击其中的 `luma.exe`。Android 安装包位于 `build/app/outputs/flutter-apk`，一般手机使用 `app-arm64-v8a-release.apk`。模拟器使用与其 CPU 架构对应的包。
 
 当前显示名为 Luma UI，包标识为 `dev.semorai.luma`。Android Release 仍使用本机开发签名。对外分发前要确定最终标识、版本和独立签名，密钥不得入库。
+
+## 开源与凭据
+
+本仓库可独立发布。公开内容域名、GitHub Releases 地址和验签公钥可随客户端分发。即使通过 `--dart-define` 注入，编译进客户端的值也应视为公开。不要在客户端放入发布令牌、管理员凭据、付费 API 的私密密钥或签名私钥。
+
+本地配置示例使用 `.env.example`，只写占位值。忽略规则只能预防误添加文件。首次公开前检查暂存区、历史提交和发布附件，发现已提交的凭据应先撤销或轮换。
