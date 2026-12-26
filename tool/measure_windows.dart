@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' show FramePhase, FrameTiming;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:luma/foundation.dart';
 import 'package:luma/luma_ui.dart';
@@ -207,6 +208,45 @@ Future<void> _measureDrags(String size) async {
   }
 }
 
+/// 在独立测试窗口内分发手势，覆盖每秒多次换向，不移动系统鼠标。
+Future<void> _rankDrag(AtlasState state) async {
+  state.select(Section.stats);
+  await _wait(850);
+  _widget<OutlinedButton>(const Key('meta-rank')).onPressed!();
+  await _wait(1450);
+  final slider = _element((w) => w is RangeSlider);
+  final box = slider.findRenderObject()! as RenderBox;
+  final origin = box.localToGlobal(Offset(24, box.size.height / 2));
+  final distance = box.size.width - 48;
+  final binding = WidgetsBinding.instance;
+  var highest = 0.0;
+  final initial = _widget<ChoiceChip>(const ValueKey('rank-tier-5'));
+  var previous = origin;
+  await _sample('rankDrag', () async {
+    binding.handlePointerEvent(PointerDownEvent(pointer: 17, position: origin));
+    for (var i = 0; i < 240; i++) {
+      final part = 1 - ((i % 60) - 30).abs() / 30;
+      final point = origin + Offset(distance * .91 * part, 0);
+      binding.handlePointerEvent(
+        PointerMoveEvent(pointer: 17, position: point, delta: point - previous),
+      );
+      previous = point;
+      await _wait(8);
+      final value = (slider.widget as RangeSlider).values.start;
+      if (value > highest) highest = value;
+    }
+    binding.handlePointerEvent(PointerUpEvent(pointer: 17, position: previous));
+  });
+  final end = (slider.widget as RangeSlider).values.start;
+  if (highest < 45 || end > 5) throw StateError('Drag failed: $highest / $end');
+  _measurements['highest'] = highest;
+  _measurements['end'] = end;
+  _measurements['sameShortcut'] = identical(
+    initial,
+    _widget<ChoiceChip>(const ValueKey('rank-tier-5')),
+  );
+}
+
 Future<void> main() async {
   final binding = WidgetsFlutterBinding.ensureInitialized();
   binding.addTimingsCallback(_frames.addAll);
@@ -268,7 +308,9 @@ Future<void> main() async {
     final mode = Platform.environment['ATLAS_WINDOW_PROBE'] ?? 'all';
     // SC_MAXIMIZE changes the hidden window's presentation state. The steady
     // run skips it to preserve the same conditions as older frame samples.
-    if (mode == 'items') {
+    if (mode == 'rank') {
+      await _rankDrag(state);
+    } else if (mode == 'items') {
       state.select(Section.catalog);
       await _wait(400);
       _widget<SegmentedButton<bool>>().onSelectionChanged!({true});

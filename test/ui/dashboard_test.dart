@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:luma/src/atlas/dashboard.dart';
 import 'package:luma/src/atlas/library.dart';
+import 'package:luma/src/atlas/matches.dart';
 import 'package:luma/src/atlas/meta.dart';
 import 'package:luma/src/desk/rank_icon.dart';
 import 'package:luma/src/desk/sidebar.dart';
@@ -186,6 +187,43 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('快速换向跟随当前坐标，不重建未选快捷项，释放后对齐最近一档', (tester) async {
+    final sample = SampleFeeds();
+    final desk = await openAtlas(tester, sample: sample);
+    desk.select(Section.stats);
+    await tester.pumpAndSettle();
+    await _tap(tester, find.byKey(const Key('meta-rank')));
+    final bar = find.byType(RangeSlider);
+    final tier = find.byKey(const ValueKey('rank-tier-5'));
+    final original = tester.widget<ChoiceChip>(tier);
+    final box = tester.getRect(bar);
+    final start = box.centerLeft + const Offset(24, 0);
+    final gesture = await tester.startGesture(start);
+    final stats = sample.paths.where((p) => p.endsWith('hero-stats')).length;
+    bool sawFraction = false;
+    double last = 0;
+    for (var i = 0; i < 32; i++) {
+      final ratio = i.isEven ? .731 : .223;
+      await gesture.moveTo(start + Offset((box.width - 48) * ratio, 0));
+      await tester.pump(const Duration(milliseconds: 8));
+      last = tester.widget<RangeSlider>(bar).values.start;
+      expect(last, closeTo(65 * ratio, 2));
+      sawFraction |= last != last.roundToDouble();
+      expect(tester.widget<ChoiceChip>(tier), same(original));
+    }
+    expect(sawFraction, isTrue);
+    await gesture.up();
+    await tester.pump();
+    expect(tester.widget<RangeSlider>(bar).values.start, last.round());
+    expect(
+      sample.paths.where((p) => p.endsWith('hero-stats')),
+      hasLength(stats),
+    );
+    await _tap(tester, find.byKey(const Key('apply-ranks')));
+    expect(desk.statistics.ranks.low, PlayerRank.badgeAt(last.round()));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('双端滑块可分别拖动、取消和精调到同一小段，应用前不发送请求', (tester) async {
     final sample = SampleFeeds();
     final desk = await openAtlas(tester, sample: sample);
@@ -198,7 +236,8 @@ void main() {
     final initialRequests = sample.paths
         .where((p) => p.endsWith('hero-stats'))
         .length;
-    expect(tester.widget<RangeSlider>(bar).divisions, 65);
+    expect(tester.widget<RangeSlider>(bar).divisions, isNull);
+    expect(tester.widget<RangeSlider>(bar).max, 65);
     expect(values(), const RangeValues(0, 65));
     final box = tester.getRect(bar);
     await tester.dragFrom(

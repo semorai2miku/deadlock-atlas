@@ -87,16 +87,81 @@ class _RankDialog extends StatefulWidget {
 }
 
 class _RankDialogState extends State<_RankDialog> {
-  late int _low = widget.initial.low ?? 11;
-  late int _high = widget.initial.high ?? 116;
-  late bool _all = widget.initial.all;
-  RankSpan get _value => _all ? const RankSpan.all() : RankSpan(_low, _high);
+  late final _draft = ValueNotifier(widget.initial);
+  final _icons = [
+    for (var i = 0; i < PlayerRank.tiers.length; i++)
+      RankIcon(PlayerRank(i, 0, null)),
+  ];
 
-  void _choose(RankSpan value) => setState(() {
-    _all = value.all;
-    _low = value.low ?? 11;
-    _high = value.high ?? 116;
-  });
+  @override
+  void dispose() {
+    _draft.dispose();
+    super.dispose();
+  }
+
+  // 每个快捷选项只在选中状态发生变化时替换芯片，拖动不重建徽章和弹窗。
+  Widget _shortcut(RankSpan range, {int? tier}) {
+    final label = Text(range.label);
+    ChoiceChip chip(bool selected) => ChoiceChip(
+      key: tier == null ? null : ValueKey('rank-tier-$tier'),
+      avatar: tier == null ? null : _icons[tier],
+      showCheckmark: false,
+      label: label,
+      selected: selected,
+      onSelected: (_) => _draft.value = range,
+    );
+    final selected = chip(true);
+    final idle = chip(false);
+    return ValueListenableBuilder(
+      valueListenable: _draft,
+      builder: (_, current, _) =>
+          current.low == range.low && current.high == range.high
+          ? selected
+          : idle,
+    );
+  }
+
+  Widget _selection(BuildContext context, RankSpan span, Widget? _) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Text('自选区间', style: context.type.titleSmall),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                span.label,
+                style: context.type.titleSmall?.copyWith(
+                  color: context.colors.primary,
+                ),
+                maxLines: 1,
+                textAlign: TextAlign.end,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        LumaRangePicker(
+          key: const Key('rank-range'),
+          count: PlayerRank.count,
+          start: span.low == null ? 0 : PlayerRank.indexOf(span.low!),
+          end: span.high == null
+              ? PlayerRank.count - 1
+              : PlayerRank.indexOf(span.high!),
+          startLabel: '最低段位',
+          endLabel: '最高段位',
+          label: (index) => PlayerRank.badgeName(PlayerRank.badgeAt(index)),
+          icon: (index) => _icons[PlayerRank.badgeAt(index) ~/ 10],
+          onChanged: (a, b) => _draft.value = RankSpan(
+            PlayerRank.badgeAt(a),
+            PlayerRank.badgeAt(b),
+          ),
+        ),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) => LumaDetailDialog(
@@ -111,17 +176,9 @@ class _RankDialogState extends State<_RankDialog> {
           spacing: 8,
           runSpacing: 6,
           children: [
-            for (final preset in [
-              const RankSpan.all(),
-              RankSpan(91, 116),
-              RankSpan(101, 116),
-            ])
-              ChoiceChip(
-                label: Text(preset.label),
-                selected:
-                    _value.low == preset.low && _value.high == preset.high,
-                onSelected: (_) => _choose(preset),
-              ),
+            _shortcut(const RankSpan.all()),
+            _shortcut(RankSpan(91, 116)),
+            _shortcut(RankSpan(101, 116)),
           ],
         ),
         const Divider(height: 28),
@@ -129,46 +186,16 @@ class _RankDialogState extends State<_RankDialog> {
           spacing: 8,
           runSpacing: 6,
           children: [
-            for (var tier = 1; tier <= 11; tier++)
-              ChoiceChip(
-                key: ValueKey('rank-tier-$tier'),
-                avatar: RankIcon(PlayerRank(tier, 0, null)),
-                showCheckmark: false,
-                label: Text(PlayerRank.tiers[tier]),
-                selected: _value.covers(tier),
-                onSelected: (_) => _choose(RankSpan.tier(tier)),
-              ),
+            for (var tier = 1; tier < PlayerRank.tiers.length; tier++)
+              _shortcut(RankSpan.tier(tier), tier: tier),
           ],
         ),
         const SizedBox(height: 18),
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          runSpacing: 4,
-          spacing: 12,
-          children: [
-            Text('自选区间', style: context.type.titleSmall),
-            Text(
-              _value.label,
-              style: context.type.titleSmall?.copyWith(
-                color: context.colors.primary,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        LumaRangePicker(
-          key: const Key('rank-range'),
-          count: PlayerRank.count,
-          start: PlayerRank.indexOf(_low),
-          end: PlayerRank.indexOf(_high),
-          startLabel: '最低段位',
-          endLabel: '最高段位',
-          label: (index) => PlayerRank.badgeName(PlayerRank.badgeAt(index)),
-          // 拖动时复用上方已有的大段徽章。应用后再请求准确的小段图标。
-          icon: (index) =>
-              RankIcon(PlayerRank(PlayerRank.badgeAt(index) ~/ 10, 0, null)),
-          onChanged: (a, b) =>
-              _choose(RankSpan(PlayerRank.badgeAt(a), PlayerRank.badgeAt(b))),
+        RepaintBoundary(
+          child: ValueListenableBuilder(
+            valueListenable: _draft,
+            builder: _selection,
+          ),
         ),
         Text('拖动两端选择范围。两端重合时只统计该小段。', style: context.type.bodySmall),
       ],
@@ -180,7 +207,7 @@ class _RankDialogState extends State<_RankDialog> {
       ),
       FilledButton(
         key: const Key('apply-ranks'),
-        onPressed: () => Navigator.pop(context, _value),
+        onPressed: () => Navigator.pop(context, _draft.value),
         child: const Text('应用'),
       ),
     ],

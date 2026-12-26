@@ -122,24 +122,80 @@ class LumaRangePicker extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 6),
-        SliderTheme(
-          data: SliderTheme.of(context).copyWith(
-            minThumbSeparation: 0,
-            trackHeight: 5,
-            activeTickMarkColor: Colors.transparent,
-            inactiveTickMarkColor: Colors.transparent,
-          ),
-          child: RangeSlider(
-            values: RangeValues(start.toDouble(), end.toDouble()),
-            max: (count - 1).toDouble(),
-            divisions: count - 1,
-            labels: RangeLabels(label(start), label(end)),
-            semanticFormatterCallback: (v) => label(v.round()),
-            onChanged: (range) =>
-                onChanged(range.start.round(), range.end.round()),
+        RepaintBoundary(
+          child: _RangeTrack(
+            start: start,
+            end: end,
+            count: count,
+            label: label,
+            onChanged: onChanged,
           ),
         ),
       ],
     );
   }
+}
+
+/// 离散 RangeSlider 每次换档都会启动一段位置动画，快速折返时会追着旧坐标跑。
+/// 拖动时直接跟随指针，只有跨档才通知外层；松手后吸附到选中的整数位置。
+class _RangeTrack extends StatefulWidget {
+  const _RangeTrack({
+    required this.start,
+    required this.end,
+    required this.count,
+    required this.label,
+    required this.onChanged,
+  });
+  final int start;
+  final int end;
+  final int count;
+  final String Function(int) label;
+  final void Function(int, int) onChanged;
+
+  @override
+  State<_RangeTrack> createState() => _RangeTrackState();
+}
+
+class _RangeTrackState extends State<_RangeTrack> {
+  RangeValues? _drag;
+
+  RangeValues get _values =>
+      _drag ?? RangeValues(widget.start.toDouble(), widget.end.toDouble());
+
+  @override
+  void didUpdateWidget(_RangeTrack oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.count != oldWidget.count ||
+        widget.start != _values.start.round() ||
+        widget.end != _values.end.round()) {
+      _drag = null;
+    }
+  }
+
+  void _update(RangeValues value) {
+    final previous = _values;
+    final start = value.start.round();
+    final end = value.end.round();
+    if (_drag != null) setState(() => _drag = value);
+    if (start != previous.start.round() || end != previous.end.round()) {
+      widget.onChanged(start, end);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => SliderTheme(
+    data: SliderTheme.of(context).copyWith(
+      minThumbSeparation: 0,
+      trackHeight: 5,
+      showValueIndicator: ShowValueIndicator.never,
+    ),
+    child: RangeSlider(
+      values: _values,
+      max: (widget.count - 1).toDouble(),
+      semanticFormatterCallback: (v) => widget.label(v.round()),
+      onChangeStart: (v) => _drag = v,
+      onChanged: _update,
+      onChangeEnd: (_) => setState(() => _drag = null),
+    ),
+  );
 }
