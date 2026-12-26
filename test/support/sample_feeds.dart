@@ -192,6 +192,48 @@ class SampleFeeds implements DocumentClient {
               'description': {'desc': '物品描述'},
             },
         ];
+      case 'hero-stats':
+        return [
+          for (var i = 0; i < ids.length; i++)
+            {
+              'hero_id': ids[i],
+              'matches': 10000 + i * 100,
+              'wins': 5322 + (i * 257) % 480 - i * 24,
+              'losses': 4678 - (i * 257) % 480 + i * 124,
+              'total_kills': 76438 + i * 1281,
+              'total_deaths': 49202 + i * 1700,
+              'total_assists': 104288 + i * 821,
+              'total_player_damage': 346718322 - i * 7432031,
+              'total_net_worth': 428135211 + i * 1410989,
+            },
+        ];
+      case 'item-stats':
+        return [
+          {
+            'item_id': 2,
+            'matches': 4800,
+            'wins': 2580,
+            'losses': 2220,
+            'avg_buy_time_s': 321.19,
+          },
+          {
+            'item_id': 3,
+            'matches': 2300,
+            'wins': 1140,
+            'losses': 1160,
+            'avg_buy_time_s': 1064.5,
+          },
+        ];
+      case 'hero-build-stats':
+        return [
+          {
+            'hero_id': int.parse(uri.queryParameters['hero_ids']!),
+            'hero_build_id': 2772,
+            'matches': 1150,
+            'wins': 617,
+            'losses': 533,
+          },
+        ];
       case 'builds':
         return [
           {
@@ -201,7 +243,8 @@ class SampleFeeds implements DocumentClient {
               'hero_build_id': 2772,
               'name': '测试方案',
               'description': '测试备注',
-              'last_updated_timestamp': 1798170000,
+              'last_updated_timestamp':
+                  DateTime.now().millisecondsSinceEpoch ~/ 1000,
               'details': {
                 'mod_categories': [
                   {

@@ -4,8 +4,10 @@ import 'package:luma/foundation.dart';
 import 'package:luma/src/atlas/battle_log.dart';
 import 'package:luma/src/atlas/catalog.dart';
 import 'package:luma/src/atlas/matches.dart';
+import 'package:luma/src/atlas/statistics.dart';
 import 'package:luma/src/deadlock/codec.dart';
 import 'package:luma/src/deadlock/query.dart';
+import 'package:luma/src/deadlock/statistics_codec.dart';
 
 /// 公开响应在写入缓存前完成校验和字段裁减。
 final class GameDocuments implements DocumentClient {
@@ -102,13 +104,35 @@ final class DeadlockApi {
   });
   Query<ItemCatalog> items() =>
       _get('assets/items', itemsFrom, {'language': 'schinese'});
-  Query<List<Guide>> builds(int hero) =>
+  Map<String, String> _scope(SampleWindow period) => {
+    'min_unix_timestamp': '${period.timestamp}',
+    'game_mode': 'normal',
+    'match_mode': 'ranked,unranked',
+  };
+
+  Query<List<HeroSample>> heroStats(SampleWindow period) =>
+      _get('analytics/hero-stats', heroSamplesFrom, _scope(period));
+
+  Query<List<EquipmentSample>> equipmentStats(int hero, SampleWindow period) =>
+      _get('analytics/item-stats', equipmentSamplesFrom, {
+        ..._scope(period),
+        'hero_ids': '$hero',
+      });
+
+  Query<Map<int, Results>> buildStats(int hero, SampleWindow period) => _get(
+    'analytics/hero-build-stats',
+    (json) => buildSamplesFrom(json, hero),
+    {..._scope(period), 'hero_ids': '$hero', 'min_matches': '5'},
+  );
+
+  Query<List<Guide>> builds(int hero, {SampleWindow? period}) =>
       _get('builds', (json) => guidesFrom(json, hero), {
         'hero_id': '$hero',
         'only_latest': 'true',
         'sort_by': 'weekly_favorites',
         'sort_direction': 'desc',
-        'limit': '8',
+        'min_unix_timestamp': '${(period ?? SampleWindow()).timestamp}',
+        'limit': '30',
       });
 
   Query<List<MatchReport>> latest() => _get('matches/metadata', reportsFrom, {

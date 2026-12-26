@@ -4,49 +4,10 @@ import 'package:luma/src/atlas/battle_log.dart';
 import 'package:luma/src/atlas/catalog.dart';
 import 'package:luma/src/atlas/matches.dart';
 
-typedef Json = Map<String, dynamic>;
+import 'package:luma/src/deadlock/json_fields.dart';
+import 'package:luma/src/deadlock/statistics_codec.dart';
 
-List<Json> rows(Object? value) {
-  if (value is! List) throw const FormatException('需要列表');
-  return value.map((item) {
-    if (item is! Json) throw const FormatException('列表项格式不符');
-    return item;
-  }).toList();
-}
-
-Json fields(Object? value) => value is Json ? value : const {};
-int? number(Object? value) => value is int ? value : null;
-int positive(Object? value) {
-  if (value is int && value > 0) return value;
-  throw const FormatException('编号无效');
-}
-
-String plain(Object? value) {
-  if (value is! String) return '';
-  return value
-      .replaceAll(
-        RegExp(r'<svg\b[^>]*>.*?</svg>', dotAll: true, caseSensitive: false),
-        '',
-      )
-      .replaceAll(RegExp(r'<br\s*/?>', caseSensitive: false), '\n')
-      .replaceAll(RegExp(r'<[^>]*>'), '')
-      .replaceAll(RegExp(r'[\x00-\x09\x0b-\x1f\u202a-\u202e\u2066-\u2069]'), '')
-      .replaceAll('&nbsp;', ' ')
-      .replaceAll('&amp;', '&')
-      .trim();
-}
-
-DateTime? instant(Object? value) {
-  if (value is int && value > 0 && value < 10000000000) {
-    return DateTime.fromMillisecondsSinceEpoch(value * 1000, isUtc: true);
-  }
-  if (value is String) {
-    final result = DateTime.tryParse(value);
-    if (result != null && result.isUtc) return result;
-    return DateTime.tryParse('${value}Z');
-  }
-  return null;
-}
+export 'package:luma/src/deadlock/json_fields.dart' show plain;
 
 DateTime _time(Object? value) =>
     instant(value) ?? (throw const FormatException('对局时间无效'));
@@ -171,7 +132,7 @@ List<Json> _combatRows(Object? data, int account) {
       if (stats.isEmpty) continue;
       output.add({
         'match_id': positive(match['match_id']),
-        ..._pick(stats, const [
+        ...pick(stats, const [
           'player_damage',
           'boss_damage',
           'shots_hit',
@@ -325,6 +286,9 @@ List<Guide> guidesFrom(Object? data, int hero) {
 /// 只保留本功能要用的字段。Steam 好友、真名等从不落库。
 String compactResponse(String body, String path, String? accountIds) {
   final json = jsonDecode(body);
+  if (path.startsWith('/v1/analytics/')) {
+    return jsonEncode(compactSamples(json, path));
+  }
   if (path.endsWith('match-history')) {
     final account = int.parse(path.split('/')[3]);
     for (final row in rows(json)) {
@@ -360,7 +324,7 @@ String compactResponse(String body, String path, String? accountIds) {
     heroesFrom(json);
     return jsonEncode([
       for (final row in rows(json))
-        _pick(row, [
+        pick(row, [
           'id',
           'name',
           'search_name',
@@ -375,7 +339,7 @@ String compactResponse(String body, String path, String? accountIds) {
       for (final row in rows(json))
         if (row['type'] == 'upgrade' || row['type'] == 'ability')
           {
-            ..._pick(row, [
+            ...pick(row, [
               'id',
               'name',
               'class_name',
@@ -395,8 +359,3 @@ String compactResponse(String body, String path, String? accountIds) {
   rows(json);
   return body;
 }
-
-Json _pick(Json row, List<String> keys) => {
-  for (final k in keys)
-    if (row.containsKey(k)) k: row[k],
-};

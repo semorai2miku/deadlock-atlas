@@ -7,24 +7,30 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:luma/foundation.dart';
 import 'package:luma/network.dart';
 import 'package:luma/src/atlas/matches.dart';
+import 'package:luma/src/atlas/statistics.dart';
 import 'package:luma/src/deadlock/api.dart';
 import 'package:luma/src/deadlock/query.dart';
 import 'package:luma/storage.dart';
 
 void main() {
-  test('按公开比赛验证单局、战绩、英雄、装备、出装和中文图标', () async {
+  late ResourceCache cache;
+  late DeadlockApi api;
+
+  Future<T> read<T>(Query<T> query) async => (await query.open().last).value;
+  setUp(() {
     final db = LumaDatabase(NativeDatabase.memory());
     final http = DioDocumentClient();
     final thumbnails = ThumbnailClient(GameDocuments(http));
-    final cache = ResourceCache(DriftDocuments(db), thumbnails);
-    final api = DeadlockApi(cache);
+    cache = ResourceCache(DriftDocuments(db), thumbnails);
+    api = DeadlockApi(cache);
     addTearDown(() async {
       thumbnails.close();
       http.close();
       await db.close();
     });
+  });
 
-    Future<T> read<T>(Query<T> query) async => (await query.open().last).value;
+  test('公开对局、战绩、玩家和头像', () async {
     final matches = await read(api.latest());
     expect(matches, isNotEmpty);
     final match = (await read(api.match(matches.first.id))).single;
@@ -41,11 +47,6 @@ void main() {
     if (saved != null) expect(saved.body, isNot(contains('"friends"')));
     final rank = await read(api.rank(account));
     expect(rank.tier, greaterThanOrEqualTo(0));
-    final icon = PublicResource(
-      Uri.parse(DeadlockApi.rankIcon(const PlayerRank(9, 2, null))!),
-    );
-    final medal = (await cache.load(icon)).document;
-    expect(medal.body.length, greaterThan(1000));
     final distribution = await read(api.distribution());
     expect(distribution.below(92), inInclusiveRange(0, 100));
     final ids = {match.id, ...history.recent.take(9).map((game) => game.id)};
@@ -60,6 +61,14 @@ void main() {
         isNotEmpty,
       );
     }
+  }, timeout: const Timeout(Duration(minutes: 2)));
+
+  test('段位徽章和英雄素材', () async {
+    final icon = PublicResource(
+      Uri.parse(DeadlockApi.rankIcon(const PlayerRank(9, 2, null))!),
+    );
+    final medal = (await cache.load(icon)).document;
+    expect(medal.body.length, greaterThan(1000));
     final heroes = await read(api.heroes());
     expect(heroes[1]?.icon, isNotNull);
     await cache.load(PublicResource(Uri.parse(heroes[1]!.icon!)));
@@ -87,9 +96,28 @@ void main() {
       expect(data.length, greaterThan(12));
       await File('build/preview-icons.json').writeAsString(jsonEncode(data));
     }
+  }, timeout: const Timeout(Duration(minutes: 3)));
+
+  test('英雄、装备统计和近期社区方案', () async {
     final catalog = await read(api.items());
     expect(catalog.shop, isNotEmpty);
-    final guides = await read(api.builds(1));
+    final period = SampleWindow();
+    final samples = await read(api.heroStats(period));
+    expect(samples.length, greaterThan(10));
+    final equipment = await read(api.equipmentStats(1, period));
+    expect(equipment.any((e) => catalog.byId[e.item]?.inShop == true), isTrue);
+    final usage = await read(api.buildStats(1, period));
+    expect(usage, isNotEmpty);
+    final guides = await read(api.builds(1, period: period));
+    final ordered = recentGuides(
+      guides,
+      usage,
+      period,
+      BuildOrder.popular,
+      catalog: catalog,
+    );
+    expect(ordered, isNotEmpty);
+    expect(ordered.first.sample?.total, isPositive);
     expect(guides, isNotEmpty);
     expect(
       guides.first.sections
