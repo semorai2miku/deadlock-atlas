@@ -55,6 +55,21 @@ bool FlutterWindow::OnCreate() {
       flutter_controller_->engine()->messenger(), "dev.semorai.luma/steam",
       &flutter::StandardMethodCodec::GetInstance());
   steam_channel_->SetMethodCallHandler(ReadActiveAccount);
+  viewport_channel_ = std::make_unique<flutter::MethodChannel<Value>>(
+      flutter_controller_->engine()->messenger(), "dev.semorai.luma/viewport",
+      &flutter::StandardMethodCodec::GetInstance());
+  viewport_channel_->SetMethodCallHandler(
+      [this](const flutter::MethodCall<Value>& call,
+             std::unique_ptr<flutter::MethodResult<Value>> result) {
+        if (call.method_name() != "listen") {
+          result->NotImplemented();
+          return;
+        }
+        const auto enabled = std::get_if<bool>(call.arguments());
+        viewport_enabled_ = enabled && *enabled;
+        if (!viewport_enabled_) FinishResize();
+        result->Success();
+      });
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
@@ -70,12 +85,44 @@ bool FlutterWindow::OnCreate() {
 }
 
 void FlutterWindow::OnDestroy() {
+  viewport_channel_.reset();
   steam_channel_.reset();
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
   }
 
   Win32Window::OnDestroy();
+}
+
+// Resizing the Flutter HWND recreates its rendering surface synchronously.
+// The parent clips the child, so during a drag the surface only needs to
+// grow when we run out of room. Dart lays out the real visible client area.
+void FlutterWindow::ResizeViewport() {
+  const RECT client = GetClientArea();
+  HWND view = flutter_controller_->view()->GetNativeWindow();
+  RECT surface{};
+  if (!GetClientRect(view, &surface) || !client.right || !client.bottom) return;
+  if (client.right > surface.right || client.bottom > surface.bottom) {
+    const LONG w = client.right > surface.right ? client.right + 256 : surface.right;
+    const LONG h = client.bottom > surface.bottom ? client.bottom + 160 : surface.bottom;
+    SetWindowPos(view, nullptr, 0, 0, w, h,
+                 SWP_NOMOVE | SWP_NOACTIVATE | SWP_NOZORDER);
+  }
+  viewport_active_ = true;
+  auto size = flutter::EncodableList{
+      Value(static_cast<int>(client.right)), Value(static_cast<int>(client.bottom))};
+  viewport_channel_->InvokeMethod("size", std::make_unique<Value>(std::move(size)));
+}
+
+void FlutterWindow::FinishResize() {
+  if (!viewport_active_) return;
+  viewport_active_ = false;
+  const RECT client = GetClientArea();
+  if (client.right && client.bottom) {
+    SetWindowPos(flutter_controller_->view()->GetNativeWindow(), nullptr, 0, 0,
+                 client.right, client.bottom, SWP_NOMOVE | SWP_NOACTIVATE | SWP_NOZORDER);
+  }
+  viewport_channel_->InvokeMethod("size", nullptr);
 }
 
 LRESULT
@@ -93,6 +140,21 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
   }
 
   switch (message) {
+    case WM_ENTERSIZEMOVE:
+      sizing_ = true;
+      break;
+    case WM_EXITSIZEMOVE:
+      sizing_ = false;
+      FinishResize();
+      break;
+    case WM_SIZE:
+      if (sizing_ && viewport_enabled_ && wparam == SIZE_RESTORED) {
+        ResizeViewport();
+        return 0;
+      }
+      FinishResize();
+      if (wparam == SIZE_MINIMIZED) return 0;
+      break;
     case WM_FONTCHANGE:
       flutter_controller_->engine()->ReloadSystemFonts();
       break;

@@ -5,6 +5,7 @@ import 'package:luma/luma_ui.dart';
 import 'package:luma/src/app/appearance_controller.dart';
 import 'package:luma/src/app/providers.dart';
 import 'package:luma/src/app/steam_account.dart';
+import 'package:luma/src/app/windows_viewport.dart';
 import 'package:luma/src/appearance/appearance.dart';
 import 'package:luma/src/atlas/library.dart';
 import 'package:luma/src/atlas/updates.dart';
@@ -32,7 +33,7 @@ final atlasProvider = Provider<AtlasState>((ref) {
 
 class AtlasApp extends ConsumerWidget {
   const AtlasApp({super.key});
-  static final _themes = <(Brightness, bool), ThemeData>{};
+  static final _themes = <Brightness, ThemeData>{};
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -42,13 +43,10 @@ class AtlasApp extends ConsumerWidget {
     final animate =
         appearance.animate && !MediaQuery.disableAnimationsOf(context);
     ThemeData theme(Brightness brightness) => _themes.putIfAbsent(
-      (brightness, appearance.compact),
+      brightness,
       () => LumaTheme.build(
         seed: const Color(0xFF186BD5),
         brightness: brightness,
-        density: appearance.compact
-            ? LumaDensity.compact
-            : LumaDensity.comfortable,
       ),
     );
     return MaterialApp(
@@ -67,12 +65,16 @@ class AtlasApp extends ConsumerWidget {
       },
       builder: (context, child) => AtlasScope(
         state: desk,
-        child: MediaQuery(
-          data: MediaQuery.of(context).copyWith(disableAnimations: !animate),
-          child: AtlasWindowMotion(
-            ready: preferences != null,
-            enabled: animate,
-            child: child!,
+        child: WindowsViewport(
+          background: context.luma.canvas,
+          disableAnimations: !animate,
+          child: LumaDensityScope(
+            compact: appearance.compact,
+            child: AtlasWindowMotion(
+              ready: preferences != null,
+              enabled: animate,
+              child: child!,
+            ),
           ),
         ),
       ),

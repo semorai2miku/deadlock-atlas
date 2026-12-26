@@ -25,6 +25,15 @@ class FlutterWindow : public Win32Window {
                          LPARAM const lparam) noexcept override;
 
  private:
+  // Keep the engine surface stable during an interactive window resize.
+  void ResizeViewport();
+  void FinishResize();
+
+  bool viewport_enabled_ = false;
+  bool sizing_ = false;
+  bool viewport_active_ = false;
+  std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> viewport_channel_;
+
   // The project to run.
   flutter::DartProject project_;
 

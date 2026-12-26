@@ -280,22 +280,25 @@ class _CatalogGrid extends StatelessWidget {
   final int count;
   final IndexedWidgetBuilder buildTile;
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, bounds) {
-      final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
-      return GridView.builder(
-        padding: const EdgeInsets.only(bottom: 24),
-        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: (bounds.maxWidth / (250 * scale)).floor().clamp(1, 5),
-          mainAxisExtent: 100 * scale.clamp(1, 2),
-          crossAxisSpacing: 12,
-          mainAxisSpacing: 12,
-        ),
-        itemCount: count,
-        itemBuilder: buildTile,
-      );
-    },
-  );
+  Widget build(BuildContext context) {
+    final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+    return LumaResponsive(
+      select: (width) => (width / 250).floor().clamp(1, 5),
+      builder: (columns) {
+        return GridView.builder(
+          padding: const EdgeInsets.only(bottom: 24),
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: columns,
+            mainAxisExtent: 100 * scale.clamp(1, 2),
+            crossAxisSpacing: 12,
+            mainAxisSpacing: 12,
+          ),
+          itemCount: count,
+          itemBuilder: buildTile,
+        );
+      },
+    );
+  }
 }
 
 class _GridButton extends StatelessWidget {

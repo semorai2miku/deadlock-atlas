@@ -22,9 +22,9 @@ class FormStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     final records = history.recent;
     final missing = records.length - history.scored;
-    return LayoutBuilder(
-      builder: (context, bounds) {
-        final narrow = bounds.maxWidth < 530;
+    return LumaResponsive(
+      select: (width) => width < 530,
+      builder: (narrow) {
         final score = Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           mainAxisSize: MainAxisSize.min,
@@ -118,7 +118,7 @@ class FormStrip extends StatelessWidget {
         return Row(
           children: [
             ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: bounds.maxWidth * .35),
+              constraints: const BoxConstraints(maxWidth: 180),
               child: FittedBox(fit: BoxFit.scaleDown, child: score),
             ),
             const SizedBox(width: 30),

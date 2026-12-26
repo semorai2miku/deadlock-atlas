@@ -70,88 +70,87 @@ class AtlasSidebar extends StatelessWidget {
       );
     }
 
-    final content = SingleChildScrollView(
-      primary: false,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          minHeight: MediaQuery.sizeOf(context).height,
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    final buttons = Column(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Column(
           children: [
-            Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(top: 8, bottom: 12),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: SizedBox(
-                      width: rail,
-                      height: 48,
-                      child: Center(
-                        child: IconButton(
-                          key: const Key('sidebar-toggle'),
-                          tooltip: expanded ? '收起侧边栏' : '展开侧边栏',
-                          onPressed: onToggle,
-                          icon: _DockIcon(
-                            expanded: expanded,
-                            color: context.colors.onSurfaceVariant,
-                          ),
-                        ),
+            Padding(
+              padding: const EdgeInsets.only(top: 8, bottom: 12),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: SizedBox(
+                  width: rail,
+                  height: 48,
+                  child: Center(
+                    child: IconButton(
+                      key: const Key('sidebar-toggle'),
+                      tooltip: expanded ? '收起侧边栏' : '展开侧边栏',
+                      onPressed: onToggle,
+                      icon: _DockIcon(
+                        expanded: expanded,
+                        color: context.colors.onSurfaceVariant,
                       ),
                     ),
                   ),
                 ),
-                for (final s in Section.values)
-                  if (s != Section.settings) item(s),
-              ],
+              ),
             ),
-            Column(
-              children: [
-                const SizedBox(height: 22),
-                SizedBox(
-                  height: 58,
-                  child: Stack(
-                    alignment: Alignment.centerLeft,
-                    children: [
-                      Positioned(
-                        left: 14,
-                        width: expanded ? 144 : 40,
-                        height: 40,
-                        child: ClipRect(
-                          child: OverflowBox(
-                            alignment: Alignment.centerLeft,
-                            minWidth: 144,
-                            maxWidth: 144,
+            for (final s in Section.values)
+              if (s != Section.settings) item(s),
+          ],
+        ),
+        Column(
+          children: [
+            const SizedBox(height: 22),
+            SizedBox(
+              height: 58,
+              child: Stack(
+                alignment: Alignment.centerLeft,
+                children: [
+                  Positioned(
+                    left: 14,
+                    width: expanded ? 144 : 40,
+                    height: 40,
+                    child: ClipRect(
+                      child: OverflowBox(
+                        alignment: Alignment.centerLeft,
+                        minWidth: 144,
+                        maxWidth: 144,
 
-                            child: Image.asset(
-                              'assets/brand/atlas-logo-${dark ? 'dark' : 'light'}.png',
-                              key: const Key('sidebar-logo'),
-                              width: 144,
-                              height: 40,
-                              semanticLabel: '异锁图鉴 Deadlock Atlas',
-                            ),
-                          ),
+                        child: Image.asset(
+                          'assets/brand/atlas-logo-${dark ? 'dark' : 'light'}.png',
+                          key: const Key('sidebar-logo'),
+                          width: 144,
+                          height: 40,
+                          semanticLabel: '异锁图鉴 Deadlock Atlas',
                         ),
                       ),
-                    ],
+                    ),
                   ),
-                ),
-                item(Section.settings),
-                _RailRow(
-                  expanded: expanded,
-                  label: dark ? '浅色' : '深色',
-                  color: context.colors.onSurfaceVariant,
-                  icon: dark
-                      ? Icons.light_mode_outlined
-                      : Icons.dark_mode_outlined,
-                  onTap: onTheme,
-                  showTooltip: true,
-                ),
-                const SizedBox(height: 14),
-              ],
+                ],
+              ),
             ),
+            item(Section.settings),
+            _RailRow(
+              expanded: expanded,
+              label: dark ? '浅色' : '深色',
+              color: context.colors.onSurfaceVariant,
+              icon: dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+              onTap: onTheme,
+              showTooltip: true,
+            ),
+            const SizedBox(height: 14),
           ],
+        ),
+      ],
+    );
+    final content = LayoutBuilder(
+      builder: (_, bounds) => SingleChildScrollView(
+        primary: false,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: bounds.maxHeight),
+          child: buttons,
         ),
       ),
     );
@@ -267,7 +266,7 @@ class _RailRow extends StatelessWidget {
               onTap: onTap,
               borderRadius: radius,
               child: SizedBox(
-                height: context.luma.gap < 16 ? 44 : 50,
+                height: 32 + context.luma.gap,
                 child: Stack(
                   alignment: Alignment.centerLeft,
                   children: [

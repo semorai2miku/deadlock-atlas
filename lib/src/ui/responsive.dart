@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:luma/src/ui/theme.dart';
 
 /// 宽度连续变化时，只有列数、布局方向等选项变化才重新构造子树。
 /// 父组件更新、系统字号变化都会重新选择；子组件仍正常接收每帧的约束。
@@ -6,15 +7,19 @@ class LumaResponsive<T extends Object> extends StatelessWidget {
   const LumaResponsive({
     required this.select,
     required this.builder,
+    this.scaleWithText = true,
     super.key,
   });
 
+  final bool scaleWithText;
   final T Function(double width) select;
   final Widget Function(T layout) builder;
 
   @override
   Widget build(BuildContext context) {
-    final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+    final scale = scaleWithText
+        ? MediaQuery.textScalerOf(context).scale(14) / 14
+        : 1.0;
     T? previous;
     Widget? content;
     return LayoutBuilder(
@@ -35,10 +40,12 @@ class LumaResponsive<T extends Object> extends StatelessWidget {
 class LumaRetainedPage extends StatefulWidget {
   const LumaRetainedPage({
     required this.active,
+    this.compact,
     required this.child,
     super.key,
   });
   final bool active;
+  final bool? compact;
   final Widget child;
   @override
   State<LumaRetainedPage> createState() => _LumaRetainedPageState();
@@ -46,13 +53,20 @@ class LumaRetainedPage extends StatefulWidget {
 
 class _LumaRetainedPageState extends State<LumaRetainedPage> {
   Size? _size;
+  bool? _compact;
   @override
   Widget build(BuildContext context) {
+    // 切换紧凑布局时，后台列表在下次可见时再接收新的密度。
+    if (widget.active || _compact == null) _compact = widget.compact;
     final page = TickerMode(
       enabled: widget.active,
       child: ExcludeFocus(
         excluding: !widget.active,
-        child: RepaintBoundary(child: widget.child),
+        child: RepaintBoundary(
+          child: _compact == null
+              ? widget.child
+              : LumaDensityScope(compact: _compact!, child: widget.child),
+        ),
       ),
     );
     return LayoutBuilder(

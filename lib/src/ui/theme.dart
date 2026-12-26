@@ -65,8 +65,58 @@ final class LumaTokens extends ThemeExtension<LumaTokens> {
   }
 }
 
+/// 密度只改变间距和圆角。切换密度时无需为窗口内所有 Material 控件插值整套主题。
+class LumaDensityScope extends StatelessWidget {
+  const LumaDensityScope({
+    required this.compact,
+    required this.child,
+    this.animate = false,
+    super.key,
+  });
+  final bool compact;
+  final bool animate;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) {
+    final base = Theme.of(context).extension<LumaTokens>()!;
+    final amount = compact ? 1.0 : 0.0;
+    final target = base.copyWith(gap: 12, padding: 16, radius: 16);
+    if (!animate) {
+      return _Metrics(data: compact ? target : base, child: child);
+    }
+    return TweenAnimationBuilder<double>(
+      tween: Tween(end: amount),
+      duration: context.reduceMotion
+          ? Duration.zero
+          : const Duration(milliseconds: 215),
+      curve: Curves.easeOutCubic,
+      builder: (_, t, child) =>
+          _Metrics(data: base.lerp(target, t), child: child!),
+      child: child,
+    );
+  }
+}
+
+class _Metrics extends InheritedWidget {
+  const _Metrics({required this.data, required super.child});
+  final LumaTokens data;
+
+  @override
+  bool updateShouldNotify(_Metrics oldWidget) =>
+      data.gap != oldWidget.data.gap ||
+      data.radius != oldWidget.data.radius ||
+      data.panel != oldWidget.data.panel ||
+      data.canvas != oldWidget.data.canvas ||
+      data.selection != oldWidget.data.selection ||
+      data.inset != oldWidget.data.inset ||
+      data.line != oldWidget.data.line ||
+      data.padding != oldWidget.data.padding;
+}
+
 extension LumaContext on BuildContext {
-  LumaTokens get luma => Theme.of(this).extension<LumaTokens>()!;
+  LumaTokens get luma =>
+      dependOnInheritedWidgetOfExactType<_Metrics>()?.data ??
+      Theme.of(this).extension<LumaTokens>()!;
   ColorScheme get colors => Theme.of(this).colorScheme;
   TextTheme get type => Theme.of(this).textTheme;
   bool get reduceMotion => MediaQuery.disableAnimationsOf(this);

@@ -129,10 +129,8 @@ class _BattleTableState extends State<BattleTable> {
     final now = DateTime.now();
     final wide = widget.columns.wide;
     final compact = context.luma.gap < 16;
-    final available = MediaQuery.sizeOf(context).height;
-    final rowPadding = compact
-        ? 3.0
-        : ((available - 720) / 20).clamp(4.0, 10.0);
+    // 行高只反映布局偏好，拉动窗口底边不重建整批战绩。
+    final rowPadding = compact ? 3.0 : 5.0;
     return SliverMainAxisGroup(
       slivers: [
         if (_failure != null && widget.columns.details)

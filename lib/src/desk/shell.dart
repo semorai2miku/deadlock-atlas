@@ -34,16 +34,30 @@ class AtlasShell extends StatelessWidget {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
     final dark = context.colors.brightness == Brightness.dark;
-    final width = MediaQuery.sizeOf(context).width;
-    final bottom = width < 660;
-    final expanded =
-        appearance.sidebarExpanded ??
-        (width >= 990 && MediaQuery.textScalerOf(context).scale(14) < 21);
-    final gap = bottom
-        ? 14.0
-        : width >= 1100
-        ? 28.0
-        : 21.0;
+    final normalText = MediaQuery.textScalerOf(context).scale(14) < 21;
+    return LumaResponsive(
+      scaleWithText: false,
+      select: (width) => (
+        bottom: width < 660,
+        expanded: appearance.sidebarExpanded ?? (width >= 990 && normalText),
+        gap: width < 660
+            ? 14.0
+            : width >= 1100
+            ? 28.0
+            : 21.0,
+      ),
+      builder: (layout) =>
+          _content(desk, dark, layout.bottom, layout.expanded, layout.gap),
+    );
+  }
+
+  Widget _content(
+    AtlasState desk,
+    bool dark,
+    bool bottom,
+    bool expanded,
+    double gap,
+  ) {
     void toggle() =>
         onAppearance(appearance.copyWith(sidebarExpanded: !expanded));
     final views = <Section, Widget>{
@@ -54,10 +68,14 @@ class AtlasShell extends StatelessWidget {
       Section.catalog: const CatalogPage(),
       Section.guides: const GuidesPage(),
       Section.updates: const UpdatesPage(),
-      Section.settings: _Settings(
-        appearance: appearance,
-        onChange: onAppearance,
-        issue: appearanceIssue,
+      Section.settings: LumaDensityScope(
+        compact: appearance.compact,
+        animate: true,
+        child: _Settings(
+          appearance: appearance,
+          onChange: onAppearance,
+          issue: appearanceIssue,
+        ),
       ),
     };
     return CallbackShortcuts(
@@ -77,16 +95,20 @@ class AtlasShell extends StatelessWidget {
               child: Row(
                 children: [
                   if (!bottom)
-                    AtlasSidebar(
-                      expanded: expanded,
-                      section: active,
-                      select: desk.select,
-                      onToggle: toggle,
-                      onTheme: () => onAppearance(
-                        appearance.copyWith(
-                          mode: dark
-                              ? AppearanceMode.light
-                              : AppearanceMode.dark,
+                    LumaDensityScope(
+                      compact: appearance.compact,
+                      animate: true,
+                      child: AtlasSidebar(
+                        expanded: expanded,
+                        section: active,
+                        select: desk.select,
+                        onToggle: toggle,
+                        onTheme: () => onAppearance(
+                          appearance.copyWith(
+                            mode: dark
+                                ? AppearanceMode.light
+                                : AppearanceMode.dark,
+                          ),
                         ),
                       ),
                     ),
@@ -119,6 +141,9 @@ class AtlasShell extends StatelessWidget {
                                         if (desk.mountedPages.contains(id))
                                           LumaRetainedPage(
                                             active: id == active,
+                                            compact: id == Section.settings
+                                                ? null
+                                                : appearance.compact,
                                             child: views[id]!,
                                           )
                                         else
