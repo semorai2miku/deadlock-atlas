@@ -319,7 +319,7 @@ class _EditorTile extends StatelessWidget {
                       ),
                     ],
                     action(
-                      wide ? '$label改为并排' : '$label占满一行',
+                      wide ? '改为并排' : '占满一行',
                       wide
                           ? Icons.crop_landscape_rounded
                           : Icons.view_column_outlined,

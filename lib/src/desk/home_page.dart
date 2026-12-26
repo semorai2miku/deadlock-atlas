@@ -92,30 +92,17 @@ class _HomePageState extends State<HomePage> {
                   select: (width) => width >= 790,
                   builder: (wide) {
                     final lines = layout.rows(twoColumns: wide);
-                    return ListView.builder(
+                    // 首页最多八个组件。保留每一行的查询状态和实际高度，避免
+                    // 反向滚动时重新创建加载占位符，导致滚动位置被反复校正。
+                    return SingleChildScrollView(
                       key: const Key('dashboard-scroll'),
-                      itemCount: lines.length,
-                      itemBuilder: (context, index) {
-                        final line = lines[index];
-                        return Padding(
-                          padding: EdgeInsets.only(bottom: context.luma.gap),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              for (final entry in line) ...[
-                                if (entry != line.first)
-                                  SizedBox(width: context.luma.gap),
-                                Expanded(
-                                  child: _HomeTile(
-                                    entry,
-                                    key: ValueKey('home-${entry.name}'),
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
-                        );
-                      },
+                      primary: false,
+                      child: Column(
+                        children: [
+                          for (final line in lines)
+                            _homeRow(line, context.luma.gap),
+                        ],
+                      ),
                     );
                   },
                 ),
@@ -123,6 +110,23 @@ class _HomePageState extends State<HomePage> {
       ],
     );
   }
+
+  Widget _homeRow(List<HomeBlock> entries, double gap) => Padding(
+    padding: EdgeInsets.only(bottom: gap),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final entry in entries) ...[
+          if (entry != entries.first) SizedBox(width: gap),
+          Expanded(
+            child: RepaintBoundary(
+              child: _HomeTile(entry, key: ValueKey('home-${entry.name}')),
+            ),
+          ),
+        ],
+      ],
+    ),
+  );
 }
 
 class _HomeTile extends StatelessWidget {

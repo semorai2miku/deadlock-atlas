@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:luma/src/atlas/dashboard.dart';
 import 'package:luma/src/atlas/library.dart';
@@ -47,7 +48,12 @@ void main() {
     await _tap(tester, find.byKey(const Key('edit-home')));
     await _tap(tester, find.byTooltip('移除个人概览'));
     await _tap(tester, find.byTooltip('上移英雄胜率'));
-    await _tap(tester, find.byTooltip('英雄胜率占满一行'));
+    final leaders = find.byKey(const ValueKey('enabled-leaders'));
+    Finder widthAction(String tip) =>
+        find.descendant(of: leaders, matching: find.byTooltip(tip));
+    await _tap(tester, widthAction('占满一行'));
+    expect(widthAction('改为并排'), findsOneWidget);
+    expect(find.byTooltip('更新日志占满一行'), findsNothing);
     await _tap(tester, find.byKey(const ValueKey('add-quickSearch')));
     await _tap(tester, find.text('保存布局'));
     final layout = (await LocalLibrary(prefs).load()).dashboard;
@@ -59,6 +65,54 @@ void main() {
     await _tap(tester, find.text('恢复默认'));
     await _tap(tester, find.text('取消'));
     expect(desk.library.dashboard.blocks, layout.blocks);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('添加常用英雄和快捷搜索后，滚轮可以从底部逐格向上返回个人概览', (tester) async {
+    final prefs = MemoryPreferences();
+    await LocalLibrary(prefs).save(const Library(linkedAccount: 42));
+    await openAtlas(tester, preferences: prefs, size: const Size(1180, 575));
+    await _tap(tester, find.byKey(const Key('edit-home')));
+    for (final block in ['favoriteHeroes', 'quickSearch']) {
+      await _tap(tester, find.byKey(ValueKey('add-$block')));
+    }
+    await _tap(tester, find.text('保存布局'));
+    final dashboard = find.byKey(const Key('dashboard-scroll'));
+    final position = tester
+        .state<ScrollableState>(
+          find
+              .descendant(of: dashboard, matching: find.byType(Scrollable))
+              .first,
+        )
+        .position;
+    Future<void> wheel(double dy) async {
+      await tester.sendEventToBinding(
+        PointerScrollEvent(
+          position: tester.getCenter(dashboard),
+          scrollDelta: Offset(0, dy),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    for (var step = 0; step < 20 && position.extentAfter > 0; step++) {
+      await wheel(120);
+    }
+    expect(position.pixels, greaterThan(0));
+    expect(position.extentAfter, 0);
+    expect(
+      find.byKey(const ValueKey('home-quickSearch')).hitTestable(),
+      findsOneWidget,
+    );
+    final end = position.pixels;
+    for (var step = 0; step < 60 && position.pixels > 0; step++) {
+      final before = position.pixels;
+      await wheel(-40);
+      expect(position.pixels, closeTo((before - 40).clamp(0, end), .01));
+      expect(position.maxScrollExtent, closeTo(end, .01));
+    }
+    expect(position.pixels, 0);
+    expect(find.byTooltip('打开我的战绩').hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
