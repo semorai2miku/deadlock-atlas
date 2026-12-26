@@ -2,7 +2,8 @@
 [CmdletBinding()]
 param(
     [switch] $CheckOnly,
-    [string] $Compiler = 'ISCC.exe',
+    [switch] $Native,
+    [string] $Compiler,
     [string] $RuntimeDir
 )
 
@@ -46,6 +47,15 @@ if ($private) { throw 'Remove private configuration or signing files from Flutte
 
 Write-Output "Windows x64 package inputs ready: $($version.ProductName) $($version.ProductVersion) ($numeric)"
 if ($CheckOnly) { return }
+if ($Native -and $Compiler) { throw 'Specify either -Native or an Inno Setup compiler.' }
+if (!$Compiler) {
+    $output = New-Item -ItemType Directory -Path (Join-Path $project 'build\installer') -Force
+    $semver = '{0}.{1}.{2}' -f $version.FileMajorPart, $version.FileMinorPart, $version.FileBuildPart
+    & (Join-Path $PSScriptRoot 'windows\build.ps1') -ReleaseDir $release -RuntimeDir $RuntimeDir -Version $semver -Output $output.FullName
+    Assert-PackageFile (Join-Path $output.FullName 'Deadlock-Atlas-Setup-x64.exe')
+    Assert-PackageFile (Join-Path $output.FullName "Deadlock-Atlas-$semver-windows-x64.zip")
+    return
+}
 
 $iscc = Get-Command -Name $Compiler -CommandType Application
 & $iscc.Source "--define=ReleaseDir=$release" "--define=RuntimeDir=$RuntimeDir" `

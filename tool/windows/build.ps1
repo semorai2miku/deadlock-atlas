@@ -1,0 +1,49 @@
+# Offline build using only the Windows SDK and .NET Framework available on Windows.
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory)] [string]$ReleaseDir,
+    [Parameter(Mandatory)] [string]$RuntimeDir,
+    [Parameter(Mandatory)] [string]$Version,
+    [Parameter(Mandatory)] [string]$Output
+)
+$ErrorActionPreference='Stop'
+$compiler=Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+$icon=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..\windows\runner\resources\app_icon.ico')).Path
+$stage=New-Item -ItemType Directory -Path (Join-Path $Output ('work-' + [guid]::NewGuid().ToString('N')))
+$payload=New-Item -ItemType Directory -Path (Join-Path $stage.FullName 'Deadlock Atlas')
+foreach($file in @('DeadlockAtlas.exe','flutter_windows.dll','dartjni.dll','sqlite3.dll','data')) {
+    Copy-Item -LiteralPath (Join-Path $ReleaseDir $file) -Destination $payload.FullName -Recurse
+}
+foreach($file in @('msvcp140.dll','vcruntime140.dll','vcruntime140_1.dll')) {
+    Copy-Item -LiteralPath (Join-Path $RuntimeDir $file) -Destination $payload.FullName
+}
+Push-Location -LiteralPath $stage.FullName
+try {
+    $relative=@(Get-ChildItem -Path $payload.FullName -File -Recurse | Sort-Object FullName | ForEach-Object {
+        $_.FullName.Substring($payload.FullName.Length+1)
+    })
+    $relative | Set-Content -LiteralPath payload.txt -Encoding utf8
+    $ddf=@('.OPTION EXPLICIT','.Set CabinetNameTemplate=payload.cab','.Set DiskDirectory1=.',
+        '.Set Cabinet=on','.Set Compress=on','.Set CompressionType=LZX','.Set CompressionMemory=20',
+        '.Set MaxDiskSize=0','.Set MaxCabinetSize=0','.Set MaxDiskFileCount=0')
+    for ($i=0; $i -lt $relative.Count; $i++) {
+        if($relative[$i] -notmatch '^[ a-zA-Z0-9_.\\-]+$'){throw "Unsupported cabinet name: $($relative[$i])"}
+        $ddf += ('"Deadlock Atlas\{0}" F{1:D5}' -f $relative[$i],($i+1))
+    }
+    $ddf | Set-Content -LiteralPath files.ddf -Encoding ascii
+    & "$env:WINDIR\System32\makecab.exe" /F files.ddf | Out-File -FilePath makecab.log -Encoding utf8
+    if($LASTEXITCODE -ne 0){Get-Content makecab.log -Tail 10; throw 'Cabinet creation failed'}
+    & $compiler /nologo /target:exe /platform:x64 /out:Package.exe /r:Microsoft.CSharp.dll (Join-Path $PSScriptRoot 'Package.cs')
+    if($LASTEXITCODE -ne 0){throw 'Failed to build the MSI authoring tool'}
+    & .\Package.exe $Version $icon $payload.FullName
+    if($LASTEXITCODE -ne 0){throw 'Failed to create MSI'}
+    ('[assembly: System.Reflection.AssemblyVersion("{0}.0")]' -f $Version) | Set-Content -LiteralPath version.cs -Encoding ascii
+    & $compiler /nologo /codepage:65001 /target:winexe /platform:x64 /out:Setup.exe /r:System.Windows.Forms.dll "/win32icon:$icon" /resource:DeadlockAtlas.msi,AtlasInstaller (Join-Path $PSScriptRoot 'Setup.cs') .\version.cs
+    if($LASTEXITCODE -ne 0){throw 'Failed to embed MSI'}
+    [IO.Compression.ZipFile]::CreateFromDirectory($payload.FullName,(Join-Path $stage.FullName 'portable.zip'),[IO.Compression.CompressionLevel]::Optimal,$true)
+    $prefix="Deadlock-Atlas-$Version-windows-x64"
+    Copy-Item -LiteralPath .\portable.zip -Destination (Join-Path $Output "$prefix.zip")
+    Copy-Item -LiteralPath .\DeadlockAtlas.msi -Destination (Join-Path $Output "$prefix.msi")
+    Copy-Item -LiteralPath .\Setup.exe -Destination (Join-Path $Output 'Deadlock-Atlas-Setup-x64.exe')
+    Write-Output "Prepared Windows Installer and portable archive with $($relative.Count) files in $Output"
+} finally { Pop-Location }
