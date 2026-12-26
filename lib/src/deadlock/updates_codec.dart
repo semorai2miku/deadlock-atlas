@@ -1,4 +1,3 @@
-import 'package:luma/foundation.dart';
 import 'package:luma/src/atlas/updates.dart';
 import 'package:luma/src/deadlock/json_fields.dart';
 
@@ -29,51 +28,91 @@ String _reading(Object? value) {
       .trim();
 }
 
-Json _success(Object? json) {
-  final root = fields(json);
-  if (root['code'] == -509) {
-    // 部分请求 HTTP 为 200，限流信息却在响应体里。该响应没有给出重试时间。
-    throw const ResourceFailure(
-      FailureKind.throttled,
-      retryAfter: Duration(minutes: 5),
-    );
-  }
-  final data = fields(root['data']);
-  if (root['code'] != 0 || data.isEmpty) throw const FormatException('专栏暂不可用');
-  return data;
-}
+/// Steam 的公告正文为 BBCode。只保留文字与段落，不加载嵌入媒体或外链。
+String _steamText(String body) => _reading(
+  body
+      .replaceAll(
+        RegExp(
+          r'\[img(?:\s[^\]]*)?\].*?\[/img\]',
+          caseSensitive: false,
+          dotAll: true,
+        ),
+        '',
+      )
+      .replaceAll(
+        RegExp(
+          r'\[/?(?:p|h[1-6]|list|olist|br)(?:[ =][^\]]*)?\]',
+          caseSensitive: false,
+        ),
+        '\n',
+      )
+      .replaceAll('[*]', '\n• ')
+      .replaceAll(
+        RegExp(
+          r'\[/?(?:b|i|u|strike|url|img|color|quote|spoiler|code)(?:[ =][^\]]*)?\]',
+          caseSensitive: false,
+        ),
+        '',
+      )
+      .replaceAll(RegExp(r'[\u200b\ufeff]'), ''),
+);
 
-List<Json> compactUpdates(Object? json, {required bool chinese}) {
-  final list = chinese ? _success(json)['articles'] : json;
+List<Json> compactSteamNews(Object? json) {
+  final events = rows(fields(json)['events']);
   final output = <Json>[];
-  for (final row in rows(list)) {
-    final title = plain(row['title']);
-    final date = instant(chinese ? row['publish_time'] : row['pub_date']);
-    if (title.isEmpty || date == null) continue;
-    if (chinese &&
-        (row['only_fans'] == true ||
-            row['only_fans'] == 1 ||
-            row['private_pub'] == true ||
-            row['private_pub'] == 1)) {
+  for (final event in events) {
+    final body = fields(event['announcement_body']);
+    final id = event['gid'];
+    final language = body['language'];
+    if (event['appid'] != 1422450 ||
+        body['clanid'] != '45164767' ||
+        id is! String ||
+        body['event_gid'] != id ||
+        body['hidden'] != 0 ||
+        body['banned'] != 0 ||
+        (language != 6 && language != 0)) {
       continue;
     }
-    final id = chinese ? number(row['id']) : null;
-    if (chinese && (id == null || id <= 0)) continue;
-    final link = Uri.tryParse(
-      chinese ? 'https://www.bilibili.com/read/cv$id' : plain(row['link']),
+    final title = plain(body['headline']);
+    final time = instant(body['posttime']);
+    final content = body['body'];
+    if (title.isEmpty || content is! String || time == null) continue;
+    final text = _steamText(content);
+    final zh =
+        language == 6 && RegExp(r'[\u3400-\u9fff]').hasMatch('$title$text');
+    final link = Uri.https(
+      'store.steampowered.com',
+      '/news/app/1422450/view/$id',
+      {'l': zh ? 'schinese' : 'english'},
     );
-    if (link == null || !GameUpdate.allowed(link)) continue;
+    if (!GameUpdate.allowed(link)) continue;
+    output.add({
+      'title': title,
+      'time': time.toIso8601String(),
+      'link': '$link',
+      'text': text,
+    });
+  }
+  if (output.isEmpty) throw const FormatException('没有可识别的 Steam 公告');
+  return output;
+}
+
+List<Json> compactUpdates(Object? json) {
+  final output = <Json>[];
+  for (final row in rows(json)) {
+    final title = plain(row['title']);
+    final date = instant(row['pub_date']);
+    if (title.isEmpty || date == null) continue;
+    final link = Uri.tryParse(plain(row['link']));
+    if (link == null || link.hasQuery || !GameUpdate.allowed(link)) continue;
     output.add({
       'title': title,
       'time': date.toIso8601String(),
       'link': '$link',
-      'text': _reading(chinese ? row['summary'] : row['content']),
-      'id': ?id,
+      'text': _reading(row['content']),
     });
   }
-  if (output.isEmpty && list is List && list.isNotEmpty) {
-    throw const FormatException('没有可识别的更新');
-  }
+  if (output.isEmpty) throw const FormatException('没有可识别的更新');
   return output;
 }
 
@@ -89,25 +128,8 @@ List<GameUpdate> updatesFrom(Object? value) {
       published: date,
       text: row['text'] is String ? row['text'] as String : '',
       link: link,
-      articleId: number(row['id']),
     );
   }
   return unique.values.toList()
     ..sort((a, b) => b.published.compareTo(a.published));
-}
-
-Json compactArticle(Object? json, int? requested) {
-  final data = _success(json);
-  final article = _reading(data['content']);
-  if (requested == null ||
-      data['id'] != requested ||
-      article.isEmpty ||
-      data['private_pub'] == 1 ||
-      data['only_fans'] == true ||
-      data['only_fans'] == 1 ||
-      data['private_pub'] == true ||
-      fields(data['list'])['id'] != 881299) {
-    throw const FormatException('正文不可用');
-  }
-  return {'id': requested, 'text': article};
 }

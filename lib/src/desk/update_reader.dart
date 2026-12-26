@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/services.dart';
 import 'package:luma/luma_ui.dart';
 import 'package:luma/src/atlas/update_text.dart';
@@ -11,8 +9,7 @@ import 'package:material_ui/material_ui.dart';
 
 extension UpdateSourceLabel on UpdateSource {
   String get label => switch (this) {
-    UpdateSource.bilibili => 'B 站中文专栏',
-    UpdateSource.steam => 'Steam 公告',
+    UpdateSource.steam => 'Steam 英文',
     UpdateSource.forum => '官方论坛',
   };
 }
@@ -25,7 +22,7 @@ class UpdateReader extends StatefulWidget {
 }
 
 class _UpdateReaderState extends State<UpdateReader> {
-  bool? _preferChinese;
+  bool _preferChinese = true;
   String? _previous;
   List<NoteLine> _lines = [];
 
@@ -67,13 +64,12 @@ class _UpdateReaderState extends State<UpdateReader> {
       builder: (context, _) {
         final current = book.journal[widget.entry.link] ?? widget.entry;
         final translation = book.journal.translation(current);
-        final entry =
-            translation != null && (_preferChinese ?? translation.complete)
+        final entry = translation != null && _preferChinese
             ? translation
             : current;
-        if (entry.content != _previous) {
-          _previous = entry.content;
-          _lines = NoteLine.parse(entry.content);
+        if (entry.text != _previous) {
+          _previous = entry.text;
+          _lines = NoteLine.parse(entry.text);
         }
         final padding = context.luma.padding;
         final heroes = {
@@ -82,7 +78,7 @@ class _UpdateReaderState extends State<UpdateReader> {
         };
         return SelectionArea(
           child: ListView.builder(
-            key: ValueKey((entry.link, entry.complete)),
+            key: ValueKey(entry.link),
             padding: EdgeInsets.fromLTRB(
               padding,
               padding,
@@ -120,16 +116,14 @@ class _UpdateReaderState extends State<UpdateReader> {
     JournalController book,
   ) {
     final origin = current.published.toLocal();
-    final problem = book.problem(entry);
-    final busy = book.downloading(entry);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(entry.heading, style: context.type.headlineSmall),
+        Text(entry.title, style: context.type.headlineSmall),
         if (translation != null && entry.chinese) ...[
           const SizedBox(height: 5),
           Text(
-            current.heading,
+            current.title,
             style: context.type.bodyMedium?.copyWith(
               color: context.colors.onSurfaceVariant,
             ),
@@ -146,12 +140,12 @@ class _UpdateReaderState extends State<UpdateReader> {
               style: context.type.bodySmall,
             ),
             Text(
-              entry.source.label,
+              entry.chinese ? 'Steam 官方中文' : entry.source.label,
               style: context.type.labelMedium?.copyWith(
                 color: context.colors.primary,
               ),
             ),
-            if (entry.complete && !book.storageError)
+            if (!book.storageError)
               Text('已保存在本机', style: context.type.bodySmall),
           ],
         ),
@@ -166,13 +160,7 @@ class _UpdateReaderState extends State<UpdateReader> {
                 onPressed: () =>
                     setState(() => _preferChinese = !entry.chinese),
                 icon: const Icon(Icons.translate_rounded, size: 17),
-                label: Text(
-                  entry.chinese
-                      ? '对照英文'
-                      : translation.complete
-                      ? '阅读中文'
-                      : '查看中文摘要',
-                ),
+                label: Text(entry.chinese ? '对照英文' : '阅读中文'),
               ),
             TextButton.icon(
               onPressed: () => _open(context, entry),
@@ -182,27 +170,6 @@ class _UpdateReaderState extends State<UpdateReader> {
           ],
         ),
         const Divider(height: 20),
-        if (!entry.complete)
-          Wrap(
-            spacing: 10,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Text(
-                busy
-                    ? '正在保存正文'
-                    : problem == null
-                    ? '专栏摘要'
-                    : '${messageFor(problem)}，显示摘要。',
-                style: context.type.bodySmall,
-              ),
-              if (!busy)
-                TextButton.icon(
-                  onPressed: () => unawaited(book.download(entry)),
-                  icon: const Icon(Icons.download_outlined, size: 18),
-                  label: Text(problem == null ? '保存正文' : '重试'),
-                ),
-            ],
-          ),
         if (_lines.isEmpty) const Text('这条公告主要包含图片或视频。'),
       ],
     );

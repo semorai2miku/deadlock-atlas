@@ -17,12 +17,12 @@ void main() {
   });
   final today = DateTime.utc(2026, 12, 27);
   GameUpdate note(DateTime at, {bool translation = false}) => GameUpdate(
-    source: translation ? UpdateSource.bilibili : UpdateSource.steam,
+    source: UpdateSource.steam,
     title: 'update',
     published: at,
     text: '',
     link: Uri.parse(
-      'https://store.steampowered.com/news/app/1422450/view/12345',
+      'https://store.steampowered.com/news/app/1422450/view/12345${translation ? '?l=schinese' : ''}',
     ),
   );
 

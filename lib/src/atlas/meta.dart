@@ -22,7 +22,8 @@ final class PatchPeriod {
     final clock = (now ?? DateTime.now()).toUtc();
     final unique = {
       for (final u in updates)
-        if (u.source != UpdateSource.bilibili && !u.published.isAfter(clock))
+        // 只有版本目录定义统计边界，Steam 语言版新闻不能额外切分版本。
+        if (!u.link.hasQuery && !u.published.isAfter(clock))
           u.published.toUtc(): u,
     };
     final times = unique.keys.toList()..sort((a, b) => b.compareTo(a));

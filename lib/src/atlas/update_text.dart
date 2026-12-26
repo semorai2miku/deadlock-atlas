@@ -33,6 +33,8 @@ final class NoteLine {
           i + 1 < lines.length &&
           text.length <= 32 &&
           (title ||
+              text.endsWith('：') ||
+              text.endsWith(':') ||
               (!_punctuation.hasMatch(text) &&
                   (text.length <= 14 || _bullet.hasMatch(lines[i + 1]))));
       if (header) {

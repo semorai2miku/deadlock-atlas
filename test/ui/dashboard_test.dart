@@ -22,13 +22,10 @@ Future<void> _tap(WidgetTester tester, Finder target) async {
 class _PartialNews extends SampleFeeds {
   @override
   Object sample(Uri uri) {
-    if (uri.path.endsWith('/view')) return {'code': -509};
-    final data = super.sample(uri);
-    if (uri.path.endsWith('/articles')) {
-      final records = ((data as Map)['data'] as Map)['articles'] as List;
-      (records.last as Map)['summary'] = '更新时间：2026年12月23日 23:00（北京时间）\n专栏示例摘要';
+    if (uri.host == 'store.steampowered.com') {
+      return {'events': <Object>[]};
     }
-    return data;
+    return super.sample(uri);
   }
 }
 
@@ -305,36 +302,36 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('可分批补齐中文历史正文，暂停后切换页面不会继续请求', (tester) async {
+  testWidgets('同一时间线本地检索中英文，切换语言不另发请求', (tester) async {
     final sample = SampleFeeds();
     final desk = await openAtlas(tester, sample: sample);
     desk.select(Section.updates);
     await tester.pumpAndSettle();
-    await _tap(tester, find.text('中文专栏'));
-    expect(desk.updates.pending, 8);
-    await _tap(tester, find.text('保存历史正文'));
-    expect(desk.updates.pending, 7);
-    await _tap(tester, find.text('暂停保存'));
-    await tester.pump(const Duration(seconds: 7));
-    expect(desk.updates.pending, 7);
-    await _tap(tester, find.text('冬日活动开放'));
-    expect(sample.paths.where((s) => s.endsWith('/view')), hasLength(2));
+    final count = sample.requests.length;
+    expect(find.text('中文专栏'), findsNothing);
+    expect(find.text('Steam 官方中文'), findsOneWidget);
+    final search = find.byKey(const Key('update-search'));
+    await tester.enterText(search, 'sample patch');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('预览内容'), findsWidgets);
+    await _tap(tester, find.text('对照英文'));
+    await _tap(tester, find.text('阅读中文'));
+    await tester.enterText(search, '技能的基础冷却');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('预览内容'), findsWidgets);
+    expect(sample.requests, hasLength(count));
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('中文正文限频时保留完整官方日志，可对照对应的中文摘要且不会重复请求', (tester) async {
+  testWidgets('Steam 不可用时仍能浏览版本目录中的公告原文', (tester) async {
     final source = _PartialNews();
     final desk = await openAtlas(tester, sample: source);
     desk.select(Section.updates);
     await tester.pumpAndSettle();
     expect(find.textContaining('Sample patch'), findsWidgets);
-    await _tap(tester, find.text('查看中文摘要'));
-    expect(find.textContaining('专栏示例摘要'), findsWidgets);
-    expect(find.textContaining('显示摘要'), findsOneWidget);
-    expect(find.text('已保存在本机'), findsNothing);
-    await _tap(tester, find.text('对照英文'));
-    expect(find.textContaining('Sample patch'), findsWidgets);
-    expect(source.paths.where((s) => s.endsWith('/view')), hasLength(1));
+    expect(find.textContaining('Steam 暂不可用'), findsOneWidget);
+    expect(find.text('对照英文'), findsNothing);
+    expect(find.text('已保存在本机'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -356,13 +353,11 @@ void main() {
     await _tap(tester, find.byKey(const Key('more-pages')));
     await _tap(tester, find.text('更新').hitTestable());
     expect(find.text('节日商店与平衡性调整'), findsOneWidget);
-    await _tap(tester, find.text('中文专栏'));
     await _tap(tester, find.text('节日商店与平衡性调整'));
     expect(find.text('更新详情'), findsOneWidget);
     for (final endpoint in [
       '/v2/patches',
-      '/x/article/list/web/articles',
-      '/x/article/view',
+      '/events/ajaxgetpartnereventspageable/',
     ]) {
       expect(sample.paths.where((p) => p == endpoint), hasLength(1));
     }

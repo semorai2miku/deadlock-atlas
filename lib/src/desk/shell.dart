@@ -335,7 +335,7 @@ class _Settings extends StatelessWidget {
         const LumaPanel(
           title: '关于异锁图鉴',
           child: SelectableText(
-            'Deadlock Atlas  ${appBuildName ?? '开发版'}  ·  Windows 预览版\n\n非官方玩家数据工具。战绩和游戏资料来自 Deadlock API，仅展示已收录的数据，最近结束的对局可能延迟出现。\n\n应用只在你主动识别时读取本机 Steam 当前账号的数字 ID。查询玩家时会把该 ID 发送给 api.deadlock-api.com。搜索时会把输入的昵称或数字 ID 交给 Deadlock API。公开头像由 Steam 提供。启动时检查官方公告，中文日志落后时会查询 B 站专栏。公告归档、首页布局、关联和出装副本保存在本机。',
+            'Deadlock Atlas  ${appBuildName ?? '开发版'}  ·  Windows 预览版\n\n非官方玩家数据工具。战绩和游戏资料来自 Deadlock API，仅展示已收录的数据，最近结束的对局可能延迟出现。\n\n应用只在你主动识别时读取本机 Steam 当前账号的数字 ID。查询玩家时会把该 ID 发送给 api.deadlock-api.com。搜索时会把输入的昵称或数字 ID 交给 Deadlock API。公开头像由 Steam 提供。启动时从 Steam 获取官方简体中文公告，并从 Deadlock API 获取版本目录与原文。公告归档、首页布局、关联和出装副本保存在本机。',
           ),
         ),
       ],

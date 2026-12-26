@@ -15,10 +15,6 @@ final class DriftJournal implements JournalStore {
       final link = Uri.tryParse(row.link);
       if (link == null || !GameUpdate.allowed(link)) continue;
       final source = GameUpdate.sourceOf(link);
-      if (source == UpdateSource.bilibili &&
-          link.path != '/read/cv${row.articleId}') {
-        continue;
-      }
       entries.add(
         GameUpdate(
           link: link,
@@ -29,8 +25,6 @@ final class DriftJournal implements JournalStore {
             isUtc: true,
           ),
           text: row.content,
-          articleId: row.articleId,
-          articleText: row.articleText,
         ),
       );
     }
@@ -47,15 +41,12 @@ final class DriftJournal implements JournalStore {
           title: row.title,
           publishedMs: row.published.millisecondsSinceEpoch,
           content: row.text,
-          articleId: Value(row.articleId),
-          articleText: Value.absentIfNull(row.articleText),
         ),
         onConflict: DoUpdate(
           (_) => JournalEntriesCompanion(
             title: Value(row.title),
             publishedMs: Value(row.published.millisecondsSinceEpoch),
             content: Value(row.text),
-            articleText: Value.absentIfNull(row.articleText),
           ),
         ),
       );

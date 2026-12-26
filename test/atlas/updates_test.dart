@@ -1,71 +1,111 @@
-import 'dart:convert';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:luma/foundation.dart';
 import 'package:luma/network.dart';
 import 'package:luma/src/atlas/update_text.dart';
 import 'package:luma/src/atlas/updates.dart';
-import 'package:luma/src/deadlock/api.dart';
+import 'package:luma/src/deadlock/update_feed.dart';
 import 'package:luma/src/deadlock/updates_codec.dart';
 
 import '../support/sample_feeds.dart';
 
-class _LimitedFeeds extends SampleFeeds {
-  bool limited = true;
-  @override
-  Object sample(Uri uri) {
-    if (limited && uri.path == '/x/article/view') return {'code': -509};
-    return super.sample(uri);
-  }
-}
-
 void main() {
-  test('早期专栏按标题内明确且唯一的版本日配对，存在歧义时不合并', () {
-    final start = DateTime.utc(2026, 12, 20, 4, 47, 53);
-    GameUpdate patch(int id, DateTime at, String title) => GameUpdate(
-      source: UpdateSource.steam,
-      title: title,
-      published: at,
-      text: 'official',
-      link: Uri.parse(
-        'https://store.steampowered.com/news/app/1422450/view/$id',
+  Map<String, dynamic> event(
+    String id, {
+    int language = 6,
+    String body = '中文公告',
+  }) => {
+    'appid': 1422450,
+    'gid': id,
+    'announcement_body': {
+      'event_gid': id,
+      'clanid': '45164767',
+      'headline': language == 6 ? '公告' : 'Patch',
+      'body': body,
+      'posttime': 1797742073,
+      'language': language,
+      'hidden': 0,
+      'banned': 0,
+    },
+  };
+
+  test('同日公告按事件编号配对；官方未翻译时保留英文，中文补齐后仅出现一次', () {
+    final rows = updatesFrom(
+      compactSteamNews({
+        'events': [event('111', language: 0, body: 'Original'), event('112')],
+      }),
+    );
+    final pending = Journal(rows);
+    expect(pending.official, hasLength(2));
+    expect(pending.chineseCount, 1);
+    expect(pending.translation(rows.firstWhere((e) => !e.chinese)), isNull);
+    final complete = pending.merge(
+      updatesFrom(
+        compactSteamNews({
+          'events': [event('111', body: '补齐中文')],
+        }),
       ),
     );
-    GameUpdate column(int id, {String stamp = '', int hours = 3}) => GameUpdate(
-      source: UpdateSource.bilibili,
-      title: '【更新日志】街头乱斗 26.12.19',
-      published: start.add(Duration(hours: hours)),
-      text: '摘要',
-      articleId: id,
-      articleText: '$stamp中文正文',
-      link: Uri.parse('https://www.bilibili.com/read/cv$id'),
-    );
-    final first = patch(1, start, 'Hotfix - 12-19-2026');
-    final cn = column(2);
-    GameUpdate? lookup(List<GameUpdate> rows) =>
-        Journal([first, ...rows]).translation(first);
-    expect(lookup([cn]), cn);
-    expect(lookup([cn, column(3)]), isNull);
+    expect(complete.official, hasLength(2));
+    final original = complete.official.firstWhere((e) => !e.chinese);
+    expect(complete.translation(original)?.text, '补齐中文');
+    expect(original.text, 'Original');
+  });
+
+  test('只接收目标游戏可公开阅读的官方公告，忽略其他应用、隐藏和编号不符的内容', () {
+    final items = [
+      event('1')..['appid'] = 570,
+      event('2')..['gid'] = '3',
+      event('../4'),
+      event('5', language: 7),
+      for (final key in ['banned', 'hidden', 'clanid'])
+        event('9')..['announcement_body'][key] = 1,
+    ];
+    expect(() => compactSteamNews({'events': items}), throwsFormatException);
+    final valid = compactSteamNews({
+      'events': [...items, event('99')],
+    });
+    expect(valid, hasLength(1));
     expect(
-      lookup([cn, patch(5, start.add(const Duration(hours: 1)), 'Next')]),
-      isNull,
+      valid.single['link'],
+      'https://store.steampowered.com/news/app/1422450/view/99?l=schinese',
     );
     expect(
-      lookup([
-        cn,
-        patch(
-          6,
-          start.subtract(const Duration(hours: 5)),
-          'Minor - 12-19-2026',
-        ),
-      ]),
-      isNull,
+      GameUpdate.allowed(
+        Uri.parse('${valid.single['link']}&redirect=elsewhere'),
+      ),
+      isFalse,
     );
-    expect(lookup([column(4, hours: -1)]), isNull);
-    expect(lookup([column(4, hours: 49)]), isNull);
-    expect(lookup([column(4, stamp: '更新时间：2026年12月20日 13:00（北京时间）')]), isNull);
-    final lines = NoteLine.parse('一、英雄调整\n正文');
-    expect(lines.first.style, NoteStyle.heading);
+    expect(
+      GameUpdate.allowed(Uri.parse('https://www.bilibili.com/read/cv8888')),
+      isFalse,
+    );
+  });
+
+  test('简体中文接口返回英文原文时不能误标译文；移除媒体、标记和外链', () {
+    final input = event(
+      '10',
+      body: '[img src="https://example.invalid/"/][p][u]英雄调整：[/u][/p][list][*]炽焱：伤害 +2%[*][url=test]说明[/url][/list]',
+    );
+    final data = updatesFrom(
+      compactSteamNews({
+        'events': [input],
+      }),
+    ).single;
+    expect(data.text, contains('英雄调整：'));
+    expect(data.text, contains('• 炽焱：伤害 +2%'));
+    expect(data.text, isNot(contains('https://')));
+    expect(data.text, isNot(contains('[url')));
+    expect(NoteLine.parse(data.text).first.style, NoteStyle.heading);
+    final english = event('11', body: 'No translation');
+    english['announcement_body']['headline'] = 'Hotfix';
+    expect(
+      updatesFrom(
+        compactSteamNews({
+          'events': [english],
+        }),
+      ).single.chinese,
+      isFalse,
+    );
   });
 
   test('本地排版区分改动、标签和小标题，数值、负号与时间保留原样', () {
@@ -89,90 +129,29 @@ void main() {
     expect(lines[6].text, '商店范围扩大');
   });
 
-  test('正文限频后保留目录并在不同文章间共享退避，等待结束后可重试', () async {
-    final feeds = _LimitedFeeds();
-    var now = DateTime.utc(2026, 12, 26);
-    final api = DeadlockApi(
-      ResourceCache(
-        MemoryDocuments(),
-        GameDocuments(feeds, clock: () => now),
-        clock: () => now,
-      ),
-    );
-    final limited = throwsA(
-      isA<ResourceFailure>().having(
-        (e) => e.kind,
-        'kind',
-        FailureKind.throttled,
-      ),
-    );
-    await expectLater(api.article(80009).open().last, limited);
-    await expectLater(api.article(80001).open(force: true).last, limited);
-    expect(feeds.paths, hasLength(1));
-    expect((await api.updates(chinese: true).open().last).value, isNotEmpty);
-    now = now.add(const Duration(minutes: 6));
-    feeds.limited = false;
-    expect((await api.article(80009).open().last).value, isNotEmpty);
-    expect(feeds.paths, hasLength(3));
-  });
-  test('日志倒序显示，只请求选中正文，去除富文本和无关字段', () async {
-    final sample = SampleFeeds();
-    final client = ThumbnailClient(GameDocuments(sample));
+  test('公告客户端仅放行固定的 Steam 简中查询，不再连接旧专栏', () async {
+    final json = SampleFeeds();
+    final client = ThumbnailClient(json);
     addTearDown(client.close);
-    final api = DeadlockApi(ResourceCache(MemoryDocuments(), client));
-    final chinese = (await api.updates(chinese: true).open().last).value;
-    expect(chinese.first.articleId, 80009);
-    expect(chinese.last.articleId, 80001);
-    expect(sample.paths, hasLength(1));
-    final body = (await api.article(80009).open().last).value;
-    expect(body, contains('• '));
-    expect(body, isNot(contains('<p>')));
-    expect(sample.paths, hasLength(2));
-    final official = (await api.updates(chinese: false).open().last).value;
-    expect(official.first.source, UpdateSource.steam);
-    expect(official.first.text, 'Sample patch');
-  });
-  test('只允许查看指定专栏内的公开文章，第三方地址和非正常响应不进入缓存', () async {
-    final client = ThumbnailClient(GameDocuments(SampleFeeds()));
-    addTearDown(client.close);
-    for (final query in ['id=1', 'id=881299&foo=1']) {
+    for (final recent in [false, true]) {
+      await client.fetch(UpdateFeed.index(true, recent: recent));
+    }
+    expect(json.requests.map((r) => r.queryParameters['count']), ['50', '10']);
+    for (final uri in [
+      Uri.https('api.bilibili.com', '/x/article/list/web/articles', {
+        'id': '881299',
+      }),
+      Uri.https(
+        'store.steampowered.com',
+        '/events/ajaxgetpartnereventspageable/',
+        {'appid': '570'},
+      ),
+    ]) {
       await expectLater(
-        client.fetch(
-          PublicResource(
-            Uri.parse(
-              'https://api.bilibili.com/x/article/list/web/articles?$query',
-            ),
-          ),
-        ),
+        client.fetch(PublicResource(uri)),
         throwsA(isA<ResourceFailure>()),
       );
     }
-    for (final link in [
-      'https://www.bilibili.com.evil.test/read/cv22',
-      'https://www.bilibili.com/read/cv22?redirect=x',
-      'https://store.steampowered.com/news/app/123/view/456',
-      'file:///abc',
-      'https://user@forums.playdeadlock.com/threads/patch.128/',
-    ]) {
-      expect(GameUpdate.allowed(Uri.parse(link)), isFalse);
-    }
-    expect(
-      () => compactUpdates({'code': -1}, chinese: true),
-      throwsFormatException,
-    );
-    final data = {
-      'code': 0,
-      'data': {
-        'list': {'id': 881299},
-        'id': 42,
-        'content': '<script>bad</script><p>新闻</p>',
-        'other': 'sensitive',
-      },
-    };
-    expect(() => compactArticle(data, 77), throwsFormatException);
-    expect(
-      jsonEncode(compactArticle(data, 42)),
-      jsonEncode({'id': 42, 'text': '新闻'}),
-    );
+    expect(json.requests, hasLength(2));
   });
 }

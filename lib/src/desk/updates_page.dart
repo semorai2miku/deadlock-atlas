@@ -15,7 +15,6 @@ class UpdatesPage extends StatefulWidget {
 }
 
 class _UpdatesPageState extends State<UpdatesPage> {
-  bool _chinese = false;
   Uri? _selection;
   String _keyword = '';
 
@@ -30,11 +29,11 @@ class _UpdatesPageState extends State<UpdatesPage> {
 
   Widget _page(BuildContext context, JournalController book) {
     final journal = book.journal;
-    final all = _chinese ? journal.chinese : journal.official;
+    final all = journal.official;
     bool matches(GameUpdate? item) =>
         item != null &&
         (item.title.toLowerCase().contains(_keyword) ||
-            item.content.toLowerCase().contains(_keyword));
+            item.text.toLowerCase().contains(_keyword));
     final records = _keyword.isEmpty
         ? all
         : all
@@ -51,74 +50,27 @@ class _UpdatesPageState extends State<UpdatesPage> {
       children: [
         PageHead(
           '更新日志',
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (_chinese && journal.chinese.isNotEmpty && book.pending > 0)
-                TextButton.icon(
-                  key: const Key('archive-history'),
-                  onPressed: book.checking
-                      ? null
-                      : book.savingHistory
-                      ? book.stopSaving
-                      : () => unawaited(book.saveHistory()),
-                  icon: Icon(
-                    book.savingHistory
-                        ? Icons.pause_rounded
-                        : Icons.download_rounded,
-                    size: 18,
-                  ),
-                  label: Text(book.savingHistory ? '暂停保存' : '保存历史正文'),
-                ),
-              IconButton(
-                tooltip: '检查公告更新',
-                icon: const Icon(Icons.refresh_rounded),
-                onPressed: book.checking || book.savingHistory
-                    ? null
-                    : () => unawaited(book.check()),
-              ),
-            ],
+          trailing: IconButton(
+            tooltip: '检查公告更新',
+            icon: const Icon(Icons.refresh_rounded),
+            onPressed: book.checking ? null : () => unawaited(book.check()),
           ),
         ),
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 12,
-          runSpacing: 8,
-          children: [
-            SegmentedButton<bool>(
-              showSelectedIcon: false,
-              segments: const [
-                ButtonSegment(value: false, label: Text('官方日志')),
-                ButtonSegment(value: true, label: Text('中文专栏')),
-              ],
-              selected: {_chinese},
-              onSelectionChanged: (v) => setState(() {
-                _chinese = v.single;
-                _selection = null;
-                _keyword = '';
-              }),
-            ),
-            SizedBox(
-              width: 270,
-              child: TextField(
-                key: ValueKey(_chinese),
-                decoration: const InputDecoration(
-                  prefixIcon: Icon(Icons.search_rounded),
-                  hintText: '搜索标题和本地正文',
-                  isDense: true,
-                ),
-                onChanged: (value) => setState(() {
-                  _keyword = value.trim().toLowerCase();
-                  _selection = null;
-                }),
-              ),
-            ),
-          ],
+        TextField(
+          key: const Key('update-search'),
+          decoration: const InputDecoration(
+            prefixIcon: Icon(Icons.search_rounded),
+            hintText: '搜索公告标题和中英文正文',
+            isDense: true,
+          ),
+          onChanged: (value) => setState(() {
+            _keyword = value.trim().toLowerCase();
+            _selection = null;
+          }),
         ),
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 12),
-          child: _SyncLabel(book, chinese: _chinese, count: records.length),
+          child: _SyncLabel(book, count: records.length),
         ),
         Expanded(
           child: selected == null
@@ -138,7 +90,7 @@ class _UpdatesPageState extends State<UpdatesPage> {
                   select: (width) => width >= 740,
                   builder: (wide) {
                     final list = ListView.builder(
-                      key: ValueKey((_chinese, _keyword)),
+                      key: ValueKey(_keyword),
                       padding: EdgeInsets.only(right: wide ? 9 : 0, bottom: 16),
                       itemCount: records.length,
                       itemBuilder: (context, index) {
@@ -185,29 +137,24 @@ class _UpdatesPageState extends State<UpdatesPage> {
 }
 
 class _SyncLabel extends StatelessWidget {
-  const _SyncLabel(this.book, {required this.chinese, required this.count});
+  const _SyncLabel(this.book, {required this.count});
   final JournalController book;
-  final bool chinese;
   final int count;
 
   @override
   Widget build(BuildContext context) {
-    final total = book.journal.chinese.length;
     final status = <String>[
-      '$count 条',
-      if (chinese && total > 0) '已保存 ${total - book.pending}/$total 篇正文',
+      '$count 条公告',
       if (book.storageError)
         '本地存储异常'
       else if (book.checking)
         '检查更新中'
+      else if (book.officialError != null && book.chineseError != null)
+        '暂时无法联网，显示本机记录'
+      else if (book.chineseError != null)
+        'Steam 暂不可用，优先显示已保存的中文'
       else if (book.officialError != null)
-        '${messageFor(book.officialError!)}，显示本机记录'
-      else if (chinese && book.historyPaused)
-        '保存已暂停，可稍后继续'
-      else if (chinese && book.chineseError != null)
-        '中文专栏暂不可用'
-      else if (chinese && book.journal.needsChinese)
-        '等待中文更新'
+        '版本目录暂不可用'
       else if (book.checkedAt != null)
         '上次检查 ${dateText(book.checkedAt!)}',
     ];
@@ -237,11 +184,9 @@ class UpdateTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final date = entry.published.toLocal();
-    final label = entry.chinese
-        ? (entry.complete ? '中文已保存' : '专栏摘要')
-        : translated == null
-        ? entry.source.label
-        : '${entry.source.label}  ·  ${translated!.complete ? '有中文' : '中文摘要'}';
+    final label = translated != null || entry.chinese
+        ? '官方中文'
+        : entry.source.label;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
       child: Material(
@@ -250,8 +195,6 @@ class UpdateTile extends StatelessWidget {
         child: InkWell(
           key: ValueKey('update-${entry.link}'),
           onTap: () {
-            final book = AtlasScope.read(context).updates;
-            if (!entry.complete) unawaited(book.download(entry));
             if (onTap != null) {
               onTap!();
             } else {
@@ -291,7 +234,7 @@ class UpdateTile extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        (translated ?? entry).heading,
+                        (translated ?? entry).title,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: context.type.titleSmall,
@@ -300,7 +243,7 @@ class UpdateTile extends StatelessWidget {
                       Text(
                         label,
                         style: context.type.bodySmall?.copyWith(
-                          color: entry.complete
+                          color: translated != null || entry.chinese
                               ? context.colors.primary
                               : context.colors.onSurfaceVariant,
                         ),
@@ -331,7 +274,7 @@ class HomeUpdates extends StatelessWidget {
             Text(book.checking ? '正在检查更新' : '暂无官方公告'),
           for (final entry in book.journal.official.take(3))
             UpdateTile(entry, translated: book.journal.translation(entry)),
-          if (book.officialError != null)
+          if (book.officialError != null && book.chineseError != null)
             Text('暂时无法同步，显示已保存的公告。', style: context.type.bodySmall),
         ],
       ),

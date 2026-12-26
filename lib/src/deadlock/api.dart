@@ -16,10 +16,7 @@ import 'package:luma/src/deadlock/updates_codec.dart';
 
 /// 公开响应在写入缓存前完成校验和字段裁减。
 final class GameDocuments implements DocumentClient {
-  GameDocuments(this.transport, {DateTime Function()? clock})
-    : _clock = clock ?? DateTime.now;
-  final DateTime Function() _clock;
-  DateTime? _nextArticle;
+  GameDocuments(this.transport);
   final DocumentClient transport;
 
   @override
@@ -27,44 +24,15 @@ final class GameDocuments implements DocumentClient {
     PublicResource resource, {
     String? etag,
   }) async {
-    if (resource.uri.path != '/x/article/view') return _request(resource, etag);
-    // 正文限流按接口生效，切换文章不能绕过等待期。目录与比赛请求互不影响。
-    final after = _nextArticle;
-    final now = _clock();
-    if (after != null && after.isAfter(now)) {
-      throw ResourceFailure(
-        FailureKind.throttled,
-        retryAfter: after.difference(now),
-      );
-    }
-    try {
-      return await _request(resource, etag);
-    } on ResourceFailure catch (error) {
-      if (error.kind == FailureKind.throttled) {
-        _nextArticle = _clock().add(
-          error.retryAfter ?? const Duration(minutes: 5),
-        );
-      }
-      rethrow;
-    }
-  }
-
-  Future<DocumentResponse> _request(
-    PublicResource resource,
-    String? etag,
-  ) async {
     final response = await transport.fetch(resource, etag: etag);
     final raw = response.body;
     if (raw == null) return response;
     final path = resource.uri.path;
-    final article = int.tryParse(resource.uri.queryParameters['id'] ?? '');
     final account = resource.uri.queryParameters['account_ids'];
     try {
       final body = raw.length > 128 * 1024
-          ? await Isolate.run(
-              () => compactResponse(raw, path, account, articleId: article),
-            )
-          : compactResponse(raw, path, account, articleId: article);
+          ? await Isolate.run(() => compactResponse(raw, path, account))
+          : compactResponse(raw, path, account);
       return DocumentResponse.modified(
         body,
         etag: response.etag,
@@ -111,9 +79,6 @@ final class DeadlockApi {
 
   Query<List<GameUpdate>> updates({required bool chinese}) =>
       Query(cache, UpdateFeed.index(chinese), updatesFrom);
-
-  Query<String> article(int id) =>
-      Query(cache, UpdateFeed.article(id), (data) => UpdateFeed.text(data, id));
 
   Query<MatchHistory> history(int account) => _get(
     'players/$account/match-history',

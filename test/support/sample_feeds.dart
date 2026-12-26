@@ -10,10 +10,7 @@ class MemoryJournal implements JournalStore {
   @override
   Future<void> save(List<GameUpdate> rows) async {
     for (final entry in rows) {
-      final text = records[entry.link]?.articleText;
-      records[entry.link] = !entry.complete && text != null
-          ? entry.withArticle(text)
-          : entry;
+      records[entry.link] = entry;
     }
   }
 }
@@ -80,47 +77,42 @@ class SampleFeeds implements DocumentClient {
   Object sample(Uri uri) {
     final id = int.tryParse(uri.pathSegments.elementAtOrNull(2) ?? '') ?? 1;
     final auto = uri.queryParameters['match_ids'];
+    if (uri.path == '/events/ajaxgetpartnereventspageable/') {
+      return {
+        'events': [
+          for (var i = 0; i < 9; i++)
+            {
+              'appid': 1422450,
+              'gid': '${123456 - i}',
+              'announcement_body': {
+                'clanid': '45164767',
+                'event_gid': '${123456 - i}',
+                'language': 6,
+                'hidden': 0,
+                'banned': 0,
+                'headline': [
+                  '节日商店与平衡性调整',
+                  '冬日活动开放',
+                  '街头乱斗热修复',
+                  '赛季与匹配更新',
+                  '英雄改动说明',
+                  '道具与装备调整',
+                  '版本修复日志',
+                  '街头乱斗平衡性更新',
+                  '地图与野怪调整',
+                ][i],
+                'posttime': 1798038000 - i * 286800,
+                'body': i != 0
+                    ? '[p]本次更新涵盖英雄、物品和地图。[/p]'
+                    : '[p]预览内容 · 以下为示例排版[/p][h3]节日活动[/h3][p]活动期间，玩家可以在经纪商处选择限定物品。物品详情可在图鉴的「圣诞特供」中查看。[/p]'
+                          '[p][u]英雄调整[/u][/p][list][*]炽焱：技能的基础冷却时间从 18 秒调整至 16 秒。[*]柒：技能射程从 12 米增加至 14 米。[*]优化了技能命中时的视觉反馈。[/list]'
+                          '[p]物品与界面[/p][p]修复了物品提示中缺失合成信息的问题。[/p]',
+              },
+            },
+        ],
+      };
+    }
     switch (uri.pathSegments.last) {
-      case 'articles':
-        return {
-          'code': 0,
-          'data': {
-            'articles': [
-              for (var i = 0; i < 9; i++)
-                {
-                  'id': 80001 + i,
-                  'title': [
-                    '地图与野怪调整',
-                    '街头乱斗平衡性更新',
-                    '版本修复日志',
-                    '道具与装备调整',
-                    '英雄改动说明',
-                    '赛季与匹配更新',
-                    '街头乱斗热修复',
-                    '冬日活动开放',
-                    '节日商店与平衡性调整',
-                  ][i],
-                  'publish_time': 1798190000 - (8 - i) * 286800,
-                  'summary': '本次更新涵盖英雄、物品和地图。',
-                },
-            ],
-          },
-        };
-      case 'view':
-        final stamp = uri.queryParameters['id'] == '80009'
-            ? '<p>更新时间：2026年12月23日 23:00（北京时间）</p>'
-            : '';
-        return {
-          'code': 0,
-          'data': {
-            'id': int.parse(uri.queryParameters['id']!),
-            'list': {'id': 881299},
-            'content':
-                '$stamp<p>预览内容 · 以下为示例排版</p><p>节日活动</p><p>活动期间，玩家可以在经纪商处选择限定物品。物品详情可在图鉴的「圣诞特供」中查看。</p>'
-                '<p>英雄调整</p><ul><li>炽焱：技能的基础冷却时间从 18 秒调整至 16 秒。</li><li>柒：技能射程从 12 米增加至 14 米。</li><li>优化了技能命中时的视觉反馈。</li></ul>'
-                '<p>物品与界面</p><p>修复了物品提示中缺失合成信息的问题。</p>',
-          },
-        };
       case 'patches':
         return [
           {

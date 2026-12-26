@@ -22,16 +22,20 @@ final class _RecordingJournal extends MemoryJournal {
 }
 
 final class _News extends SampleFeeds {
-  bool throttle = false;
+  bool failSteam = false;
+  bool failVersions = false;
   bool noStorage = false;
   bool changeOfficial = false;
   bool reviseLatest = false;
-  int? next;
   @override
   Future<DocumentResponse> fetch(
     PublicResource resource, {
     String? etag,
   }) async {
+    if ((failSteam && resource.uri.host == 'store.steampowered.com') ||
+        (failVersions && resource.uri.path == '/v2/patches')) {
+      throw const ResourceFailure(FailureKind.offline);
+    }
     final reply = await super.fetch(resource, etag: etag);
     return noStorage
         ? DocumentResponse.modified(reply.body!, storable: false)
@@ -40,7 +44,6 @@ final class _News extends SampleFeeds {
 
   @override
   Object sample(Uri uri) {
-    if (uri.path.endsWith('/view') && throttle) return {'code': -509};
     if (uri.path.endsWith('/patches') && reviseLatest) {
       final records = super.sample(uri) as List;
       (records.first as Map)['content'] = '<p>Corrected sample</p>';
@@ -56,21 +59,6 @@ final class _News extends SampleFeeds {
         },
       ];
     }
-    if (uri.path.endsWith('/articles') && next != null) {
-      return {
-        'code': 0,
-        'data': {
-          'articles': [
-            {
-              'title': '中文修复',
-              'id': next,
-              'publish_time': 1798243200,
-              'summary': '新摘要',
-            },
-          ],
-        },
-      };
-    }
     return super.sample(uri);
   }
 }
@@ -85,121 +73,72 @@ void main() {
     return controller;
   }
 
-  test('同一次启动仅检查一次，中文正文已同步则下次只检查官方，清理普通缓存不影响离线读取', () async {
-    final db = LumaDatabase(NativeDatabase.memory());
-    addTearDown(db.close);
-    final store = DriftJournal(db);
+  test('一次启动只检查一次，两端共用本地存档，无第三方专栏请求', () async {
+    final store = MemoryJournal();
     final source = _News();
-    final initial = open(store, source);
-    await Future.wait([initial.start(), initial.start()]);
-    expect(source.paths, [
-      '/v2/patches',
-      '/x/article/list/web/articles',
-      '/x/article/view',
-    ]);
-    expect(initial.journal.official, hasLength(2));
-    expect(initial.journal.chinese, hasLength(9));
-    expect(initial.journal.chinese.first.articleText, contains('英雄调整'));
-    expect(initial.journal.needsChinese, isFalse);
-    await DriftDocuments(db).clear();
-    source.requests.clear();
-    final second = open(store, source);
-    await second.start();
-    await second.download(second.journal.chinese.first);
-    expect(source.paths, ['/v2/patches']);
-    source.offline = true;
-    final lost = open(store, source);
-    await lost.start();
-    expect(lost.journal.official.first.text, 'Sample patch');
-    expect(lost.journal.chinese.first.articleText, contains('英雄调整'));
-    expect(lost.officialError?.kind, FailureKind.offline);
-    expect(source.paths, ['/v2/patches', '/v2/patches']);
+    final book = open(store, source);
+    await Future.wait([book.start(), book.start()]);
+    expect(
+      source.requests.map((r) => r.host),
+      unorderedEquals(['api.deadlock-api.com', 'store.steampowered.com']),
+    );
+    expect(book.versions.value, hasLength(2));
+    expect(book.journal.official, hasLength(9));
+    expect(book.journal.chineseCount, 9);
+    expect(
+      book.journal.translation(book.journal.official.first)?.text,
+      contains('英雄调整'),
+    );
+    expect(store.records, hasLength(11));
+    final offline = open(store, _News()..offline = true);
+    await offline.start();
+    expect(offline.journal.official, hasLength(9));
+    expect(offline.versions.value, hasLength(2));
+    expect(
+      offline.journal.translation(offline.journal.official.first)?.title,
+      '节日商店与平衡性调整',
+    );
   });
 
-  test('重复检查不重写数据库，已发布的公告修订只写变化的一条', () async {
+  test('相同内容不重写；官方原文修订只写一条，更新目录不能删历史', () async {
     final store = _RecordingJournal();
     final source = _News();
     final book = open(store, source);
     await book.start();
     store.writes.clear();
-    final second = open(store, source);
-    await second.start();
+    await Future.wait([book.check(), book.check()]);
     expect(store.writes, isEmpty);
-    final latest = second.journal.chinese.first;
-    final index = await UpdateFeed(GameDocuments(source)).list(chinese: true);
-    expect(second.journal.changes(index), isEmpty);
     source.reviseLatest = true;
-    await second.check();
+    await book.check();
     expect(store.writes.single.single.text, 'Corrected sample');
-    expect(second.journal.official.first.text, 'Corrected sample');
-    expect(second.journal.chinese.first.articleText, latest.articleText);
-    expect(second.journal.chinese.first.complete, isTrue);
-  });
-
-  test('官方领先时重新取中文目录，不重复下载旧正文，等时后停止，远端换页保留本地历史', () async {
-    final store = MemoryJournal();
-    final source = _News();
-    final first = open(store, source);
-    await first.start();
+    source.reviseLatest = false;
     source.changeOfficial = true;
-    source.requests.clear();
-    final behind = open(store, source);
-    await behind.start();
-    expect(behind.journal.official, hasLength(3));
-    expect(behind.journal.needsChinese, isTrue);
-    expect(source.paths, ['/v2/patches', '/x/article/list/web/articles']);
-    source.next = 90000;
-    source.requests.clear();
-    await behind.check();
-    expect(behind.journal.chinese.first.articleId, 90000);
-    expect(behind.journal.chinese, hasLength(10));
-    expect(
-      behind.journal.chinese.first.published,
-      behind.journal.official.first.published,
-    );
-    expect(behind.journal.needsChinese, isFalse);
-    expect(source.paths, [
-      '/v2/patches',
-      '/x/article/list/web/articles',
-      '/x/article/view',
-    ]);
-    source.requests.clear();
-    await behind.check();
-    expect(source.paths, ['/v2/patches']);
+    await book.check();
+    expect(book.journal.official, hasLength(10));
+    expect(book.journal.official.first.title, 'New patch');
+    expect(book.journal.translation(book.journal.official.first), isNull);
+    expect(book.journal.chineseCount, 9);
   });
 
-  test('正文限频不冒充已完成，重开仅补正文，并发查看旧文章合并请求', () async {
-    final source = _News()..throttle = true;
-    final store = MemoryJournal();
-    final book = open(store, source);
-    await book.start();
-    expect(book.chineseError?.kind, FailureKind.throttled);
-    expect(book.journal.chinese.first.complete, isFalse);
-    expect(book.journal.needsChinese, isTrue);
-    await book.saveHistory();
-    expect(book.historyPaused, isTrue);
-    expect(source.paths.where((p) => p.endsWith('/view')), hasLength(1));
-    source
-      ..throttle = false
-      ..requests.clear();
-    final restored = open(store, source);
-    await restored.start();
-    expect(source.paths, ['/v2/patches', '/x/article/view']);
-    final older = restored.journal.chinese.last;
-    await Future.wait([restored.download(older), restored.download(older)]);
-    await restored.download(older);
-    expect(source.paths.where((p) => p.endsWith('/view')), hasLength(2));
-    expect(restored.pending, 7);
+  test('Steam 离线保留补丁，版本目录离线仍可阅读官方中文', () async {
+    final english = open(MemoryJournal(), _News()..failSteam = true);
+    await english.start();
+    expect(english.journal.official, hasLength(2));
+    expect(english.chineseError?.kind, FailureKind.offline);
+    final chinese = open(MemoryJournal(), _News()..failVersions = true);
+    await chinese.start();
+    expect(chinese.journal.official.first.chinese, isTrue);
+    expect(chinese.officialError?.kind, FailureKind.offline);
+    expect(chinese.versions.value, isEmpty);
   });
 
-  test('禁止存储的回复不会写入本地归档，也不触发中文请求', () async {
-    final source = _News()..noStorage = true;
+  test('服务端禁止保存的响应不进入本地数据库', () async {
     final store = MemoryJournal();
-    final book = open(store, source);
+    final book = open(store, _News()..noStorage = true);
     await book.start();
-    expect(book.officialError?.kind, FailureKind.restricted);
     expect(store.records, isEmpty);
-    expect(source.requests, hasLength(1));
+    expect(book.officialError?.kind, FailureKind.restricted);
+    expect(book.chineseError?.kind, FailureKind.restricted);
   });
 
   test('离线正文保存到磁盘，目录更新和重开数据库都不丢正文', () async {
@@ -221,31 +160,21 @@ void main() {
     final second = LumaDatabase(NativeDatabase(file));
     addTearDown(second.close);
     final journal = Journal(await DriftJournal(second).read());
-    expect(journal.chinese.first.complete, isTrue);
-    expect(journal.official, hasLength(2));
+    expect(journal.chineseCount, 9);
+    expect(journal.official, hasLength(9));
+    expect(journal.translation(journal.official.first)?.text, contains('英雄调整'));
   });
 
-  test('升级时离线导入旧缓存的官方公告和已读专栏，摘要缺失不会错配', () async {
+  test('旧版离线缓存只导入官方公告', () async {
     final source = _News();
-    final client = GameDocuments(source);
-    final cache = ResourceCache(MemoryDocuments(), client);
-    final api = DeadlockApi(cache);
-    await api.updates(chinese: false).open().last;
-    await api.updates(chinese: true).open().last;
-    await api.article(80009).open().last;
-    source.requests.clear();
-    source.offline = true;
-    final store = MemoryJournal();
-    final book = JournalController(store, UpdateFeed(client, legacy: cache));
-    addTearDown(book.dispose);
-    await book.start();
-    expect(source.paths, ['/v2/patches']);
-    final archive = book.journal;
-    expect(archive.translation(archive.official.first)?.articleId, 80009);
-    expect(archive.translation(archive.official.last), isNull);
-    expect(archive.chinese.first.complete, isTrue);
-    expect(archive.chinese.last.complete, isFalse);
-    expect(store.records, hasLength(11));
+    final cache = ResourceCache(MemoryDocuments(), GameDocuments(source));
+    await DeadlockApi(cache).updates(chinese: false).open().last;
+    final archive = Journal(
+      await UpdateFeed(GameDocuments(source), legacy: cache).importPrevious(),
+    );
+    expect(archive.official, hasLength(2));
+    expect(archive.chineseCount, 0);
+    expect(source.requests, hasLength(1));
   });
 
   test('数据库从第一版升级时保留偏好和原来的表', () async {

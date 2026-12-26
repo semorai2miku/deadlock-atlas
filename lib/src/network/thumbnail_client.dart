@@ -63,14 +63,13 @@ final class ThumbnailClient implements DocumentClient {
         !uri.hasPort &&
         !uri.hasQuery &&
         RegExp(r'^/[a-fA-F0-9]{40}_medium\.jpg$').hasMatch(uri.path);
-    final articles =
-        uri.host == 'api.bilibili.com' &&
+    final news =
+        uri.host == 'store.steampowered.com' &&
         !uri.hasPort &&
-        (uri.path == '/x/article/list/web/articles' &&
-                uri.query == 'id=881299' ||
-            uri.path == '/x/article/view' &&
-                RegExp(r'^id=[1-9]\d{0,12}$').hasMatch(uri.query));
-    if (articles || (api && !medal && !uri.path.endsWith('/image'))) {
+        uri.path == '/events/ajaxgetpartnereventspageable/' &&
+        (uri.query == 'appid=1422450&offset=0&count=50&l=schinese' ||
+            uri.query == 'appid=1422450&offset=0&count=10&l=schinese');
+    if (news || (api && !medal && !uri.path.endsWith('/image'))) {
       return json.fetch(resource, etag: etag);
     }
     if (!medal &&

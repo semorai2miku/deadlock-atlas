@@ -180,19 +180,12 @@ List<Guide> guidesFrom(Object? data, int hero) {
 }
 
 /// 只保留本功能要用的字段。Steam 好友、真名等从不落库。
-String compactResponse(
-  String body,
-  String path,
-  String? accountIds, {
-  int? articleId,
-}) {
+String compactResponse(String body, String path, String? accountIds) {
   final json = jsonDecode(body);
-  if (path == '/x/article/view') {
-    return jsonEncode(compactArticle(json, articleId));
+  if (path == '/events/ajaxgetpartnereventspageable/') {
+    return jsonEncode(compactSteamNews(json));
   }
-  if (path == '/x/article/list/web/articles' || path == '/v2/patches') {
-    return jsonEncode(compactUpdates(json, chinese: path.startsWith('/x/')));
-  }
+  if (path == '/v2/patches') return jsonEncode(compactUpdates(json));
   if (path.startsWith('/v1/analytics/')) {
     return jsonEncode(compactSamples(json, path));
   }
