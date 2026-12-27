@@ -1,5 +1,8 @@
+import 'dart:math';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:luma/src/atlas/field_plan.dart';
+import 'package:luma/src/atlas/field_route.dart';
 import 'package:luma/src/desk/field/projection.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -44,10 +47,10 @@ void main() {
       plan.drag((x: i * 50.0, y: 0));
     }
     plan.finish();
-    expect(plan.current.lines.single.points, [
-      (x: 0.0, y: 0.0),
-      (x: 3950.0, y: 0.0),
-    ]);
+    final points = plan.current.lines.single.points;
+    expect(points, hasLength(80));
+    expect(points.first, (x: 0.0, y: 0.0));
+    expect(points.last, (x: 3950.0, y: 0.0));
     plan.undo();
     expect(plan.current.lines, isEmpty);
     plan.undo();
@@ -56,7 +59,7 @@ void main() {
     expect(plan.current.empty, isTrue);
     expect(plan.canUndo, isFalse);
   });
-  test('路线简化抖动并圆滑转角，靠近地图边缘移动保留形状与方向', () {
+  test('路线减轻抖动并圆滑转角，靠近地图边缘移动保留形状与方向', () {
     final plan = FieldPlan()..tool = PlanTool.route;
     const a = (x: -500.0, y: 0.0), b = (x: 500.0, y: 500.0);
     expect(plan.begin(a, unit: .1, radius: 1000), isTrue);
@@ -68,7 +71,9 @@ void main() {
     final route = plan.current.lines.single;
     expect(route.points.first, a);
     expect(route.points.last, b);
-    expect(route.points.length, inInclusiveRange(4, 10));
+    expect(route.points.length, 52);
+    expect(route.handles.length, 51);
+    expect(route.points[2].y, greaterThan(0));
     expect(route.points.any((p) => p.y > 0 && p.x < 500), isTrue);
     expect(plan.hit((x: 30, y: 12), .1), route);
     expect(plan.hit((x: 30, y: 12), 2), isNull);
@@ -84,6 +89,32 @@ void main() {
     plan.undo();
     expect(plan.current.lines.single, same(route));
   });
+  test('浅弧、S 弯和回弯保留首尾、曲率方向与局部峰值', () {
+    for (final amplitude in [0.9, 35.0, 90.0]) {
+      final raw = [
+        for (var i = 0; i <= 100; i++)
+          (x: i * 3.0, y: amplitude * sin(i * pi / 50)),
+      ];
+      final curve = smoothRoute(raw, 1.45);
+      expect(curve.length, raw.length);
+      expect(curve.first, raw.first);
+      expect(curve.last, raw.last);
+      expect(curve[25].y, greaterThan(amplitude * .99));
+      expect(curve[75].y, lessThan(-amplitude * .99));
+      final handles = routeHandles(curve);
+      expect(handles.first.from.y, greaterThan(0));
+      expect(handles[50].from.y, lessThan(0));
+      for (final (i, p) in curve.indexed) {
+        expect((raw[i].y - p.y).abs(), lessThan(1));
+      }
+    }
+    const turn = [(x: 0.0, y: 0.0), (x: 10.0, y: 40.0), (x: 0.0, y: 0.0)];
+    expect(smoothRoute(turn, 1.45), turn);
+    for (final segment in routeHandles([p, p, q, p])) {
+      expect(segment.from.x.isFinite && segment.to.y.isFinite, isTrue);
+    }
+  });
+
   test('重叠标记能单独删除，移动标记后可撤销且不影响其他对象', () {
     final plan = FieldPlan()..tool = PlanTool.mark;
     plan

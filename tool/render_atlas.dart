@@ -243,11 +243,21 @@ void main() {
       await tester.tapAt(origin + const Offset(-199, -72));
       await tester.pumpAndSettle();
       await tap('plan-route');
-      await tester.timedDragFrom(
-        origin + const Offset(80, -120),
-        const Offset(-214, 48),
-        const Duration(milliseconds: 500),
-      );
+      final stroke = await tester.startGesture(origin + const Offset(80, -120));
+      for (final delta in const [
+        Offset(64, -99),
+        Offset(37, -84),
+        Offset(0, -82),
+        Offset(-32, -95),
+        Offset(-67, -100),
+        Offset(-104, -87),
+        Offset(-138, -55),
+        Offset(-163, -49),
+      ]) {
+        await stroke.moveTo(origin + delta);
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await stroke.up();
       await tester.pumpAndSettle();
       await tap('plan-step-4');
       await shot('map-tactics');

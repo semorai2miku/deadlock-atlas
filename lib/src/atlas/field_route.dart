@@ -12,45 +12,111 @@ double distanceToSegmentSquared(FieldPoint p, FieldPoint a, FieldPoint b) {
   return x * x + y * y;
 }
 
-/// 只在松开指针后处理。先按屏幕误差简化连续采样，再对折角做两轮局部切角。
-/// 限制每次切角距离，避免一条长直线把拐弯的位置推远。
+/// 在笔迹上逐点降噪。只修正局部偏差，总位移限制在约一个屏幕像素，
+/// 首尾和回折点不动。采样疏密变化时按相邻弦长分配权重。
 List<FieldPoint> smoothRoute(List<FieldPoint> raw, double tolerance) {
-  if (raw.length <= 2) return List.unmodifiable(raw);
-  final keep = <int>{0, raw.length - 1};
-  final work = [(0, raw.length - 1)];
-  while (work.isNotEmpty) {
-    final (start, end) = work.removeLast();
-    var best = tolerance * tolerance;
-    var split = -1;
-    for (var i = start + 1; i < end; i++) {
-      final d = distanceToSegmentSquared(raw[i], raw[start], raw[end]);
-      if (d > best) {
-        best = d;
-        split = i;
-      }
+  if (raw.length < 3) return List.unmodifiable(raw);
+  FieldPoint smooth(int i) {
+    final a = raw[i - 1], b = raw[i], c = raw[i + 1];
+    final before = _length(a, b), after = _length(b, c);
+    if (before == 0 || after == 0) return b;
+    final alignment =
+        ((b.x - a.x) * (c.x - b.x) + (b.y - a.y) * (c.y - b.y)) /
+        (before * after);
+    if (alignment < -.55) return b;
+    final w = before / (before + after);
+    final x = (a.x - b.x) * (1 - w) + (c.x - b.x) * w;
+    final y = (a.y - b.y) * (1 - w) + (c.y - b.y) * w;
+    final distance = sqrt(x * x + y * y);
+    if (distance == 0) return b;
+    final strength = min(.42, tolerance * .65 / distance);
+    return (x: b.x + strength * x, y: b.y + strength * y);
+  }
+
+  return List.unmodifiable([
+    raw.first,
+    for (var i = 1; i < raw.length - 1; i++) smooth(i),
+    raw.last,
+  ]);
+}
+
+double _length(FieldPoint a, FieldPoint b) {
+  final x = b.x - a.x, y = b.y - a.y;
+  return sqrt(x * x + y * y);
+}
+
+typedef RouteHandles = ({FieldPoint from, FieldPoint to});
+
+/// 向心 Catmull–Rom 插值。每个相邻节点区间转换为一个三次贝塞尔段，
+/// 让不均匀的鼠标采样保持切线连续，避免把浅弧或 S 弯压成直线。
+List<RouteHandles> routeHandles(List<FieldPoint> points) {
+  final times = [
+    for (var i = 1; i < points.length; i++)
+      sqrt(max(1e-8, _length(points[i - 1], points[i]))),
+  ];
+  FieldPoint tangent(int i) {
+    if (i == 0 || i == points.length - 1) {
+      final j = i == 0 ? 0 : i - 1;
+      final a = points[j], b = points[j + 1], dt = times[j];
+      return (x: (b.x - a.x) / dt, y: (b.y - a.y) / dt);
     }
-    if (split < 0) continue;
-    keep.add(split);
-    work.add((start, split));
-    work.add((split, end));
+    final a = points[i - 1], b = points[i], c = points[i + 1];
+    final left = times[i - 1], right = times[i];
+    final w = left / (left + right);
+    return (
+      x: (b.x - a.x) / left * (1 - w) + (c.x - b.x) / right * w,
+      y: (b.y - a.y) / left * (1 - w) + (c.y - b.y) / right * w,
+    );
   }
 
-  FieldPoint toward(FieldPoint from, FieldPoint to) {
-    final dx = to.x - from.x, dy = to.y - from.y;
-    final t = min(.25, tolerance * 4 / max(1, sqrt(dx * dx + dy * dy)));
-    return (x: from.x + t * dx, y: from.y + t * dy);
-  }
+  FieldPoint handle(int i, FieldPoint direction, double dt) => (
+    x: points[i].x + direction.x * dt / 3,
+    y: points[i].y + direction.y * dt / 3,
+  );
+  final directions = [for (var i = 0; i < points.length; i++) tangent(i)];
+  return List.unmodifiable([
+    for (var i = 0; i < times.length; i++)
+      (
+        from: handle(i, directions[i], times[i]),
+        to: handle(i + 1, directions[i + 1], -times[i]),
+      ),
+  ]);
+}
 
-  var route = [for (final i in keep.toList()..sort()) raw[i]];
-  for (var pass = 0; pass < 2 && route.length > 2; pass++) {
-    route = [
-      route.first,
-      for (var i = 1; i < route.length - 1; i++) ...[
-        toward(route[i], route[i - 1]),
-        toward(route[i], route[i + 1]),
-      ],
-      route.last,
-    ];
+/// 点选与绘制使用同一条曲线。短段使用弦，跨度较大时细分检测。
+bool touchesRoute(
+  FieldPoint p,
+  List<FieldPoint> points,
+  List<RouteHandles> handles,
+  double unit,
+) {
+  final square = 100 / (unit * unit);
+  for (var i = 0; i < handles.length; i++) {
+    final a = points[i],
+        b = handles[i].from,
+        c = handles[i].to,
+        d = points[i + 1];
+    final parts = (_length(a, d) * unit / 8).ceil().clamp(1, 64);
+    var previous = a;
+    for (var j = 1; j <= parts; j++) {
+      final t = j / parts, u = 1 - t;
+      final next = j == parts
+          ? d
+          : (
+              x:
+                  u * u * u * a.x +
+                  3 * u * u * t * b.x +
+                  3 * u * t * t * c.x +
+                  t * t * t * d.x,
+              y:
+                  u * u * u * a.y +
+                  3 * u * u * t * b.y +
+                  3 * u * t * t * c.y +
+                  t * t * t * d.y,
+            );
+      if (distanceToSegmentSquared(p, previous, next) <= square) return true;
+      previous = next;
+    }
   }
-  return List.unmodifiable(route);
+  return false;
 }

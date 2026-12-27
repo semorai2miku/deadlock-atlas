@@ -197,6 +197,7 @@ class _FieldBoardState extends State<FieldBoard> {
       _editing = false;
       widget.plan?.cancel();
     }
+    if (widget.plan != null && !_editing && d.pointerCount < 2) return;
     setState(() {
       if (_editing) {
         final bounds = lens.bounds;

@@ -224,9 +224,10 @@ void drawRoute(
   List<Offset> points,
   Color color, {
   bool selected = false,
+  Path? curve,
 }) {
   if (points.length < 2) return;
-  final path = Path()..addPolygon(points, false);
+  final path = curve ?? (Path()..addPolygon(points, false));
   final pen = Paint()
     ..color = fieldInk
     ..strokeWidth = 6

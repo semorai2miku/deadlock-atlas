@@ -34,7 +34,8 @@ final class PlanPin extends PlanStep {
 }
 
 final class PlanLine extends PlanStep {
-  const PlanLine(super.id, super.team, this.points);
+  PlanLine(super.id, super.team, this.points);
+  late final handles = routeHandles(points);
   final List<FieldPoint> points;
   @override
   Iterable<FieldPoint> get vertices => points;
@@ -166,17 +167,9 @@ final class FieldPlan {
       return (x * x + y * y) * unit * unit <= pixels * pixels;
     }
 
-    bool onLine(PlanLine line) {
-      final path = line.points;
-      if (near(path.first, 12)) return true;
-      final square = 100 / (unit * unit);
-      for (var i = 1; i < path.length; i++) {
-        if (distanceToSegmentSquared(point, path[i - 1], path[i]) <= square) {
-          return true;
-        }
-      }
-      return false;
-    }
+    bool onLine(PlanLine line) =>
+        near(line.points.first, 12) ||
+        touchesRoute(point, line.points, line.handles, unit);
 
     if (current.byId(_selected) case final PlanLine active) {
       if (onLine(active)) return active;
@@ -227,7 +220,7 @@ final class FieldPlan {
       final last = _path.last;
       final dx = last.x - point.x, dy = last.y - point.y;
       if (dx * dx + dy * dy < _tolerance * _tolerance) return;
-      if (_path.length >= 512) {
+      if (_path.length >= 2048) {
         // 保留首尾，长笔画仍然可以一直画到鼠标松开处。
         final shorter = [for (var i = 0; i < _path.length; i += 2) _path[i]];
         _path

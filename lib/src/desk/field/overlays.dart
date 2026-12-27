@@ -50,7 +50,14 @@ class PlanPainter extends CustomPainter {
       final pixels = line.points.map(lens.pixel).toList(growable: false);
       final active = line.id == selected;
       final color = fieldTeam(line.team);
-      drawRoute(canvas, pixels, color, selected: active);
+      final path = Path()..moveTo(pixels.first.dx, pixels.first.dy);
+      for (final (i, pair) in line.handles.indexed) {
+        final a = lens.pixel(pair.from),
+            b = lens.pixel(pair.to),
+            end = pixels[i + 1];
+        path.cubicTo(a.dx, a.dy, b.dx, b.dy, end.dx, end.dy);
+      }
+      drawRoute(canvas, pixels, color, selected: active, curve: path);
       badge(pixels.first, number, color, active: active, line: true);
     }
 
