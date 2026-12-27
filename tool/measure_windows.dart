@@ -15,16 +15,19 @@ import 'package:luma/src/app/window_caption.dart';
 import 'package:luma/src/appearance/appearance.dart';
 import 'package:luma/src/appearance/local_appearance.dart';
 import 'package:luma/src/atlas/library.dart';
+import 'package:luma/src/atlas_storage/wiki_archive.dart';
 import 'package:luma/src/deadlock/api.dart';
 import 'package:luma/src/deadlock/update_feed.dart';
 import 'package:luma/src/desk/battle_filters.dart';
 import 'package:luma/src/desk/battle_history.dart';
+import 'package:luma/src/desk/item_board.dart';
 import 'package:luma/src/desk/journal_controller.dart';
 import 'package:luma/src/desk/loadout_playback.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../test/support/sample_feeds.dart';
+import '../test/support/wiki_data.dart';
 import 'preview_feeds.dart';
 import 'windows/hidden_probe.dart';
 
@@ -417,11 +420,13 @@ Future<void> main() async {
       }
     }
     final mode = Platform.environment['ATLAS_WINDOW_PROBE'] ?? 'all';
-    final feeds = (mode == 'review' ? PreviewFeeds() : SampleFeeds())
-      ..games = 2000;
+    final wiki = WikiArchive.open('assets/wiki/atlas.sqlite');
+    if (wiki == null) throw StateError('Missing bundled WIKI in project root');
+    seedGuide(docs, wiki);
+    final feeds = PreviewFeeds()..games = 2000;
     final client = GameDocuments(feeds);
     final state = AtlasState(
-      api: DeadlockApi(ResourceCache(docs, client)),
+      api: DeadlockApi(ResourceCache(docs, client), wiki: wiki),
       updates: JournalController(MemoryJournal(), UpdateFeed(client)),
       local: LocalLibrary(prefs),
       detectAccount: () async => null,
@@ -446,16 +451,16 @@ Future<void> main() async {
     if (mode == 'desktop') {
       await _desktop(container, appearance);
     } else if (mode == 'review') {
-      await _review(state, feeds as PreviewFeeds);
+      await _review(state, feeds);
     } else if (mode == 'rank') {
       await _rankDrag(state);
     } else if (mode == 'items') {
       state.select(Section.catalog);
-      await _wait(400);
-      _widget<SegmentedButton<bool>>().onSelectionChanged!({true});
-      await _wait(1650);
-      _measurements['shop'] =
-          (await state.api.items().open().last).value.shop.length;
+      // Verify the first WIKI tab actually mounted the grid we are measuring.
+      await _wait(2050);
+      final items = _widget<ItemBoard>().catalog.shop.length;
+      if (items < 100) throw StateError('Incomplete shop with $items items');
+      _measurements['shop'] = items;
       await _measureDrags(size);
     } else if (mode != 'steady') {
       await _initial(mode);
