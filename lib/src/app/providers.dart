@@ -42,7 +42,7 @@ final wikiProvider = Provider<WikiBook?>((ref) {
 });
 
 /// 延迟创建。组件画廊不读取该 provider，因此启动时没有网络请求。
-final publicJsonProvider = Provider<DocumentClient>((ref) {
+final publicJsonProvider = Provider<DioDocumentClient>((ref) {
   final client = DioDocumentClient();
   ref.onDispose(client.close);
   return client;

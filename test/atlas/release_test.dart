@@ -121,4 +121,30 @@ void main() {
     expect((await feed.check())?.tag, 'v0.7.10');
     expect(github.requests, 4);
   });
+  test('共享网络用完匿名配额时只接受同仓库正式发布页，不能推测附件', () async {
+    final github = _GitHub()..failure = 403;
+    Future<AppRelease?> locate(String suffix) => ReleaseFeed(
+      github,
+      redirect: (resource) async {
+        expect(
+          resource.uri.toString(),
+          'https://github.com/semorai2miku/deadlock-atlas/releases/latest',
+        );
+        return Uri.parse(
+          'https://github.com/semorai2miku/deadlock-atlas/releases$suffix',
+        );
+      },
+    ).check();
+    final current = await locate('/tag/v0.7.10');
+    expect(current?.tag, 'v0.7.10');
+    expect(current?.files, isEmpty);
+    expect(await locate(''), isNull);
+    for (final suffix in [
+      '/tag/v1.0.0-beta',
+      '/tag/v2.0.1?next=other',
+      '/download/v0.7.10/Deadlock-Atlas-0.7.10-Setup-x64.exe',
+    ]) {
+      await expectLater(locate(suffix), throwsA(isA<ResourceFailure>()));
+    }
+  });
 }

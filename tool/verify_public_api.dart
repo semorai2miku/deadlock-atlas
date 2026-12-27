@@ -12,11 +12,13 @@ import 'package:luma/src/atlas/leaderboard.dart';
 import 'package:luma/src/atlas/loadout.dart';
 import 'package:luma/src/atlas/matches.dart';
 import 'package:luma/src/atlas/meta.dart';
+import 'package:luma/src/atlas/release.dart';
 import 'package:luma/src/atlas/statistics.dart';
 import 'package:luma/src/atlas_storage/update_journal.dart';
 import 'package:luma/src/deadlock/api.dart';
 import 'package:luma/src/deadlock/community_feed.dart';
 import 'package:luma/src/deadlock/query.dart';
+import 'package:luma/src/deadlock/release_feed.dart';
 import 'package:luma/src/deadlock/update_feed.dart';
 import 'package:luma/src/desk/journal_controller.dart';
 import 'package:luma/storage.dart';
@@ -282,6 +284,22 @@ void main() {
       await file.writeAsString(jsonEncode(data));
     }
   }, timeout: const Timeout(Duration(minutes: 3)));
+
+  test('GitHub 正式发布检查', () async {
+    final http = DioDocumentClient();
+    addTearDown(http.close);
+    final release = await ReleaseFeed(http, redirect: http.redirect).check();
+    const expected = String.fromEnvironment('ATLAS_RELEASE');
+    if (expected.isNotEmpty) expect(release?.tag, expected);
+    if (release == null) {
+      debugPrint('尚无正式版');
+      return;
+    }
+    expect(Project.allows(release.page), isTrue);
+    debugPrint(
+      '正式版 ${release.tag} · ${release.files.map((file) => file.name(release.version)).join(' / ')}',
+    );
+  });
 
   test('热门原始出装和作者公开段位', () async {
     final catalog = await read(api.items());

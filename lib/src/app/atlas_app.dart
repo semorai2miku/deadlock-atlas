@@ -28,6 +28,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 final atlasProvider = Provider<AtlasState>((ref) {
+  final web = ref.watch(publicJsonProvider);
   final state = AtlasState(
     api: DeadlockApi(
       ref.watch(resourceCacheProvider),
@@ -43,7 +44,7 @@ final atlasProvider = Provider<AtlasState>((ref) {
     local: LocalLibrary(DriftPreferences(ref.watch(databaseProvider))),
     detectAccount: detectSteamAccount,
     drafts: SteamDraftGateway.current,
-    checkRelease: ReleaseFeed(ref.watch(publicJsonProvider)).check,
+    checkRelease: ReleaseFeed(web, redirect: web.redirect).check,
     openArticle: (uri) async =>
         (GameUpdate.allowed(uri) ||
             WikiPage.allowed(uri) ||

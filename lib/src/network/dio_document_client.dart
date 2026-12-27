@@ -25,6 +25,23 @@ final class DioDocumentClient implements DocumentClient {
 
   void close() => _dio.close(force: true);
 
+  /// Inspect a public redirect without navigating to or executing its target.
+  Future<Uri?> redirect(PublicResource resource) async {
+    try {
+      final result = await _dio.headUri<String>(
+        resource.uri,
+        options: Options(receiveTimeout: resource.receiveTimeout),
+      );
+      if (!const {301, 302, 303, 307, 308}.contains(result.statusCode)) {
+        throw _failure(result.statusCode, result.headers);
+      }
+      final location = result.headers.value('location');
+      return location == null ? null : Uri.tryParse(location);
+    } on DioException {
+      throw const ResourceFailure(FailureKind.offline);
+    }
+  }
+
   @override
   Future<DocumentResponse> fetch(
     PublicResource resource, {

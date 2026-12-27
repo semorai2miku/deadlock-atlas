@@ -72,6 +72,15 @@ final class AppRelease {
   Uri download(ReleaseFile file) =>
       Uri.parse('${Project.releases}/download/$tag/${file.name(version)}');
 
+  static AppRelease? fromPage(Uri page) {
+    if (page.pathSegments.isEmpty) return null;
+    final tag = page.pathSegments.last;
+    final version = ReleaseVersion.parse(tag);
+    if (version == null) return null;
+    final release = AppRelease._(tag, version, const {});
+    return page == release.page ? release : null;
+  }
+
   static AppRelease? fromJson(Object? value) {
     if (value case {
       'tag_name': final String tag,
