@@ -46,6 +46,65 @@ void main() {
     await cache.load(avatar, force: true);
     expect(hits, 2);
   });
+  test('地图只允许固定地址、PNG 文件头与受限尺寸', () async {
+    final header = [
+      137,
+      80,
+      78,
+      71,
+      13,
+      10,
+      26,
+      10,
+      0,
+      0,
+      0,
+      13,
+      73,
+      72,
+      68,
+      82,
+    ];
+    final bodies = [
+      [...header, 0, 0, 4, 0, 0, 0, 4, 0],
+      [...header, 0, 1, 0, 0, 0, 1, 0, 0],
+      [...header, 0, 0, 4, 0, 0, 0, 4, 3],
+      [1, 2, 3],
+    ];
+    final client = ThumbnailClient(
+      SampleFeeds(),
+      images: MockClient((req) async {
+        expect(req.followRedirects, isFalse);
+        return http.Response.bytes(bodies.removeAt(0), 200);
+      }),
+    );
+    addTearDown(client.close);
+    final resource = PublicResource(Uri.parse(ThumbnailClient.streetMap));
+    await client.fetch(resource);
+    await expectLater(
+      client.fetch(PublicResource(resource.uri.replace(query: 'unexpected'))),
+      throwsA(
+        isA<ResourceFailure>().having(
+          (e) => e.kind,
+          'kind',
+          FailureKind.restricted,
+        ),
+      ),
+    );
+    for (var i = 0; i < 3; i++) {
+      await expectLater(
+        client.fetch(resource),
+        throwsA(
+          isA<ResourceFailure>().having(
+            (e) => e.kind,
+            'kind',
+            FailureKind.invalid,
+          ),
+        ),
+      );
+    }
+    expect(bodies, isEmpty);
+  });
   test('头像不接受重定向、错误图片、非授权域名或过大响应', () async {
     final responses = [
       http.Response('', 302, headers: {'location': 'https://example.org'}),

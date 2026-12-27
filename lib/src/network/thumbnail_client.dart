@@ -28,6 +28,8 @@ final class ThumbnailClient implements DocumentClient {
     defaultValue: 'dev',
   );
   static const _max = 1024 * 1024;
+  static const streetMap =
+      'https://assets-bucket.deadlock-api.com/assets-api-res/images/maps/minimap_midtown_mid.png';
 
   void close() {
     _images.close();
@@ -74,6 +76,7 @@ final class ThumbnailClient implements DocumentClient {
     }
     if (!medal &&
         !avatar &&
+        uri.toString() != streetMap &&
         (uri.host != 'assets-bucket.deadlock-api.com' ||
             uri.hasPort ||
             !uri.path.startsWith('/assets-api-res/images/') ||
@@ -109,6 +112,18 @@ final class ThumbnailClient implements DocumentClient {
     FailureKind.offline,
     retryAfter: Duration(seconds: 20),
   );
+
+  bool _validStreetMap(Uint8List result) {
+    if (result.length < 24) return false;
+    final bytes = ByteData.sublistView(result);
+    final size = bytes.getUint32(16);
+    return bytes.getUint32(0) == 0x89504e47 &&
+        bytes.getUint32(4) == 0x0d0a1a0a &&
+        bytes.getUint32(12) == 0x49484452 &&
+        size > 0 &&
+        size <= 4096 &&
+        bytes.getUint32(20) == size;
+  }
 
   Future<DocumentResponse> _download(
     http.Client client,
@@ -168,6 +183,8 @@ final class ThumbnailClient implements DocumentClient {
         result.length >= 12 &&
         (avatar
             ? result[0] == 0xff && result[1] == 0xd8 && result[2] == 0xff
+            : uri.toString() == streetMap
+            ? _validStreetMap(result)
             : ascii.decode(result.sublist(0, 4), allowInvalid: true) ==
                       'RIFF' &&
                   ascii.decode(result.sublist(8, 12), allowInvalid: true) ==

@@ -78,6 +78,7 @@ void main() {
     final player = replay.bySlot(7)!;
     expect(player.sample(0)?.point, (x: -1000.0, y: 0.0));
     expect(player.sample(3)?.point, (x: -400.0, y: 300.0));
+    expect(replay.at(player, 3), (point: null, health: 0));
     expect(player.sample(4), (point: null, health: 0));
     expect(player.sample(6)?.health, 100);
     expect(player.sample(7), isNull);

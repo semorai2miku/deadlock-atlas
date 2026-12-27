@@ -1,0 +1,226 @@
+import 'package:flutter/gestures.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:luma/src/appearance/appearance.dart';
+import 'package:luma/src/atlas/field_map.dart';
+import 'package:luma/src/atlas_storage/wiki_archive.dart';
+import 'package:luma/src/desk/field/board.dart';
+import 'package:luma/src/desk/field/projection.dart';
+import 'package:luma/src/desk/field/terrain.dart';
+import 'package:luma/src/desk/home_page.dart';
+import 'package:luma/src/desk/report_page.dart';
+import 'package:luma/src/desk/state.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../support/atlas_host.dart';
+import '../support/field_data.dart';
+import '../support/gallery_host.dart';
+import '../support/wiki_data.dart';
+
+void main() {
+  final wiki = WikiArchive.open('assets/wiki/atlas.sqlite')!;
+  tearDownAll(wiki.close);
+  Finder key(String name) => find.byKey(ValueKey(name));
+
+  Future<void> settle(WidgetTester tester) async {
+    await tester.pump();
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 80)),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  }
+
+  Future<void> tap(WidgetTester tester, String id) async {
+    final button = key(id);
+    await tester.ensureVisible(button);
+    await tester.pumpAndSettle();
+    await tester.tap(button);
+    await settle(tester);
+  }
+
+  Future<SampleFeeds> open(
+    WidgetTester tester, {
+    bool report = false,
+    bool english = false,
+  }) async {
+    final docs = MemoryDocuments();
+    final feeds = SampleFeeds();
+    seedGuide(docs, wiki);
+    seedReplay(docs, id: 12345);
+    final desk = await openAtlas(
+      tester,
+      documents: docs,
+      sample: feeds,
+      wiki: wiki,
+      appearance: TestAppearanceRepository(
+        value: Appearance(language: english ? AppLanguage.en : AppLanguage.zh),
+      ),
+      size: const Size(1380, 960),
+    );
+    if (report) {
+      openReport(tester.element(find.byType(HomePage)), 12345, account: 42);
+      await settle(tester);
+    } else {
+      await tester.runAsync(() => desk.api.items().open().last);
+      desk.select(Section.catalog);
+      await settle(tester);
+      await tap(tester, 'wiki-map');
+    }
+    return feeds;
+  }
+
+  FieldBoard board(WidgetTester tester) =>
+      tester.widget<FieldBoard>(find.byType(FieldBoard));
+  FieldLens lens(WidgetTester tester) =>
+      (tester
+                  .widget<CustomPaint>(
+                    find.byWidgetPredicate(
+                      (w) => w is CustomPaint && w.painter is TerrainPainter,
+                    ),
+                  )
+                  .painter!
+              as TerrainPainter)
+          .lens;
+
+  testWidgets('选点、层开关、计时、缩放和翻转使用同一坐标，切换到图文会暂停', (tester) async {
+    await open(tester);
+    expect(board(tester).selected?.kind, SiteKind.boss);
+    await tap(tester, 'field-clear-site');
+    expect(find.text('等待刷新'), findsOneWidget);
+    await tap(tester, 'field-undo-site');
+    await tap(tester, 'time-weak');
+    expect(board(tester).second, 120);
+    await tap(tester, 'layer-camps');
+    expect(board(tester).selected, isNull);
+    await tap(tester, 'layer-camps');
+    final p = tester.getCenter(key('field-surface'));
+    await tester.sendEventToBinding(
+      PointerScrollEvent(
+        device: 13,
+        kind: PointerDeviceKind.mouse,
+        position: p,
+        scrollDelta: const Offset(0, -240),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(lens(tester).zoom, greaterThan(1));
+    await tester.tap(find.byTooltip('切换阵营视角'));
+    await tester.pumpAndSettle();
+    final camera = lens(tester);
+    expect(camera.flipped, isTrue);
+    final bridge = board(tester).sites
+        .firstWhere((s) => s.kind == SiteKind.bridge);
+    await tester.tapAt(
+      tester.getTopLeft(key('field-surface')) + camera.pixel(bridge.position),
+    );
+    await tester.pumpAndSettle();
+    expect(board(tester).selected, bridge);
+    await tester.tap(key('field-play'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 2));
+    final before = board(tester).second;
+    expect(before, 150);
+    await tester.tap(key('field-guide'));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 50));
+    await tap(tester, 'field-resources');
+    expect(board(tester).second, inInclusiveRange(before, before + 2));
+    expect(find.byTooltip('播放'), findsOneWidget);
+  });
+
+  testWidgets('战术沙盘拖动英雄不平移，路线、标记、视野与撤销保留到切栏后', (tester) async {
+    await open(tester);
+    await tap(tester, 'field-plan');
+    final origin = tester.getCenter(key('field-surface'));
+    final pos = origin + const Offset(-80, 65);
+    await tester.tapAt(pos);
+    await tester.pumpAndSettle();
+    final plan = board(tester).plan!;
+    final start = plan.current.heroes.single;
+    await tester.dragFrom(
+      pos,
+      const Offset(140, 30),
+      kind: PointerDeviceKind.mouse,
+    );
+    await tester.pumpAndSettle();
+    expect(
+      plan.current.heroes.single.point.x,
+      greaterThan(start.point.x + 2000),
+    );
+    expect(lens(tester).pan, Offset.zero);
+    await tap(tester, 'plan-route');
+    await tester.timedDragFrom(
+      origin,
+      const Offset(-160, -80),
+      const Duration(milliseconds: 360),
+    );
+    await tester.pumpAndSettle();
+    expect(plan.current.lines.single.points.length, greaterThan(2));
+    await tap(tester, 'plan-mark');
+    await tester.tapAt(pos);
+    await tester.pumpAndSettle();
+    expect(plan.current.pins, hasLength(1));
+    await tap(tester, 'field-undo');
+    expect(plan.current.pins, isEmpty);
+    await tap(tester, 'plan-vision');
+    await tester.tapAt(origin);
+    await tester.pumpAndSettle();
+    expect(plan.current.heroes.single.facing, isNotNull);
+    await tap(tester, 'field-guide');
+    await tap(tester, 'field-plan');
+    expect(board(tester).plan!.current.lines, hasLength(1));
+    await tap(tester, 'field-reset-plan');
+    expect(plan.current.empty, isTrue);
+    await tap(tester, 'field-undo');
+    expect(plan.current.heroes, hasLength(1));
+  });
+
+  testWidgets('从地图按比赛号重放，无需加载玩家账户，切换英文字段和窄屏不遮挡滑块', (tester) async {
+    final feeds = await open(tester, english: true);
+    await tap(tester, 'field-replay');
+    expect(
+      find.text('Enter a match ID to view recorded paths'),
+      findsOneWidget,
+    );
+    await tester.enterText(key('field-match'), '12345');
+    await tap(tester, 'field-find');
+    expect(board(tester).replay!.tracks, hasLength(12));
+    await tap(tester, 'next-death');
+    expect(board(tester).second, 85);
+    expect(find.text('Dead'), findsOneWidget);
+    expect(key('track-1'), findsNothing);
+    await tap(tester, 'next-death');
+    expect(board(tester).second, 135);
+    await tap(tester, 'previous-death');
+    expect(board(tester).second, 85);
+    await tap(tester, 'pick-track-5');
+    expect(board(tester).slot, 5);
+    expect(feeds.paths, isNot(contains('/v1/matches/12345/metadata')));
+    tester.view.physicalSize = const Size(760, 580);
+    await settle(tester);
+    expect(key('field-slider').hitTestable(), findsOneWidget);
+    tester.view.physicalSize = const Size(340, 440);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await settle(tester);
+    await tester.ensureVisible(key('field-slider'));
+    await settle(tester);
+    for (final id in ['field-resources', 'field-plan', 'field-guide']) {
+      await tap(tester, id);
+    }
+  });
+
+  testWidgets('对局详情仅选地图时加载回放，装备页与地图共享进度', (tester) async {
+    final feeds = await open(tester, report: true);
+    expect(feeds.paths, isNot(contains('/v1/matches/12345/metadata')));
+    await tester.tap(find.text('地图回放'));
+    await settle(tester);
+    await tap(tester, 'next-death');
+    await tester.tap(find.text('装备与技能'));
+    await settle(tester);
+    expect(tester.widget<Slider>(key('loadout-slider')).value, 85);
+    await tester.tap(find.text('地图回放'));
+    await settle(tester);
+    expect(board(tester).second, 85);
+  });
+}

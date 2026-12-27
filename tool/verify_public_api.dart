@@ -53,6 +53,23 @@ void main() {
     });
   });
 
+  test('三路街区底图与图标共用有限缓存', () async {
+    final resource = PublicResource(Uri.parse(ThumbnailClient.streetMap));
+    final result = await cache.load(resource);
+    final bytes = base64Decode(jsonDecode(result.document.body) as String);
+    expect(bytes.length, greaterThan(4096));
+    expect(await cache.read(resource), isNotNull);
+    if (const bool.fromEnvironment('ATLAS_PREVIEW_IMAGES')) {
+      final file = File('build/preview-icons.json');
+      final local = file.existsSync()
+          ? jsonDecode(await file.readAsString()) as Map<String, dynamic>
+          : <String, dynamic>{};
+      local[resource.key] = result.document.body;
+      await file.writeAsString(jsonEncode(local));
+    }
+    debugPrint('街道底图 · ${bytes.length} 字节');
+  });
+
   test('赛后地图从公开对局读取采样并复用缓存', () async {
     const requested = int.fromEnvironment('ATLAS_REPLAY');
     final id = requested > 0 ? requested : (await read(api.latest())).first.id;

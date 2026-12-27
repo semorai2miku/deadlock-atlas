@@ -84,6 +84,7 @@ void main() {
   testWidgets('主题支持跨语言检索，目录在原位切换，独立保留不同章节的位置', (tester) async {
     await open(tester);
     await tap(tester, 'wiki-map');
+    await tap(tester, 'field-guide');
     await tap(tester, 'wiki-topic-midboss');
     final title = key('wiki-article-title');
     expect(tester.widget<Text>(title).data, '中首领与复活水晶');
@@ -137,6 +138,7 @@ void main() {
       },
     );
     await tap(tester, 'wiki-map');
+    await tap(tester, 'field-guide');
     await tester.enterText(key('wiki-topic-search'), '复活水晶');
     await ready(tester);
     expect(find.textContaining('Killing Midboss'), findsOneWidget);

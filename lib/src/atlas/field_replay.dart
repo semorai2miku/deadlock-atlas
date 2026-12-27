@@ -81,6 +81,18 @@ final class FieldReplay {
   bool get hasPaths => tracks.any((track) => track.length > 0);
   bool get hasEvents => deaths.isNotEmpty || destroyed.isNotEmpty;
 
+  // Event timestamps are more precise than the sampled health of the last
+  // frame before death. Retain the raw sample for offline validation.
+  FieldSample? at(FieldTrack player, int second) {
+    for (final death in deaths) {
+      if (death.second > second) break;
+      if (death.slot == player.slot && death.second == second) {
+        return (point: null, health: 0);
+      }
+    }
+    return player.sample(second);
+  }
+
   FieldTrack? bySlot(int? slot) {
     for (final track in tracks) {
       if (track.slot == slot) return track;

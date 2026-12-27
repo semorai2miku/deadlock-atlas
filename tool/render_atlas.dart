@@ -18,6 +18,7 @@ import 'package:luma/src/desk/state.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../test/support/atlas_host.dart';
+import '../test/support/field_data.dart';
 import '../test/support/wiki_data.dart';
 import 'preview_feeds.dart';
 import 'record_dashboard.dart';
@@ -190,6 +191,73 @@ void main() {
       await shot('home-add');
       return;
     }
+    if (const bool.fromEnvironment('ATLAS_PREVIEW_MAP')) {
+      Future<void> tap(String id) async {
+        await tester.tap(find.byKey(ValueKey(id)));
+        await tester.pump();
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 100)),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      const path = String.fromEnvironment('ATLAS_REPLAY_FIXTURE');
+      const match = int.fromEnvironment('ATLAS_REPLAY', defaultValue: 71234);
+      seedReplay(
+        documents,
+        id: match,
+        source: path.isEmpty ? null : File(path).readAsStringSync(),
+      );
+      await mode(AppearanceMode.dark);
+      tester.view.physicalSize = const Size(1380, 960);
+      desk.select(Section.catalog);
+      await tester.pump();
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 250)),
+      );
+      await tester.pumpAndSettle();
+      await tap('wiki-map');
+      await shot('map-field');
+      await tap('field-plan');
+      final origin = tester.getCenter(find.byKey(const Key('field-surface')));
+      await tester.tapAt(origin + const Offset(-92, 74));
+      await tester.pumpAndSettle();
+      await tap('plan-vision');
+      await tester.tapAt(origin + const Offset(-170, 16));
+      await tester.pumpAndSettle();
+      await tap('plan-team-1');
+      await tap('plan-position');
+      await tester.tapAt(origin + const Offset(110, -146));
+      await tester.pumpAndSettle();
+      await tap('plan-mark');
+      await tester.tapAt(origin + const Offset(-199, -72));
+      await tester.pumpAndSettle();
+      await tap('plan-route');
+      await tester.timedDragFrom(
+        origin + const Offset(80, -120),
+        const Offset(-214, 48),
+        const Duration(milliseconds: 500),
+      );
+      await tester.pumpAndSettle();
+      await tap('plan-vision');
+      await shot('map-tactics');
+      await tap('field-replay');
+      await tester.enterText(
+        find.byKey(const Key('field-match')),
+        match.toString(),
+      );
+      await tap('field-find');
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 500)),
+      );
+      await tester.pumpAndSettle();
+      await tap('next-death');
+      await shot('map-replay');
+      tester.view.physicalSize = const Size(760, 580);
+      await mode(AppearanceMode.light);
+      await shot('map-small');
+      return;
+    }
     if (guide) {
       Future<void> tap(String id) async {
         await tester.tap(find.byKey(ValueKey(id)));
@@ -224,6 +292,8 @@ void main() {
       tester.view.physicalSize = const Size(1270, 820);
       await tester.pumpAndSettle();
       await tap('wiki-map');
+      await shot('wiki-resources');
+      await tap('field-guide');
       await tap('wiki-topic-midboss');
       await shot('wiki-map');
       await mode(AppearanceMode.light);

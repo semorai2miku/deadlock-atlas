@@ -246,6 +246,7 @@ class AtlasImage extends StatelessWidget {
     this.uri, {
     this.size = 40,
     this.decodeSize,
+    this.maxPixels = 512,
     this.radius = 10,
     this.label = '?',
     this.fit = BoxFit.cover,
@@ -259,6 +260,7 @@ class AtlasImage extends StatelessWidget {
 
   /// 图标随窗口缩放时，可用最大显示尺寸作为解码尺寸，复用同一份内存缓存。
   final double? decodeSize;
+  final int maxPixels;
   final double radius;
   final BoxFit fit;
   final Widget? loading;
@@ -284,7 +286,7 @@ class AtlasImage extends StatelessWidget {
     final width =
         ((decodeSize ?? size) * MediaQuery.devicePixelRatioOf(context))
             .ceil()
-            .clamp(32, 512);
+            .clamp(32, maxPixels);
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
       child: SizedBox.square(

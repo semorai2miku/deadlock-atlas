@@ -1,5 +1,6 @@
 import 'package:luma/luma_ui.dart';
 import 'package:luma/src/atlas/wiki.dart';
+import 'package:luma/src/desk/field/workspace.dart';
 import 'package:luma/src/desk/hero_browser.dart';
 import 'package:luma/src/desk/item_browser.dart';
 import 'package:luma/src/desk/state.dart';
@@ -65,7 +66,7 @@ class _CatalogPageState extends State<CatalogPage>
                       _Shelf.items => const ItemBrowser(),
                       _Shelf.heroes => const HeroBrowser(),
                       _Shelf.combat => const WikiTopics(WikiChapter.combat),
-                      _Shelf.map => const WikiTopics(WikiChapter.map),
+                      _Shelf.map => const FieldWorkspace(),
                       _Shelf.match => const WikiTopics(WikiChapter.match),
                     },
                   ),

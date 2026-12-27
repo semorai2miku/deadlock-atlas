@@ -1,0 +1,411 @@
+import 'dart:math';
+
+import 'package:flutter/gestures.dart';
+import 'package:luma/network.dart';
+import 'package:luma/src/atlas/field_clock.dart';
+import 'package:luma/src/atlas/field_map.dart';
+import 'package:luma/src/atlas/field_plan.dart';
+import 'package:luma/src/atlas/field_replay.dart';
+import 'package:luma/src/desk/field/markers.dart';
+import 'package:luma/src/desk/field/overlays.dart';
+import 'package:luma/src/desk/field/positions.dart';
+import 'package:luma/src/desk/field/projection.dart';
+import 'package:luma/src/desk/field/terrain.dart';
+import 'package:luma/src/desk/widgets.dart';
+import 'package:luma/src/l10n/strings.dart';
+import 'package:material_ui/material_ui.dart';
+
+class FieldBoard extends StatefulWidget {
+  const FieldBoard({
+    required this.map,
+    required this.sites,
+    required this.second,
+    this.clock,
+    this.selected,
+    this.onSelect,
+    this.plan,
+    this.onPlan,
+    this.replay,
+    this.slot,
+    this.onTrack,
+    this.trails = true,
+    this.deaths = true,
+    super.key,
+  });
+  final FieldMap map;
+  final List<FieldSite> sites;
+  final int second;
+  final FieldClock? clock;
+  final FieldSite? selected;
+  final ValueChanged<FieldSite>? onSelect;
+  final FieldPlan? plan;
+  final VoidCallback? onPlan;
+  final FieldReplay? replay;
+  final int? slot;
+  final ValueChanged<int>? onTrack;
+  final bool trails;
+  final bool deaths;
+
+  @override
+  State<FieldBoard> createState() => _FieldBoardState();
+}
+
+class _FieldBoardState extends State<FieldBoard> {
+  double _zoom = 1;
+  Offset _pan = Offset.zero;
+  bool _flip = false;
+  bool _streets = true;
+  FieldLens? _start;
+  Offset _origin = Offset.zero;
+  Offset? _press;
+  bool _editing = false;
+
+  void _zoomTo(FieldLens current, double factor, [Offset? point]) {
+    final focus = point ?? current.size.center(Offset.zero);
+    setState(() {
+      _zoom = (factor * current.zoom).clamp(1, 6);
+      _pan = current.focus(focus, focus, _zoom);
+    });
+  }
+
+  void _wheel(PointerSignalEvent event, FieldLens lens) {
+    if (event is! PointerScrollEvent || event.scrollDelta.dy == 0) return;
+    // In the stacked layout the wheel must be able to reach the controls below.
+    final parent = Scrollable.maybeOf(context, axis: Axis.vertical);
+    if (parent != null &&
+        parent.position.hasContentDimensions &&
+        parent.position.maxScrollExtent > 0) {
+      return;
+    }
+    GestureBinding.instance.pointerSignalResolver.register(event, (_) {
+      if (!mounted) return;
+      _zoomTo(
+        lens,
+        exp(-event.scrollDelta.dy.clamp(-240, 240) / 440),
+        event.localPosition,
+      );
+    });
+  }
+
+  PlanHero? _hitHero(FieldLens lens, Offset p) {
+    final heroes = widget.plan?.current.heroes;
+    if (heroes == null) return null;
+    for (final h in heroes.reversed) {
+      if ((lens.pixel(h.point) - p).distance <= 21) return h;
+    }
+    return null;
+  }
+
+  void _tap(FieldLens lens, Offset p, List<TrackMarker> markers) {
+    if (widget.plan case final plan?) {
+      final hero = _hitHero(lens, p);
+      if (hero != null &&
+          (plan.tool == PlanTool.position || plan.tool == PlanTool.vision)) {
+        plan.select(hero);
+      } else if (lens.bounds.contains(p)) {
+        if (!plan.tap(lens.world(p)) && plan.full) {
+          notifyUser(context, context.l10n.fieldHeroLimit);
+        }
+      }
+      widget.onPlan?.call();
+      return;
+    }
+    if (widget.replay != null) {
+      for (final marker in markers) {
+        if ((marker.center - p).distance < marker.size / 2 + 3) {
+          widget.onTrack?.call(marker.track.slot);
+          return;
+        }
+      }
+      return;
+    }
+    FieldSite? nearest;
+    var best = 17.0;
+    for (final site in widget.sites) {
+      final d = (lens.pixel(site.position) - p).distance;
+      if (d < best) {
+        best = d;
+        nearest = site;
+      }
+    }
+    if (nearest != null) widget.onSelect?.call(nearest);
+  }
+
+  void _begin(FieldLens lens, ScaleStartDetails d) {
+    _start = lens;
+    _origin = _press ?? d.localFocalPoint;
+    _press = null;
+    final plan = widget.plan;
+    _editing = false;
+    if (plan == null || d.pointerCount > 1) return;
+    final marked = _hitHero(lens, _origin);
+    if (marked != null &&
+        (plan.tool == PlanTool.position || plan.tool == PlanTool.vision)) {
+      plan.select(marked);
+    }
+    _editing = switch (plan.tool) {
+      PlanTool.position => marked != null,
+      PlanTool.vision => plan.current.find(plan.hero) != null,
+      PlanTool.route => lens.bounds.contains(_origin),
+      _ => false,
+    };
+    if (_editing) plan.drag(lens.world(_origin));
+  }
+
+  void _move(ScaleUpdateDetails d) {
+    final lens = _start;
+    if (lens == null) return;
+    if (_editing && d.pointerCount > 1) {
+      _editing = false;
+      widget.plan?.cancel();
+    }
+    setState(() {
+      if (_editing) {
+        if (lens.bounds.contains(d.localFocalPoint)) {
+          widget.plan!.drag(lens.world(d.localFocalPoint));
+        }
+      } else {
+        _zoom = (lens.zoom * d.scale).clamp(1, 6);
+        _pan = lens.focus(_origin, d.localFocalPoint, _zoom);
+      }
+    });
+  }
+
+  void _finish(ScaleEndDetails d) {
+    _press = null;
+    _start = null;
+    if (!_editing) return;
+    _editing = false;
+    widget.plan?.finish();
+    widget.onPlan?.call();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final labels = context.l10n;
+    final map = widget.map;
+    final plan = widget.plan;
+    final replay = widget.replay;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(20),
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final size = box.biggest;
+          final base = FieldLens(size, map.radius, zoom: _zoom);
+          final lens = FieldLens(
+            size,
+            map.radius,
+            zoom: _zoom,
+            pan: base.clamp(_pan, _zoom),
+            flipped: _flip,
+          );
+          final markers = replay == null
+              ? const <TrackMarker>[]
+              : placeTracks(
+                  replay,
+                  lens,
+                  widget.second,
+                  selected: widget.slot,
+                  deaths: widget.deaths,
+                );
+          Widget button(
+            String text,
+            IconData icon,
+            VoidCallback? onTap, {
+            bool active = false,
+          }) {
+            return IconButton(
+              tooltip: text,
+              visualDensity: VisualDensity.compact,
+              iconSize: 18,
+              color: active ? const Color(0xff88d1ff) : Colors.white,
+              disabledColor: Colors.white38,
+              onPressed: onTap,
+              icon: Icon(icon),
+            );
+          }
+
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              Listener(
+                key: const Key('field-surface'),
+                onPointerSignal: (e) => _wheel(e, lens),
+                onPointerDown: (e) => _press = e.localPosition,
+                onPointerCancel: (_) {
+                  _press = null;
+                  plan?.cancel();
+                },
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  dragStartBehavior: DragStartBehavior.down,
+                  onTapUp: (d) => _tap(lens, d.localPosition, markers),
+                  onScaleStart: (d) => _begin(lens, d),
+                  onScaleUpdate: _move,
+                  onScaleEnd: _finish,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      RepaintBoundary(
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            CustomPaint(painter: TerrainPainter(map, lens)),
+                            if (_streets)
+                              Positioned.fromRect(
+                                rect: lens.bounds,
+                                child: IgnorePointer(
+                                  child: RotatedBox(
+                                    quarterTurns: _flip ? 2 : 0,
+                                    child: Opacity(
+                                      opacity: .58,
+                                      child: AtlasImage(
+                                        ThumbnailClient.streetMap,
+                                        size: lens.side,
+                                        decodeSize: 1024,
+                                        maxPixels: 1536,
+                                        radius: 0,
+                                        fit: BoxFit.fill,
+                                        fallback: const SizedBox.shrink(),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            CustomPaint(painter: LanePainter(map, lens)),
+                          ],
+                        ),
+                      ),
+                      CustomPaint(
+                        painter: SitePainter(
+                          sites: widget.sites,
+                          lens: lens,
+                          second: widget.second,
+                          selected: widget.selected,
+                          clock: widget.clock,
+                          replay: replay,
+                        ),
+                      ),
+                      if (plan != null) ...[
+                        CustomPaint(
+                          painter: PlanPainter(
+                            plan,
+                            lens,
+                            DefaultTextStyle.of(context).style,
+                          ),
+                        ),
+                        for (final h in plan.current.heroes)
+                          FieldPortrait(
+                            key: ValueKey('plan-hero-${h.hero}'),
+                            hero: h.hero,
+                            team: h.team,
+                            focused: h.hero == plan.hero,
+                            center: lens.pixel(h.point),
+                          ),
+                      ],
+                      if (replay != null) ...[
+                        CustomPaint(
+                          painter: TracksPainter(
+                            replay,
+                            lens,
+                            widget.second,
+                            widget.slot,
+                            widget.trails,
+                            false,
+                          ),
+                        ),
+                        CustomPaint(painter: MarkerLinks(markers)),
+                        for (final marker in markers)
+                          FieldPortrait(
+                            key: ValueKey('track-${marker.track.slot}'),
+                            hero: marker.track.hero,
+                            team: marker.track.team,
+                            center: marker.center,
+                            focused: marker.track.slot == widget.slot,
+                            health: marker.health,
+                            size: marker.size,
+                          ),
+                        if (widget.deaths)
+                          IgnorePointer(
+                            child: CustomPaint(
+                              painter: TracksPainter(
+                                replay,
+                                lens,
+                                widget.second,
+                                widget.slot,
+                                false,
+                                true,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 10,
+                top: 10,
+                child: Material(
+                  color: const Color(0xe5101b28),
+                  borderRadius: BorderRadius.circular(14),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      button(
+                        labels.fieldMinimap,
+                        Icons.layers_outlined,
+                        () => setState(() => _streets = !_streets),
+                        active: _streets,
+                      ),
+                      button(
+                        labels.fieldFlip,
+                        Icons.screen_rotation_alt_rounded,
+                        () => setState(() {
+                          _flip = !_flip;
+                          _pan = -_pan;
+                        }),
+                        active: _flip,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Positioned(
+                bottom: 10,
+                right: 10,
+                child: Material(
+                  color: const Color(0xe5101b28),
+                  borderRadius: BorderRadius.circular(14),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      button(
+                        labels.fieldZoomOut,
+                        Icons.remove_rounded,
+                        _zoom > 1 ? () => _zoomTo(lens, 1 / 1.4) : null,
+                      ),
+                      button(
+                        labels.fieldFit,
+                        Icons.center_focus_strong_rounded,
+                        () => setState(() {
+                          _zoom = 1;
+                          _pan = Offset.zero;
+                        }),
+                      ),
+                      button(
+                        labels.fieldZoomIn,
+                        Icons.add_rounded,
+                        _zoom < 6 ? () => _zoomTo(lens, 1.4) : null,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}

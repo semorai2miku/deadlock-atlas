@@ -1,8 +1,11 @@
 import 'package:flutter/services.dart';
 import 'package:luma/luma_ui.dart';
 import 'package:luma/src/atlas/battle_log.dart';
+import 'package:luma/src/atlas/matches.dart';
 import 'package:luma/src/atlas/reports.dart';
 import 'package:luma/src/deadlock/query.dart';
+import 'package:luma/src/desk/field/replay.dart';
+import 'package:luma/src/desk/field/source.dart';
 import 'package:luma/src/desk/game_labels.dart';
 import 'package:luma/src/desk/report_board.dart';
 import 'package:luma/src/desk/report_equipment.dart';
@@ -79,13 +82,15 @@ enum _View {
   board,
   equipment,
   trend,
-  timeline;
+  timeline,
+  replay;
 
   String title(BuildContext context) => switch (this) {
     board => context.l10n.scoreboard,
     equipment => context.l10n.itemsAndSkills,
     trend => context.l10n.economyAndDamage,
     timeline => context.l10n.timeline,
+    replay => context.l10n.fieldReplay,
   };
 }
 
@@ -139,12 +144,13 @@ class _ReportBodyState extends State<_ReportBody> {
             spacing: 5,
             children: [
               for (final page in _View.values)
-                ChoiceChip(
-                  label: Text(page.title(context)),
-                  showCheckmark: false,
-                  selected: _view == page,
-                  onSelected: (_) => setState(() => _view = page),
-                ),
+                if (page != _View.replay || match.kind != MatchKind.brawl)
+                  ChoiceChip(
+                    label: Text(page.title(context)),
+                    showCheckmark: false,
+                    selected: _view == page,
+                    onSelected: (_) => setState(() => _view = page),
+                  ),
             ],
           ),
         ),
@@ -157,6 +163,10 @@ class _ReportBodyState extends State<_ReportBody> {
                   : ReportEquipment(data, player, _inspect, _playhead),
             _View.trend => ReportTrends(match),
             _View.timeline => ReportTimeline(data, player),
+            _View.replay => FieldSource(
+              builder: (map) =>
+                  ReplayReader(map, match.id, playhead: _playhead),
+            ),
           },
         ),
       ],
