@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:luma/src/atlas/catalog.dart';
 import 'package:luma/src/atlas/library.dart';
 import 'package:luma/src/atlas/meta.dart';
+import 'package:luma/src/atlas/navigation.dart';
 import 'package:luma/src/atlas/private_build.dart';
 import 'package:luma/src/atlas/release.dart';
 import 'package:luma/src/atlas/wiki.dart';
@@ -13,20 +14,9 @@ import 'package:luma/src/desk/journal_controller.dart';
 import 'package:luma/src/desk/release_controller.dart';
 import 'package:luma/src/l10n/language.dart';
 
-enum ExitSafety { ready, unsaved, busy }
+export 'package:luma/src/atlas/navigation.dart' show Section;
 
-enum Section {
-  home,
-  profile,
-  matches,
-  stats,
-  leaderboard,
-  catalog,
-  guides,
-  updates,
-  settings,
-  about,
-}
+enum ExitSafety { ready, unsaved, busy }
 
 class StatFilters extends ChangeNotifier {
   DateTime? _patch;

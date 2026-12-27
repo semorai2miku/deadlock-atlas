@@ -1703,5 +1703,26 @@
   "verifyingSetup": "正在校验安装包",
   "verifySetupError": "安装包校验失败，请重新下载。",
   "downloadSetupError": "无法下载更新，请检查网络。",
-  "launchSetupError": "无法启动安装程序。"
+  "launchSetupError": "无法启动安装程序。",
+  "bottomNavigation": "底部导航",
+  "fixedDestination": "固定",
+  "navShortcuts": "常用页面",
+  "navChoices": "其他页面",
+  "navReplace": "拖到上方换位，或点按替换「{name}」",
+  "@navReplace": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "navAdd": "点按添加，拖动可换位",
+  "navRemove": "移除「{name}」",
+  "@navRemove": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

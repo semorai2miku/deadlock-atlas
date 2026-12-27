@@ -1,6 +1,9 @@
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform;
 import 'package:luma/luma_ui.dart';
 import 'package:luma/src/appearance/appearance.dart';
 import 'package:luma/src/desk/motion.dart';
+import 'package:luma/src/desk/navigation_editor.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/desk/theme_settings.dart';
 import 'package:luma/src/desk/widgets.dart';
@@ -134,6 +137,9 @@ class _SettingsPageState extends State<SettingsPage> {
                       apply(value.copyWith(language: language)),
                 ),
               ),
+              if (defaultTargetPlatform == TargetPlatform.android ||
+                  MediaQuery.sizeOf(context).width < 660)
+                const NavigationSetting(),
               LumaSwitchTile(
                 icon: Icons.view_compact_outlined,
                 title: context.l10n.compactLayout,

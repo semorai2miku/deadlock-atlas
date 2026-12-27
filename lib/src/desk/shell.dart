@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:luma/luma_ui.dart';
 import 'package:luma/src/appearance/appearance.dart';
 import 'package:luma/src/desk/about_page.dart';
+import 'package:luma/src/desk/bottom_navigation.dart';
 import 'package:luma/src/desk/catalog_page.dart';
 import 'package:luma/src/desk/guides_page.dart';
 import 'package:luma/src/desk/home_page.dart';
@@ -121,7 +122,12 @@ class AtlasShell extends StatelessWidget {
               }
             },
             child: Scaffold(
-              bottomNavigationBar: bottom ? _CompactBar(active) : null,
+              bottomNavigationBar: bottom
+                  ? BottomNavigation(
+                      active: active,
+                      layout: desk.library.bottomLayout,
+                    )
+                  : null,
               body: SafeArea(
                 child: Row(
                   children: [
@@ -199,65 +205,4 @@ class AtlasShell extends StatelessWidget {
       ),
     );
   }
-}
-
-class _CompactBar extends StatelessWidget {
-  const _CompactBar(this.active);
-  final Section active;
-  static const visible = 4;
-
-  Future<void> _choose(BuildContext context, int index) async {
-    final desk = AtlasScope.read(context);
-    FocusManager.instance.primaryFocus?.unfocus();
-    if (index < visible) {
-      desk.select(Section.values[index]);
-      return;
-    }
-    final choice = await showModalBottomSheet<Section>(
-      context: context,
-      showDragHandle: true,
-      builder: (context) => SafeArea(
-        child: ListView(
-          shrinkWrap: true,
-          children: [
-            for (final section in Section.values.skip(visible))
-              ListTile(
-                leading: Icon(section.icon),
-                title: Text(section.label(context.l10n)),
-                selected: section == active,
-                onTap: () => Navigator.pop(context, section),
-              ),
-          ],
-        ),
-      ),
-    );
-    if (context.mounted && choice != null) desk.select(choice);
-  }
-
-  @override
-  Widget build(BuildContext context) => NavigationBar(
-    height: 64,
-    selectedIndex: active.index.clamp(0, visible),
-    animationDuration: context.reduceMotion ? Duration.zero : null,
-    labelBehavior:
-        !context.isEnglish && MediaQuery.textScalerOf(context).scale(14) <= 17
-        ? NavigationDestinationLabelBehavior.alwaysShow
-        : NavigationDestinationLabelBehavior.onlyShowSelected,
-    onDestinationSelected: (index) => _choose(context, index),
-    destinations: [
-      for (final section in Section.values.take(visible))
-        NavigationDestination(
-          icon: Icon(section.icon),
-          label: section.label(context.l10n),
-        ),
-      NavigationDestination(
-        key: const Key('more-pages'),
-        icon: const Icon(Icons.more_horiz_rounded),
-        label: active.index >= visible
-            ? active.label(context.l10n)
-            : context.l10n.more,
-        tooltip: context.l10n.morePages,
-      ),
-    ],
-  );
 }

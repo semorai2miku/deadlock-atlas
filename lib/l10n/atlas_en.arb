@@ -856,5 +856,12 @@
   "verifyingSetup": "Verifying installer",
   "verifySetupError": "The installer could not be verified. Download it again.",
   "downloadSetupError": "Could not download the update. Check your connection.",
-  "launchSetupError": "Could not open the installer."
+  "launchSetupError": "Could not open the installer.",
+  "bottomNavigation": "Bottom navigation",
+  "fixedDestination": "Pinned",
+  "navShortcuts": "Shortcuts",
+  "navChoices": "Other pages",
+  "navReplace": "Drag to a slot or tap to replace {name}",
+  "navAdd": "Tap to add or drag to swap",
+  "navRemove": "Remove {name}"
 }

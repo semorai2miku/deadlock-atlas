@@ -4,6 +4,7 @@ import 'package:luma/foundation.dart';
 import 'package:luma/src/atlas/catalog.dart';
 import 'package:luma/src/atlas/dashboard.dart';
 import 'package:luma/src/atlas/matches.dart';
+import 'package:luma/src/atlas/navigation.dart';
 
 /// 本地保存出装副本。远端更新和清理公开缓存都不覆盖用户修改。
 final class SavedGuide {
@@ -135,6 +136,7 @@ final class Library {
     this.recent = const [],
     this.guides = const [],
     this.bookmarks = const [],
+    this.bottomLayout = const BottomLayout.defaults(),
     this.dashboard = const Dashboard.defaults(),
   });
   final int? linkedAccount;
@@ -146,6 +148,7 @@ final class Library {
   final List<SavedGuide> bookmarks;
   bool get hasBuilds => guides.isNotEmpty || bookmarks.isNotEmpty;
   final Dashboard dashboard;
+  final BottomLayout bottomLayout;
 
   // 保存的是整数数组。扣除清空后仍保留的空数组两字节。
   int get recentBytes => jsonEncode(recent).length - 2;
@@ -155,18 +158,21 @@ final class Library {
     List<SavedGuide>? guides,
     List<SavedGuide>? bookmarks,
     Dashboard? dashboard,
+    BottomLayout? bottomLayout,
   }) => Library(
     linkedAccount: linkedAccount,
     recent: recent ?? this.recent,
     guides: guides ?? this.guides,
     bookmarks: bookmarks ?? this.bookmarks,
     dashboard: dashboard ?? this.dashboard,
+    bottomLayout: bottomLayout ?? this.bottomLayout,
   );
 
   Library clearRecent() => _replace(recent: const []);
 
   Library link(int? id) => Library(
     dashboard: dashboard,
+    bottomLayout: bottomLayout,
     linkedAccount: id,
     recent: recent.where((v) => v != id).toList(),
     guides: guides,
@@ -203,6 +209,8 @@ final class Library {
   bool bookmarked(int hero, int id) =>
       bookmarks.any((e) => e.hero == hero && e.id == id);
 
+  Library setBottomLayout(BottomLayout value) => _replace(bottomLayout: value);
+
   Library arrange(Dashboard layout) => _replace(dashboard: layout);
 
   SavedGuide? find(int hero, int id) =>
@@ -237,6 +245,7 @@ final class LocalLibrary {
 
     return Library(
       dashboard: Dashboard.fromJson(decoded['dashboard']),
+      bottomLayout: BottomLayout.fromJson(decoded['bottomLayout']),
       linkedAccount: id is int && PlayerId.valid(id) ? id : null,
       recent: switch (decoded['recent']) {
         final List<dynamic> entries =>
@@ -262,6 +271,7 @@ final class LocalLibrary {
       'guides': value.guides,
       if (value.bookmarks.isNotEmpty) 'bookmarks': value.bookmarks,
       'dashboard': value.dashboard,
+      'bottomLayout': value.bottomLayout,
     }),
   );
 }

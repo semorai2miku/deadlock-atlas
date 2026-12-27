@@ -1,6 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show listEquals, setEquals;
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform, listEquals, setEquals;
 import 'package:flutter/services.dart';
 import 'package:luma/luma_ui.dart';
 import 'package:luma/src/atlas/dashboard.dart';
@@ -162,7 +163,10 @@ class _DashboardEditorState extends State<DashboardEditor>
                     children: [
                       if (!editing)
                         IconButton(
-                          tooltip: context.l10n.searchShortcut,
+                          tooltip:
+                              defaultTargetPlatform == TargetPlatform.android
+                              ? context.l10n.quickSearch
+                              : context.l10n.searchShortcut,
                           onPressed: desk.openSearch,
                           icon: const Icon(Icons.search_rounded),
                         )
