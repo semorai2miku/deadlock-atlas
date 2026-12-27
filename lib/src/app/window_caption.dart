@@ -58,19 +58,21 @@ class WindowCaption extends StatelessWidget {
                   _Action(
                     name: '最小化',
                     invoke: desktop.minimize,
-                    icon: const _Glyph(0xE921),
+                    icon: const _Glyph(_Symbol.minimize),
                   ),
                   _Action(
                     name: state.maximized ? '还原' : '最大化',
                     invoke: desktop.toggleMaximize,
                     hovered: state.hoverMax,
-                    icon: _Glyph(state.maximized ? 0xE923 : 0xE922),
+                    icon: _Glyph(
+                      state.maximized ? _Symbol.restore : _Symbol.maximize,
+                    ),
                   ),
                   _Action(
                     name: '关闭窗口',
                     invoke: desktop.closeWindow,
                     destructive: true,
-                    icon: const _Glyph(0xE8BB),
+                    icon: const _Glyph(_Symbol.close),
                   ),
                 ],
               ),
@@ -90,20 +92,69 @@ class WindowCaption extends StatelessWidget {
   }
 }
 
+enum _Symbol { minimize, maximize, restore, close }
+
 class _Glyph extends StatelessWidget {
-  const _Glyph(this.code);
-  final int code;
+  const _Glyph(this.symbol);
+  final _Symbol symbol;
+
   @override
-  Widget build(BuildContext context) => Text(
-    String.fromCharCode(code),
-    textScaler: TextScaler.noScaling,
-    style: TextStyle(
-      color: IconTheme.of(context).color,
-      fontFamily: 'Segoe MDL2 Assets',
-      fontSize: 10,
-      height: 1,
+  Widget build(BuildContext context) => CustomPaint(
+    size: const Size.square(12),
+    painter: _SymbolPainter(
+      symbol,
+      IconTheme.of(context).color!,
+      MediaQuery.devicePixelRatioOf(context),
     ),
   );
+}
+
+/// 不依赖私有区字体。把描边放在物理像素中心，避免高分屏上的虚边。
+class _SymbolPainter extends CustomPainter {
+  const _SymbolPainter(this.symbol, this.color, this.scale);
+  final _Symbol symbol;
+  final Color color;
+  final double scale;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final pixels = scale.round().clamp(1, 4);
+    final stroke = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = pixels / scale;
+    double align(double x) =>
+        ((x * scale).floor() + (pixels.isOdd ? .5 : 0)) / scale;
+    Offset at(double x, double y) => Offset(align(x), align(y));
+    switch (symbol) {
+      case _Symbol.minimize:
+        canvas.drawLine(at(1, 6), at(11, 6), stroke);
+      case _Symbol.maximize:
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromPoints(at(1, 1), at(11, 11)),
+            const Radius.circular(1.4),
+          ),
+          stroke,
+        );
+      case _Symbol.restore:
+        canvas.drawRect(Rect.fromPoints(at(1, 3), at(9, 11)), stroke);
+        final back = Path()
+          ..moveTo(align(3), align(3))
+          ..lineTo(align(3), align(1))
+          ..lineTo(align(11), align(1))
+          ..lineTo(align(11), align(9))
+          ..lineTo(align(9), align(9));
+        canvas.drawPath(back, stroke);
+      case _Symbol.close:
+        canvas.drawLine(at(1, 1), at(11, 11), stroke);
+        canvas.drawLine(at(1, 11), at(11, 1), stroke);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_SymbolPainter old) =>
+      symbol != old.symbol || color != old.color || scale != old.scale;
 }
 
 class _Action extends StatefulWidget {
