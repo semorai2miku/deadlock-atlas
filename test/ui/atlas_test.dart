@@ -208,7 +208,9 @@ void main() {
     expect(find.textContaining('测试用的英雄介绍'), findsNothing);
     expect(find.text('角色故事'), findsNothing);
     expect(find.text('初始属性'), findsOneWidget);
+    await tap(tester, '主武器');
     expect(find.text('54.5'), findsOneWidget);
+    await tap(tester, '主武器');
     expect(find.textContaining('燃烧弹'), findsOneWidget);
     await tap(tester, '查看出装');
     expect(find.text('1,150 场  ·  胜率 53.7%'), findsOneWidget);

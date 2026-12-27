@@ -33,12 +33,17 @@ class SoulPrice extends StatelessWidget {
       children: [
         Icon(Icons.local_fire_department_rounded, size: 18, color: color),
         const SizedBox(width: 4),
-        Text(
-          amount(cost),
-          style: context.type.titleSmall?.copyWith(
-            color: color,
-            fontWeight: FontWeight.w800,
-            fontFeatures: const [FontFeature.tabularFigures()],
+        Flexible(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              amount(cost),
+              style: context.type.titleSmall?.copyWith(
+                color: color,
+                fontWeight: FontWeight.w800,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
           ),
         ),
         const SizedBox(width: 4),

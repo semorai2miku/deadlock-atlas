@@ -1,8 +1,13 @@
 import 'package:luma/luma_ui.dart';
 import 'package:luma/src/atlas/catalog.dart';
+import 'package:luma/src/atlas/wiki.dart';
 import 'package:luma/src/desk/attribute_grid.dart';
+import 'package:luma/src/desk/item_visuals.dart';
+import 'package:luma/src/desk/skill_card.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/desk/widgets.dart';
+import 'package:luma/src/desk/wiki_content.dart';
+import 'package:luma/src/desk/wiki_reference.dart';
 import 'package:material_ui/material_ui.dart';
 
 class HeroDetails extends StatelessWidget {
@@ -12,168 +17,288 @@ class HeroDetails extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final desk = AtlasScope.of(context);
+    final book = desk.api.wiki;
+    final article = book?.page('hero/${hero.id}');
     final gap = SizedBox(height: context.luma.gap);
+    void builds() {
+      desk.showBuilds(hero.id);
+      Navigator.of(context).popUntil((route) => route.isFirst);
+    }
+
     return PageRouteFrame(
       title: hero.name,
-      action: FilledButton.icon(
-        icon: const Icon(Icons.layers_outlined),
-        label: const Text('查看出装'),
-        onPressed: () {
-          desk.showBuilds(hero.id);
-          Navigator.of(context).popUntil((route) => route.isFirst);
+      action: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (article != null) ...[
+            WikiSourceButton(article),
+            const SizedBox(width: 6),
+          ],
+          if (MediaQuery.sizeOf(context).width < 480)
+            IconButton.filled(
+              tooltip: '查看出装',
+              icon: const Icon(Icons.layers_outlined),
+              onPressed: builds,
+            )
+          else
+            FilledButton.icon(
+              icon: const Icon(Icons.layers_outlined),
+              label: const Text('查看出装'),
+              onPressed: builds,
+            ),
+        ],
+      ),
+      body: QueryView<ItemCatalog>(
+        query: desk.api.items(),
+        builder: (context, data, _) {
+          final catalog = data.value;
+          return ReadingPage(
+            children: [
+              if (data.failure != null) SyncLine(data),
+              _Overview(hero, article, catalog.weapons[hero.weapon]),
+              gap,
+              Text('英雄技能', style: context.type.titleLarge),
+              gap,
+              if (hero.skills.isEmpty) const LumaPanel(child: Text('暂未收录技能资料')),
+              for (final (index, key) in hero.skills.indexed) ...[
+                if (catalog.byName[key] case final skill?)
+                  SkillCard(
+                    skill,
+                    index + 1,
+                    book?.page(key),
+                    key: ValueKey(key),
+                  )
+                else
+                  LumaPanel(child: Text('技能 ${index + 1} 的资料暂不可用')),
+                gap,
+              ],
+            ],
+          );
         },
       ),
-      body: ReadingPage(
+    );
+  }
+}
+
+enum _Section { initial, weapon, growth }
+
+class _Overview extends StatefulWidget {
+  const _Overview(this.hero, this.article, this.weapon);
+  final HeroEntry hero;
+  final WikiPage? article;
+  final WeaponStats? weapon;
+  @override
+  State<_Overview> createState() => _OverviewState();
+}
+
+class _OverviewState extends State<_Overview> {
+  _Section? expanded;
+
+  @override
+  Widget build(BuildContext context) {
+    final hero = widget.hero;
+    final article = widget.article;
+    final tags = [
+      ...?article?.tags,
+      if (hero.complexity != null) '操作难度  ${hero.complexity}',
+    ];
+    final lines = switch (expanded) {
+      _Section.initial => hero.stats,
+      _Section.growth => hero.growth,
+      _Section.weapon when widget.weapon != null => _weaponLines(
+        widget.weapon!,
+        article,
+      ),
+      _ => const <PropertyLine>[],
+    };
+    final narrow = MediaQuery.sizeOf(context).width < 650;
+    final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+    final showSummary =
+        article != null &&
+        widget.weapon != null &&
+        MediaQuery.sizeOf(context).width >= 1050 * scale &&
+        scale <= 1.15;
+    Widget toggle(_Section id, String text, IconData icon) => FilterChip(
+      selected: expanded == id,
+      showCheckmark: false,
+      avatar: Icon(icon, size: 17),
+      label: Text(text),
+      onSelected: (on) => setState(() => expanded = on ? id : null),
+    );
+    final actions = Wrap(
+      spacing: 8,
+      runSpacing: 4,
+      children: [
+        if (hero.stats.isNotEmpty)
+          toggle(_Section.initial, '初始属性', Icons.shield_outlined),
+        if (widget.weapon != null)
+          toggle(_Section.weapon, '主武器', Icons.gps_fixed_rounded),
+        if (hero.growth.isNotEmpty)
+          toggle(_Section.growth, '属性成长', Icons.trending_up_rounded),
+      ],
+    );
+    return LumaPanel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          LumaPanel(
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              AtlasImage(
+                hero.card ?? hero.icon,
+                size: narrow ? 66 : 96,
+                fit: BoxFit.contain,
+                radius: 16,
+                label: hero.name,
+              ),
+              SizedBox(width: context.luma.gap),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (tags.isNotEmpty) WikiTags(tags),
+                    if (article != null) ...[
+                      if (tags.isNotEmpty) const SizedBox(height: 8),
+                      Text(
+                        article.summary,
+                        style: context.type.bodyLarge?.copyWith(height: 1.6),
+                      ),
+                    ],
+                    if (!narrow) ...[const SizedBox(height: 8), actions],
+                  ],
+                ),
+              ),
+              if (showSummary) ...[
+                const SizedBox(width: 20),
+                _Highlights(hero, widget.weapon!, article),
+              ],
+            ],
+          ),
+          if (narrow) ...[const SizedBox(height: 12), actions],
+          if (lines.isNotEmpty) ...[
+            SizedBox(height: context.luma.gap),
+            if (expanded == _Section.weapon && article?.weapon != null) ...[
+              Text(
+                article!.weapon!.name,
+                style: context.type.titleMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                article.weapon!.note,
+                style: context.type.bodyLarge?.copyWith(height: 1.6),
+              ),
+              const SizedBox(height: 12),
+            ],
+            if (expanded == _Section.growth) ...[
+              Text('每次标准升级', style: context.type.titleMedium),
+              const SizedBox(height: 8),
+            ],
+            AttributeGrid(lines),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _Highlights extends StatelessWidget {
+  const _Highlights(this.hero, this.weapon, this.article);
+  final HeroEntry hero;
+  final WeaponStats weapon;
+  final WikiPage article;
+
+  @override
+  Widget build(BuildContext context) {
+    final stats = {for (final row in hero.stats) row.label: row.value};
+    final damage = weapon.peakDps(singleHit: article.weapon?.singleHit == true);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final (label, value, icon, color) in [
+          (
+            '武器秒伤',
+            damage.toStringAsFixed(1),
+            Icons.gps_fixed_rounded,
+            itemTone(context, '武器'),
+          ),
+          if (stats['最大生命'] case final health?)
+            (
+              '生命值',
+              health,
+              Icons.favorite_border_rounded,
+              itemTone(context, '活力'),
+            ),
+          if (stats['移动速度'] case final speed?)
+            ('移速', speed, Icons.directions_run_rounded, context.colors.primary),
+        ])
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    AtlasImage(
-                      hero.card ?? hero.icon,
-                      size: 62,
-                      radius: 14,
-                      label: hero.name,
-                    ),
-                    SizedBox(width: context.luma.gap),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('初始属性', style: context.type.titleLarge),
-                          if (hero.complexity != null)
-                            Text(
-                              '操作难度  ${hero.complexity}',
-                              style: context.type.bodySmall,
-                            ),
-                        ],
+                    Icon(icon, color: color, size: 16),
+                    const SizedBox(width: 6),
+                    Text(
+                      label,
+                      style: context.type.labelMedium?.copyWith(
+                        color: context.colors.onSurfaceVariant,
                       ),
                     ),
                   ],
                 ),
-                if (hero.stats.isNotEmpty) ...[gap, AttributeGrid(hero.stats)],
+                const SizedBox(height: 6),
+                Text(
+                  value,
+                  style: context.type.titleLarge?.copyWith(
+                    color: color,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
               ],
             ),
           ),
-          gap,
-          QueryView<ItemCatalog>(
-            query: desk.api.items(),
-            builder: (context, data, _) {
-              final catalog = data.value;
-              final weapon = catalog.weapons[hero.weapon];
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (data.failure != null) SyncLine(data),
-                  if (weapon != null) ...[_Weapon(weapon), gap],
-                  if (hero.growth.isNotEmpty) ...[
-                    LumaPanel(
-                      title: '每次标准升级',
-                      child: AttributeGrid(hero.growth),
-                    ),
-                    gap,
-                  ],
-                  Text('英雄技能', style: context.type.titleLarge),
-                  gap,
-                  if (hero.skills.isEmpty)
-                    const LumaPanel(child: Text('暂未收录技能资料')),
-                  for (final (index, key) in hero.skills.indexed) ...[
-                    if (catalog.byName[key] case final skill?)
-                      _Skill(skill, index + 1)
-                    else
-                      LumaPanel(child: Text('技能 ${index + 1} 的资料暂不可用')),
-                    gap,
-                  ],
-                ],
-              );
-            },
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Weapon extends StatelessWidget {
-  const _Weapon(this.stats);
-  final WeaponStats stats;
-
-  @override
-  Widget build(BuildContext context) {
-    String decimal(num number) =>
-        number.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '');
-    PropertyLine property(String title, String value) =>
-        (label: title, value: value, detail: '');
-    return LumaPanel(
-      title: '主武器',
-      child: AttributeGrid([
-        property('理论秒伤', stats.dps.toStringAsFixed(1)),
-        property('单发子弹伤害', decimal(stats.damage)),
-        property('每秒射击', decimal(stats.shotsPerSecond)),
-        if (stats.ammo != null) property('弹匣容量', '${stats.ammo}'),
-        if (stats.reload != null)
-          property('换弹时间', '${decimal(stats.reload!)} 秒'),
-        if (stats.burst > 1) property('每轮连发', '${stats.burst} 发'),
-        if (stats.pellets > 1) property('每发弹丸', '${stats.pellets} 枚'),
-        if (stats.speed != null) property('弹速', '${decimal(stats.speed!)} 米/秒'),
-        if (stats.critical != null)
-          property('近距暴击倍率', '${decimal(stats.critical!)}×'),
-        if (stats.falloffStart != null && stats.falloffEnd != null)
-          property(
-            '伤害衰减距离',
-            '${decimal(stats.falloffStart!)} – ${decimal(stats.falloffEnd!)} 米',
-          ),
-      ]),
-    );
-  }
-}
-
-class _Skill extends StatelessWidget {
-  const _Skill(this.skill, this.number);
-  final ItemEntry skill;
-  final int number;
-  @override
-  Widget build(BuildContext context) => LumaPanel(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            ItemIcon(skill, size: 54, radius: 12),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '$number  ·  ${skill.name}',
-                    style: context.type.titleMedium,
-                  ),
-                  for (final line in {skill.description, ...skill.effects})
-                    if (line.isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 6),
-                        child: Text(
-                          line,
-                          style: context.type.bodyMedium?.copyWith(
-                            height: 1.65,
-                          ),
-                        ),
-                      ),
-                ],
-              ),
-            ),
-          ],
-        ),
-        if (skill.stats.isNotEmpty) ...[
-          const SizedBox(height: 15),
-          AttributeGrid(skill.stats),
-        ],
-        SkillBonuses(skill),
       ],
+    );
+  }
+}
+
+List<PropertyLine> _weaponLines(WeaponStats stats, WikiPage? page) {
+  String decimal(num number) =>
+      number.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '');
+  PropertyLine property(String title, String value) =>
+      (label: title, value: value, detail: '');
+  return [
+    property(
+      stats.spinCycle == null ? '理论秒伤' : '满速秒伤',
+      stats
+          .peakDps(singleHit: page?.weapon?.singleHit == true)
+          .toStringAsFixed(1),
     ),
-  );
+    property('单发子弹伤害', decimal(stats.damage)),
+    property(
+      stats.spinCycle == null ? '每秒射击' : '起始射速',
+      decimal(stats.shotsPerSecond),
+    ),
+    if (stats.spinCycle case final peak?) property('最高射速', decimal(1 / peak)),
+    if (stats.ammo != null) property('弹匣容量', '${stats.ammo}'),
+    if (stats.reload != null) property('换弹时间', '${decimal(stats.reload!)} 秒'),
+    if (stats.burst > 1) property('每轮连发', '${stats.burst} 发'),
+    if (stats.pellets > 1) property('每发弹丸', '${stats.pellets} 枚'),
+    if (stats.speed != null) property('弹速', '${decimal(stats.speed!)} 米/秒'),
+    if (page?.weapon?.canCrit == false)
+      property('爆头暴击', '无')
+    else if (stats.critical != null)
+      property('近距暴击倍率', '${decimal(stats.critical!)}×'),
+    if (stats.falloffStart != null && stats.falloffEnd != null)
+      property(
+        '伤害衰减距离',
+        '${decimal(stats.falloffStart!)} – ${decimal(stats.falloffEnd!)} 米',
+      ),
+    for (final line in page?.values ?? const <WikiMetric>[])
+      property(line.label, line.value),
+  ];
 }

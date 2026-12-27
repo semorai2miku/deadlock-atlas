@@ -1,4 +1,5 @@
 // 手动导出独立渲染树。示例玩家和比赛不使用本机账号，默认不联网。
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -11,10 +12,15 @@ import 'package:luma/foundation.dart';
 import 'package:luma/src/app/appearance_controller.dart';
 import 'package:luma/src/appearance/appearance.dart';
 import 'package:luma/src/atlas_storage/wiki_archive.dart';
+import 'package:luma/src/desk/catalog_page.dart';
+import 'package:luma/src/desk/hero_details.dart';
+import 'package:luma/src/desk/item_details.dart';
 import 'package:luma/src/desk/state.dart';
+import 'package:luma/src/desk/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../test/support/atlas_host.dart';
+import '../test/support/wiki_data.dart';
 import 'preview_feeds.dart';
 import 'record_dashboard.dart';
 import 'render_previews.dart' show loadWindowsFonts;
@@ -47,6 +53,8 @@ void main() {
     final samples = PreviewFeeds()..rankedPlayers = 607;
     final wiki = WikiArchive.open('assets/wiki/atlas.sqlite')!;
     addTearDown(wiki.close);
+    const guide = bool.fromEnvironment('ATLAS_PREVIEW_WIKI');
+    if (guide) seedGuide(documents, wiki);
     final desk = await openAtlas(
       tester,
       key: key,
@@ -54,7 +62,7 @@ void main() {
       sample: samples,
       wiki: wiki,
     );
-    if (icons.existsSync()) {
+    if (guide || icons.existsSync()) {
       samples.catalog = await tester.runAsync(
         () async => (await desk.api.items().open().last).value,
       );
@@ -109,6 +117,38 @@ void main() {
       await shot('ranks-hero');
     }
 
+    if (guide) {
+      await mode(AppearanceMode.dark);
+      desk.select(Section.catalog);
+      await shot('wiki-list');
+      final context = tester.element(find.byType(CatalogPage));
+      tester.view.physicalSize = const Size(1380, 1020);
+      pushPage(context, HeroDetails(desk.heroes[72]!));
+      await shot('wiki-billy');
+      await tester.tap(find.text('主武器'));
+      await shot('wiki-weapon');
+      await tester.tap(find.text('主武器'));
+      tester.view.physicalSize = const Size(456, 830);
+      await shot('wiki-compact');
+      await tester.tap(find.byTooltip('返回'));
+      await tester.pumpAndSettle();
+      tester.view.physicalSize = const Size(1270, 880);
+      await tester.pumpAndSettle();
+      final catalog = samples.catalog!;
+      unawaited(
+        showItem(
+          tester.element(find.byType(CatalogPage)),
+          catalog.byName['upgrade_ricochet']!,
+          catalog: catalog,
+        ),
+      );
+      await shot('wiki-item');
+      await mode(AppearanceMode.light);
+      await shot('wiki-item-light');
+      tester.view.physicalSize = const Size(410, 680);
+      await shot('wiki-item-compact');
+      return;
+    }
     if (const bool.fromEnvironment('ATLAS_PREVIEW_LEADERS')) {
       await mode(AppearanceMode.dark);
       await leaders();

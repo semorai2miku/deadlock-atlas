@@ -1,9 +1,15 @@
 import 'package:luma/luma_ui.dart';
 import 'package:luma/src/atlas/catalog.dart';
-import 'package:luma/src/desk/attribute_grid.dart';
+import 'package:luma/src/atlas/wiki.dart';
+import 'package:luma/src/atlas/wiki_stats.dart';
 import 'package:luma/src/desk/item_metrics.dart';
 import 'package:luma/src/desk/item_visuals.dart';
+import 'package:luma/src/desk/skill_card.dart';
+import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/desk/widgets.dart';
+import 'package:luma/src/desk/wiki_content.dart';
+import 'package:luma/src/desk/wiki_metrics.dart';
+import 'package:luma/src/desk/wiki_reference.dart';
 import 'package:material_ui/material_ui.dart';
 
 Future<void> showItem(
@@ -49,6 +55,10 @@ class _ItemDetailsState extends State<_ItemDetails> {
   @override
   Widget build(BuildContext context) {
     final (:item, :mode) = _current;
+    final article = AtlasScope.read(context).api.wiki?.page(item.key);
+    final side =
+        article != null &&
+        (article.notes.isNotEmpty || article.tags.isNotEmpty);
     final small = MediaQuery.sizeOf(context).width < 530;
     final gap = small ? 15.0 : 22.0;
     final accent = itemTone(context, item.category);
@@ -67,7 +77,7 @@ class _ItemDetailsState extends State<_ItemDetails> {
       clipBehavior: Clip.antiAlias,
       insetPadding: EdgeInsets.all(small ? 10 : 24),
       backgroundColor: context.luma.panel,
-      constraints: const BoxConstraints(maxWidth: 460),
+      constraints: BoxConstraints(maxWidth: side ? 862 : 524),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -76,6 +86,7 @@ class _ItemDetailsState extends State<_ItemDetails> {
             padding: EdgeInsets.fromLTRB(gap, gap, 10, 0),
             child: _Header(
               item,
+              article: article,
               small: small,
               back: _back.isEmpty ? null : () => _visit(_back.last.item),
             ),
@@ -108,28 +119,26 @@ class _ItemDetailsState extends State<_ItemDetails> {
                         ],
                       ),
                     ),
-                  SelectionArea(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        if (changes.isNotEmpty) ...[
-                          _GroupTitle(
-                            mode == ItemKind.enhanced ? '增强变化' : '异化变化',
-                            Icons.compare_arrows_rounded,
-                            accent,
-                          ),
-                          ItemMetrics(changes, accent),
-                          if (mode == ItemKind.corrupted)
-                            const _Note('随机负面效果随抽取结果变化。'),
-                        ],
-                        for (final group in item.sections)
-                          _Effect(group, accent, showStats: changes.isEmpty),
-                        if (item.isAbility) SkillBonuses(item),
-                        if (item.sections.isEmpty &&
-                            changes.isEmpty &&
-                            !item.isAbility)
-                          const _Note('暂无属性说明'),
-                      ],
+                  Padding(
+                    padding: const EdgeInsets.only(top: 18),
+                    child: SelectionArea(
+                      child: item.isAbility
+                          ? SkillCard(item, null, article)
+                          : WikiColumns(
+                              main: _ItemBody(
+                                item: item,
+                                article: article,
+                                changes: changes,
+                                mode: mode,
+                                accent: accent,
+                              ),
+                              aside: side
+                                  ? WikiNotes(
+                                      notes: article.notes,
+                                      tags: article.tags,
+                                    )
+                                  : null,
+                            ),
                     ),
                   ),
                   if (widget.catalog case final catalog?)
@@ -144,9 +153,56 @@ class _ItemDetailsState extends State<_ItemDetails> {
   }
 }
 
-class _Header extends StatelessWidget {
-  const _Header(this.item, {required this.small, this.back});
+class _ItemBody extends StatelessWidget {
+  const _ItemBody({
+    required this.item,
+    required this.article,
+    required this.changes,
+    required this.mode,
+    required this.accent,
+  });
   final ItemEntry item;
+  final WikiPage? article;
+  final List<PropertyLine> changes;
+  final ItemKind? mode;
+  final Color accent;
+  @override
+  Widget build(BuildContext context) {
+    final article = this.article;
+    final intro =
+        article != null && article.summary.isNotEmpty && item.effects.isEmpty;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (intro) WikiEffectText(article.summary),
+        if (changes.isNotEmpty) ...[
+          _GroupTitle(
+            mode == ItemKind.enhanced ? '增强变化' : '异化变化',
+            Icons.compare_arrows_rounded,
+            accent,
+            first: !intro,
+          ),
+          ItemMetrics(changes, accent),
+          if (mode == ItemKind.corrupted) const _Note('随机负面效果随抽取结果变化。'),
+        ],
+        for (final (i, group) in item.sections.indexed)
+          _Effect(
+            group,
+            accent,
+            changes.isEmpty ? itemReadings(item, group, article) : const [],
+            first: i == 0 && !intro && changes.isEmpty,
+          ),
+        if (item.sections.isEmpty && changes.isEmpty && article == null)
+          const _Note('暂无属性说明'),
+      ],
+    );
+  }
+}
+
+class _Header extends StatelessWidget {
+  const _Header(this.item, {required this.small, this.back, this.article});
+  final ItemEntry item;
+  final WikiPage? article;
   final bool small;
   final VoidCallback? back;
 
@@ -160,7 +216,26 @@ class _Header extends StatelessWidget {
       _ when item.kind == null && !item.isAbility => '历史物品',
       _ => '',
     };
-    return Row(
+    final meta = Wrap(
+      spacing: 12,
+      runSpacing: 3,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Text(
+          item.category,
+          style: context.type.labelLarge?.copyWith(color: color),
+        ),
+        if (item.cost case final cost?) SoulPrice(cost),
+        if (subtitle.isNotEmpty)
+          Text(subtitle, style: context.type.labelMedium),
+        if (article != null)
+          for (final tag in article!.traits)
+            if (tag != '街头乱斗' || item.kind != ItemKind.legendary)
+              Text(tag, style: context.type.labelMedium),
+        if (item.translated) Text('中文暂译', style: context.type.labelMedium),
+      ],
+    );
+    final top = Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (back != null)
@@ -180,32 +255,17 @@ class _Header extends StatelessWidget {
             children: [
               Text(
                 item.name,
-                maxLines: 2,
+                maxLines: small ? 3 : 2,
                 overflow: TextOverflow.ellipsis,
                 style:
                     (small ? context.type.titleMedium : context.type.titleLarge)
                         ?.copyWith(fontWeight: FontWeight.w700),
               ),
-              const SizedBox(height: 7),
-              Wrap(
-                spacing: 12,
-                runSpacing: 3,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Text(
-                    item.category,
-                    style: context.type.labelLarge?.copyWith(color: color),
-                  ),
-                  if (item.cost case final cost?) SoulPrice(cost),
-                  if (subtitle.isNotEmpty)
-                    Text(subtitle, style: context.type.labelMedium),
-                  if (item.translated)
-                    Text('中文暂译', style: context.type.labelMedium),
-                ],
-              ),
+              if (!small) ...[const SizedBox(height: 7), meta],
             ],
           ),
         ),
+        if (!small && article != null) WikiSourceButton(article!),
         IconButton(
           key: const Key('close-item'),
           tooltip: '关闭',
@@ -214,17 +274,32 @@ class _Header extends StatelessWidget {
         ),
       ],
     );
+    if (!small) return top;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        top,
+        const SizedBox(height: 4),
+        Row(
+          children: [
+            Expanded(child: meta),
+            if (article case final source?) WikiSourceButton(source),
+          ],
+        ),
+      ],
+    );
   }
 }
 
 class _GroupTitle extends StatelessWidget {
-  const _GroupTitle(this.title, this.icon, this.color);
+  const _GroupTitle(this.title, this.icon, this.color, {this.first = false});
+  final bool first;
   final String title;
   final IconData icon;
   final Color color;
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 20, bottom: 10),
+    padding: EdgeInsets.only(top: first ? 0 : 20, bottom: 10),
     child: Row(
       children: [
         Icon(icon, size: 17, color: color),
@@ -246,15 +321,15 @@ class _GroupTitle extends StatelessWidget {
 }
 
 class _Effect extends StatelessWidget {
-  const _Effect(this.section, this.accent, {required this.showStats});
+  const _Effect(this.section, this.accent, this.stats, {required this.first});
+  final bool first;
   final ItemSection section;
   final Color accent;
-  final bool showStats;
+  final List<WikiMetric> stats;
 
   @override
   Widget build(BuildContext context) {
     // 变体页只展示本次变化的数值，避免把基础数值误读为变化后的结果。
-    final stats = showStats ? section.stats : const <PropertyLine>[];
     if (section.effects.isEmpty && stats.isEmpty) {
       return const SizedBox.shrink();
     }
@@ -267,18 +342,15 @@ class _Effect extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _GroupTitle(label, icon, accent),
+        _GroupTitle(label, icon, accent, first: first),
         for (final (i, text) in section.effects.indexed)
           Padding(
             padding: EdgeInsets.only(top: i == 0 ? 0 : 7),
-            child: Text(
-              text,
-              style: context.type.bodyLarge?.copyWith(height: 1.55),
-            ),
+            child: WikiEffectText(text),
           ),
         if (stats.isNotEmpty) ...[
           if (section.effects.isNotEmpty) const SizedBox(height: 12),
-          ItemMetrics(stats, accent),
+          WikiValues(stats, accent: accent),
         ],
       ],
     );
