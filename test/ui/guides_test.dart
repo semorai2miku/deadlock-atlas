@@ -78,7 +78,7 @@ void main() {
     expect(find.text('测试方案'), findsOneWidget);
     await tester.tap(find.text('测试方案'));
     await tester.pumpAndSettle();
-    expect(find.text('保存到本机'), findsOneWidget);
+    expect(find.text('保存'), findsOneWidget);
     copied = null;
     await tester.tap(copy);
     await tester.pumpAndSettle();

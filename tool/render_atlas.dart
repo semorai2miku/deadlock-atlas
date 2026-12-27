@@ -134,7 +134,7 @@ void main() {
       await shot('community-list');
       await tester.tap(find.byKey(const ValueKey('community-guide-2772')));
       await shot('community-detail');
-      await tester.tap(find.text('保存到本机'));
+      await tester.tap(find.text('保存'));
       await tester.pumpAndSettle();
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();

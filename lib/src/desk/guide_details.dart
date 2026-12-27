@@ -7,6 +7,7 @@ import 'package:luma/src/atlas/private_build.dart';
 import 'package:luma/src/desk/community_guides.dart';
 import 'package:luma/src/desk/guide_authors.dart';
 import 'package:luma/src/desk/guide_editor.dart';
+import 'package:luma/src/desk/guide_marks.dart';
 import 'package:luma/src/desk/guide_order.dart';
 import 'package:luma/src/desk/guide_picker.dart';
 import 'package:luma/src/desk/item_details.dart';
@@ -17,17 +18,55 @@ import 'package:material_ui/material_ui.dart';
 
 enum _GroupAction { edit, up, down, remove }
 
+/// A saved working copy can have the same ID. Resolve the author's version
+/// with both the hero and the original build ID, even when a local copy exists.
+class OriginalGuide extends StatelessWidget {
+  const OriginalGuide(this.bookmark, {super.key});
+  final SavedGuide bookmark;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget reader(SavedGuide guide, {Guide? source, bool cached = false}) =>
+        GuideDetails(
+          guide,
+          key: ObjectKey(source ?? guide),
+          personal: false,
+          fromBookmark: true,
+          cached: cached,
+        );
+    return QueryView<List<Guide>>(
+      query: AtlasScope.read(context).api
+          .publishedBuilds(bookmark.hero, [bookmark.id]),
+      builder: (_, snapshot, _) {
+        final current = snapshot.value
+            .where(
+              (guide) => guide.hero == bookmark.hero && guide.id == bookmark.id,
+            )
+            .firstOrNull;
+        return current == null
+            ? reader(bookmark, cached: true)
+            : reader(SavedGuide.copy(current), source: current);
+      },
+      fallback: (_, error, _) => reader(bookmark, cached: error != null),
+    );
+  }
+}
+
 class GuideDetails extends StatefulWidget {
   const GuideDetails(
     this.guide, {
     required this.personal,
     this.newDraft = false,
+    this.fromBookmark = false,
+    this.cached = false,
     this.credit,
     super.key,
   });
   final SavedGuide guide;
   final bool personal;
   final bool newDraft;
+  final bool fromBookmark;
+  final bool cached;
   final GuideCredit? credit;
   @override
   State<GuideDetails> createState() => _GuideDetailsState();
@@ -43,6 +82,7 @@ class _GuideDetailsState extends State<GuideDetails> {
   late bool _legacy = widget.guide.hasLegacyOrder;
   late bool _modified = widget.newDraft;
   bool _saving = false;
+  bool? _showOptional;
 
   @override
   void dispose() {
@@ -130,7 +170,7 @@ class _GuideDetailsState extends State<GuideDetails> {
           ? context.l10n.localDeleted
           : widget.personal
           ? context.l10n.changesSaved
-          : context.l10n.savedToFavorites,
+          : context.l10n.savedAsCopy,
     );
     if (remove) Navigator.pop(context);
   }
@@ -155,6 +195,7 @@ class _GuideDetailsState extends State<GuideDetails> {
     final entry = widget.guide;
     final existing = desk.library.find(entry.hero, entry.id);
     final editable = widget.personal;
+    final wide = MediaQuery.sizeOf(context).width >= 720;
     return PopScope<void>(
       canPop: !_modified && !_saving,
       onPopInvokedWithResult: (didPop, _) {
@@ -164,15 +205,22 @@ class _GuideDetailsState extends State<GuideDetails> {
         title:
             '${desk.heroName(entry.hero)} · ${editable ? context.l10n.myBuilds : context.l10n.communityBuilds}',
         onBack: _leave,
-        action: Wrap(
+        action: Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
+            if (!editable) BookmarkBuild(entry, label: wide),
             if (editable && existing != null)
               IconButton(
                 onPressed: _saving ? null : () => _persist(remove: true),
                 tooltip: context.l10n.deleteLocal,
                 icon: const Icon(Icons.delete_outline_rounded),
               ),
-            if (!editable && existing != null)
+            if (!editable && existing != null && widget.fromBookmark)
+              FilledButton.tonal(
+                onPressed: null,
+                child: Text(context.l10n.copyExists),
+              )
+            else if (!editable && existing != null)
               FilledButton.tonal(
                 onPressed: () =>
                     pushPage(context, GuideDetails(existing, personal: true)),
@@ -182,7 +230,7 @@ class _GuideDetailsState extends State<GuideDetails> {
               FilledButton(
                 onPressed: _saving ? null : () => _persist(),
                 child: Text(
-                  editable ? context.l10n.saveChanges : context.l10n.saveHere,
+                  editable ? context.l10n.saveChanges : context.l10n.save,
                 ),
               ),
           ],
@@ -206,6 +254,11 @@ class _GuideDetailsState extends State<GuideDetails> {
                     )
                   else
                     SelectableText(entry.name, style: context.type.titleLarge),
+                  if (widget.cached)
+                    Text(
+                      context.l10n.cachedOriginal,
+                      style: context.type.bodySmall,
+                    ),
                   if (entry.id > 0) ...[
                     const SizedBox(height: 6),
                     if (entry.author case final author?) ...[
@@ -407,56 +460,94 @@ class _GuideDetailsState extends State<GuideDetails> {
             padding: EdgeInsets.only(bottom: context.luma.gap),
             child: GuideSkills(widget.guide, catalog),
           ),
-        for (final (index, group) in _groups.indexed)
+        if (!editable &&
+            _groups.any((g) => g.optional) &&
+            _groups.any((g) => !g.optional))
           Padding(
-            padding: EdgeInsets.only(bottom: context.luma.gap),
-            child: LumaPanel(
-              title: group.name.isEmpty ? context.l10n.equipment : group.name,
-              padding: group.items.isEmpty && group.note.isEmpty
-                  ? EdgeInsets.fromLTRB(
-                      context.luma.padding,
-                      14,
-                      context.luma.padding,
-                      0,
-                    )
-                  : null,
-              trailing: editable ? _tools(index, catalog) : null,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (group.note.isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: SelectableText(group.note),
-                    ),
-                  if (group.items.isNotEmpty)
-                    LayoutBuilder(
-                      builder: (context, box) {
-                        const gap = 10.0;
-                        final minWidth = editable ? 250 : 172;
-                        final columns =
-                            ((box.maxWidth + gap) / (minWidth + gap))
-                                .floor()
-                                .clamp(1, 6);
-                        final width =
-                            (box.maxWidth - (columns - 1) * gap) / columns;
-                        return Wrap(
-                          spacing: gap,
-                          runSpacing: gap,
-                          children: [
-                            for (var i = 0; i < group.items.length; i++)
-                              SizedBox(
-                                width: width,
-                                child: _entry(context, catalog, group.items, i),
-                              ),
-                          ],
-                        );
-                      },
-                    ),
-                ],
-              ),
+            padding: const EdgeInsets.only(bottom: 14),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                for (final (filter, title) in <(bool?, String)>[
+                  (null, context.l10n.sectionFilterAll),
+                  (false, context.l10n.standardGear),
+                  (true, context.l10n.optionalGroup),
+                ])
+                  ChoiceChip(
+                    key: ValueKey('equipment-kind-$filter'),
+                    label: Text(title),
+                    selected: _showOptional == filter,
+                    showCheckmark: false,
+                    onSelected: (_) => setState(() => _showOptional = filter),
+                  ),
+              ],
             ),
           ),
+        for (final (index, group) in _groups.indexed)
+          if (_showOptional == null || _showOptional == group.optional)
+            Padding(
+              key: ValueKey('equipment-section-$index'),
+              padding: EdgeInsets.only(bottom: context.luma.gap),
+              child: LumaPanel(
+                title: group.name.isEmpty ? context.l10n.equipment : group.name,
+                padding: group.items.isEmpty && group.note.isEmpty
+                    ? EdgeInsets.fromLTRB(
+                        context.luma.padding,
+                        14,
+                        context.luma.padding,
+                        0,
+                      )
+                    : null,
+                trailing: editable
+                    ? _tools(index, catalog)
+                    : EquipmentKindBadge(group.optional),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (editable)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: EquipmentKindBadge(group.optional),
+                      ),
+                    if (group.note.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: SelectableText(group.note),
+                      ),
+                    if (group.items.isNotEmpty)
+                      LayoutBuilder(
+                        builder: (context, box) {
+                          const gap = 10.0;
+                          final minWidth = editable ? 250 : 172;
+                          final columns =
+                              ((box.maxWidth + gap) / (minWidth + gap))
+                                  .floor()
+                                  .clamp(1, 6);
+                          final width =
+                              (box.maxWidth - (columns - 1) * gap) / columns;
+                          return Wrap(
+                            spacing: gap,
+                            runSpacing: gap,
+                            children: [
+                              for (var i = 0; i < group.items.length; i++)
+                                SizedBox(
+                                  width: width,
+                                  child: _entry(
+                                    context,
+                                    catalog,
+                                    group.items,
+                                    i,
+                                  ),
+                                ),
+                            ],
+                          );
+                        },
+                      ),
+                  ],
+                ),
+              ),
+            ),
         if (editable && catalog != null)
           GuideOrder(
             hero: desk.heroes[widget.guide.hero],

@@ -134,62 +134,76 @@ final class Library {
     this.linkedAccount,
     this.recent = const [],
     this.guides = const [],
+    this.bookmarks = const [],
     this.dashboard = const Dashboard.defaults(),
   });
   final int? linkedAccount;
   final List<int> recent;
   final List<SavedGuide> guides;
+
+  /// A bookmark caches the last published content for offline reading. Edits
+  /// only affect guides, even when the two entries have the same hero and ID.
+  final List<SavedGuide> bookmarks;
+  bool get hasBuilds => guides.isNotEmpty || bookmarks.isNotEmpty;
   final Dashboard dashboard;
 
   // 保存的是整数数组。扣除清空后仍保留的空数组两字节。
   int get recentBytes => jsonEncode(recent).length - 2;
 
-  Library clearRecent() => Library(
-    dashboard: dashboard,
+  Library _replace({
+    List<int>? recent,
+    List<SavedGuide>? guides,
+    List<SavedGuide>? bookmarks,
+    Dashboard? dashboard,
+  }) => Library(
     linkedAccount: linkedAccount,
-    guides: guides,
+    recent: recent ?? this.recent,
+    guides: guides ?? this.guides,
+    bookmarks: bookmarks ?? this.bookmarks,
+    dashboard: dashboard ?? this.dashboard,
   );
+
+  Library clearRecent() => _replace(recent: const []);
 
   Library link(int? id) => Library(
     dashboard: dashboard,
     linkedAccount: id,
     recent: recent.where((v) => v != id).toList(),
     guides: guides,
+    bookmarks: bookmarks,
   );
 
-  Library remember(int id) => Library(
-    dashboard: dashboard,
-    linkedAccount: linkedAccount,
+  Library remember(int id) => _replace(
     recent: <int>{
       id,
       ...recent,
     }.where((v) => v != linkedAccount).take(8).toList(),
-    guides: guides,
   );
 
-  Library forget(int id) => Library(
-    dashboard: dashboard,
-    linkedAccount: linkedAccount,
-    recent: recent.where((e) => e != id).toList(),
-    guides: guides,
-  );
+  Library forget(int id) =>
+      _replace(recent: recent.where((e) => e != id).toList());
 
-  Library put(SavedGuide entry, {bool remove = false}) => Library(
-    dashboard: dashboard,
-    linkedAccount: linkedAccount,
-    recent: recent,
-    guides: [
-      if (!remove) entry,
-      ...guides.where((e) => e.hero != entry.hero || e.id != entry.id),
-    ],
-  );
+  Library put(SavedGuide entry, {bool remove = false}) =>
+      _replace(guides: _update(guides, entry, remove));
 
-  Library arrange(Dashboard layout) => Library(
-    dashboard: layout,
-    linkedAccount: linkedAccount,
-    recent: recent,
-    guides: guides,
-  );
+  Library bookmark(SavedGuide original, {bool remove = false}) {
+    if (original.id <= 0) throw ArgumentError.value(original.id, 'id');
+    return _replace(bookmarks: _update(bookmarks, original, remove));
+  }
+
+  static List<SavedGuide> _update(
+    List<SavedGuide> list,
+    SavedGuide entry,
+    bool remove,
+  ) => List.unmodifiable([
+    if (!remove) entry,
+    ...list.where((e) => e.hero != entry.hero || e.id != entry.id),
+  ]);
+
+  bool bookmarked(int hero, int id) =>
+      bookmarks.any((e) => e.hero == hero && e.id == id);
+
+  Library arrange(Dashboard layout) => _replace(dashboard: layout);
 
   SavedGuide? find(int hero, int id) =>
       guides.where((e) => e.hero == hero && e.id == id).firstOrNull;
@@ -208,6 +222,19 @@ final class LocalLibrary {
       throw const FormatException('无法读取本机资料');
     }
     final id = decoded['linkedAccount'];
+    List<SavedGuide> builds(String field) {
+      final entries = decoded[field];
+      if (entries is! List) return const [];
+      final seen = <(int, int)>{};
+      return [
+        for (final entry
+            in entries.map(SavedGuide.fromJson).whereType<SavedGuide>())
+          if ((field != 'bookmarks' || entry.id > 0) &&
+              seen.add((entry.hero, entry.id)))
+            entry,
+      ];
+    }
+
     return Library(
       dashboard: Dashboard.fromJson(decoded['dashboard']),
       linkedAccount: id is int && PlayerId.valid(id) ? id : null,
@@ -222,11 +249,8 @@ final class LocalLibrary {
               .toList(),
         _ => const [],
       },
-      guides: switch (decoded['guides']) {
-        final List<dynamic> entries =>
-          entries.map(SavedGuide.fromJson).whereType<SavedGuide>().toList(),
-        _ => const [],
-      },
+      guides: builds('guides'),
+      bookmarks: builds('bookmarks'),
     );
   }
 
@@ -236,6 +260,7 @@ final class LocalLibrary {
       'linkedAccount': value.linkedAccount,
       'recent': value.recent,
       'guides': value.guides,
+      if (value.bookmarks.isNotEmpty) 'bookmarks': value.bookmarks,
       'dashboard': value.dashboard,
     }),
   );

@@ -6,6 +6,7 @@ import 'package:luma/src/atlas/statistics.dart';
 import 'package:luma/src/deadlock/community_feed.dart';
 import 'package:luma/src/deadlock/query.dart';
 import 'package:luma/src/desk/guide_authors.dart';
+import 'package:luma/src/desk/guide_marks.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/desk/widgets.dart';
 import 'package:luma/src/l10n/strings.dart';
@@ -309,6 +310,20 @@ class GuideIdButton extends StatelessWidget {
   );
 }
 
+/// Keep the author's order, including one situational group in a mixed preview.
+Iterable<(int, GuideSection)> _preview(List<GuideSection> groups) {
+  final preview = groups.indexed.take(3).toList();
+  if (preview.length == 3 &&
+      preview.every((v) => v.$2.optional == preview.first.$2.optional)) {
+    final other = groups.indexed
+        .skip(3)
+        .where((v) => v.$2.optional != preview.first.$2.optional)
+        .firstOrNull;
+    if (other != null) preview[2] = other;
+  }
+  return preview;
+}
+
 class _BuildTile extends StatelessWidget {
   const _BuildTile(
     this.guide,
@@ -377,22 +392,29 @@ class _BuildTile extends StatelessWidget {
                     ),
                   ),
                   if (desk.library.find(guide.hero, guide.id) != null)
-                    Icon(
-                      Icons.bookmark_rounded,
-                      size: 18,
-                      color: context.colors.primary,
+                    Tooltip(
+                      message: context.l10n.copyExists,
+                      child: Icon(
+                        Icons.file_copy_outlined,
+                        size: 16,
+                        color: context.colors.primary,
+                      ),
                     ),
+                  BookmarkBuild(SavedGuide.copy(guide)),
                   const Icon(Icons.chevron_right_rounded, size: 20),
                 ],
               ),
               const SizedBox(height: 14),
-              for (final (i, part) in guide.sections.take(3).indexed)
+              for (final (i, part) in _preview(guide.sections))
                 Padding(
                   padding: const EdgeInsets.only(bottom: 6),
                   child: Row(
                     children: [
-                      SizedBox(
-                        width: 74,
+                      EquipmentKindBadge(part.optional, small: true),
+                      const SizedBox(width: 7),
+                      Flexible(
+                        flex: 1,
+                        fit: FlexFit.tight,
                         child: Tooltip(
                           message: part.name,
                           child: Text(
@@ -407,6 +429,7 @@ class _BuildTile extends StatelessWidget {
                       ),
                       const SizedBox(width: 6),
                       Expanded(
+                        flex: 3,
                         child: LayoutBuilder(
                           builder: (context, box) {
                             final n = (box.maxWidth / 38).floor().clamp(0, 10);

@@ -228,7 +228,7 @@ void main() {
     expect(find.text('高分局'), findsNothing);
     await tap(tester, '测试方案');
     expect(find.text('技能解锁'), findsOneWidget);
-    await tap(tester, '保存到本机');
+    await tap(tester, '保存');
     expect(desk.library.guides.single.sections.first.items, [2, 3]);
     await tap(tester, '编辑我的副本');
     await tester.tap(find.byTooltip('延后购买').first);

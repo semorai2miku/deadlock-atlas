@@ -46,7 +46,7 @@ class _HomeTile extends StatelessWidget {
         child: IconButton(
           tooltip: context.l10n.viewMore(title ?? entry.label(context)),
           onPressed: () {
-            if (section == Section.guides && desk.library.guides.isNotEmpty) {
+            if (section == Section.guides && desk.library.hasBuilds) {
               desk.showSavedGuides();
             } else if (section == Section.matches) {
               desk.viewPlayer(null);
@@ -195,7 +195,10 @@ class _HomeTile extends StatelessWidget {
       case HomeBlock.updates:
         return panel(const HomeUpdates(), Section.updates);
       case HomeBlock.saved:
-        final saved = desk.library.guides;
+        final saved = [
+          for (final entry in desk.library.bookmarks.take(4)) (entry, false),
+          for (final entry in desk.library.guides.take(4)) (entry, true),
+        ];
         return panel(
           saved.isEmpty
               ? Column(
@@ -216,7 +219,7 @@ class _HomeTile extends StatelessWidget {
               : LumaGroup(
                   indent: 0,
                   children: [
-                    for (final guide in saved.take(4))
+                    for (final (guide, personal) in saved.take(4))
                       ListTile(
                         contentPadding: EdgeInsets.zero,
                         leading: HeroIcon(guide.hero),
@@ -226,9 +229,17 @@ class _HomeTile extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                         ),
                         subtitle: Text(desk.heroName(guide.hero)),
+                        trailing: Icon(
+                          personal
+                              ? Icons.file_copy_outlined
+                              : Icons.star_rounded,
+                          size: 18,
+                        ),
                         onTap: () => pushPage(
                           context,
-                          GuideDetails(guide, personal: true),
+                          personal
+                              ? GuideDetails(guide, personal: true)
+                              : OriginalGuide(guide),
                         ),
                       ),
                   ],

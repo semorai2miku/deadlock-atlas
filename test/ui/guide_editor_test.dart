@@ -45,7 +45,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(_key('copy-guide-2772'), findsOneWidget);
       await _tap(tester, find.text('测试方案'));
-      await _tap(tester, find.text('保存到本机'));
+      await _tap(tester, find.text('保存'));
       await _tap(tester, find.text('编辑我的副本'));
       expect(_key('add-items-0'), findsOneWidget);
       expect(_key('export-guide'), findsNothing);
