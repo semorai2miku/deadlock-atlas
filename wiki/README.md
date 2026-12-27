@@ -14,7 +14,7 @@
 | `topics.combat`、`topics.map`、`topics.match` | 战斗、地图、对局。数组顺序决定目录顺序。固定 `id`，标题和段落可以修改 |
 | `topics[].answer` 与 `zh.exercise`、`en.exercise` | 可选情境题。两种语言都要有题目 `question`、两个选项 `choices` 和解释 `reason`。答案下标为 0 或 1，两种语言的顺序相同 |
 | `catalog.map` | 三路世界坐标、建筑与资源计时。坐标和时间为中英文共用，生成步骤见维护文档 |
-| `pages` | 通过 `hero/72` 或游戏内部物品、技能键定位。英雄的 `traits` 保存特性，`weapon.note` 保存武器说明 |
+| `pages` | 通过 `hero/72` 或游戏内部物品、技能键定位。英雄的 `traits` 保存特性，`weapon.note` 保存武器说明。两种语言的 `values` 中均用 `key` 为 `reloadDps` 的值表示含换弹秒伤 |
 | `sources` | 以原页面标题为键，记录修订号 `revision` 及 `updated`。可用 `https://deadlock.wiki/index.php?oldid=修订号` 核对 |
 | `catalog` | 来自 Deadlock API 的两套精简基础数据。离线时提供数值、技能、合成与名称，图片按需缓存 |
 

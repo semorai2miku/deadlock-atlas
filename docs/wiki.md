@@ -32,6 +32,12 @@ flutter test --no-pub test/atlas/field_map_test.dart test/atlas/wiki_edition_tes
 
 坐标是游戏世界平面坐标，高度单独保留。滑索使用绝对控制点，建筑位置由图标矩形换算至中心。计时器保存首次出现与间隔秒数。灵魂罐和裂隙时间取自 [灵魂罐](https://deadlock.wiki/Spirit_Urn) 与 [不稳定裂隙](https://deadlock.wiki/Unstable_Rift) 的机制说明，修订时需单独核对。营地、箱子与中首领的重生从手动标记清理后开始。
 
+## 机制文章与赛后数据
+
+[图文栏目](../lib/src/desk/lesson/lesson.dart)按文章的固定 `id` 匹配交互示例。英雄的 `values` 以 `key: reloadDps` 标注含换弹秒伤，单位与名称可本地化，两种语言共用同一个数值。题目和答案在资料文件里维护。更改文章后，运行 `flutter test --no-pub --dart-define=ATLAS_VERIFY_CATALOG=true test/ui/wiki_lessons_test.dart` 检查两种语言的桌面和窄窗排版。
+
+回放按比赛单独请求 [Deadlock API 的赛后元数据](https://api.deadlock-api.com/docs/)，仅保留复盘所需的轨迹和事件。回放与本地资源计时、战术推演独立。没有公开轨迹时保留记分板和装备信息。
+
 ## 来源与署名
 
 - [The Deadlock Wiki](https://deadlock.wiki/) 贡献者提供条目、机制说明、卡片结构与补充数值。发布文件的 `sources` 记录每页取材版本，数据库的 `sources` 表保留页面标题、版本号和时间。详情右上方可打开对应的历史版本。

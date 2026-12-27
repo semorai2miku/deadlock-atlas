@@ -2,7 +2,9 @@
 
 非官方玩家数据工具，数据来自 [Deadlock API](https://api.deadlock-api.com/docs/)。查看个人战绩、对比玩家段位、复盘装备和技能，或离线阅读中英文 WIKI。Windows x64 版使用 Flutter 和本机 SQLite，无需注册账号。
 
-**[下载 0.7.3](https://github.com/semorai2miku/deadlock-atlas/releases/tag/v0.7.3)** · [Setup](https://github.com/semorai2miku/deadlock-atlas/releases/download/v0.7.3/Deadlock-Atlas-0.7.3-Setup-x64.exe) · [ZIP](https://github.com/semorai2miku/deadlock-atlas/releases/download/v0.7.3/Deadlock-Atlas-0.7.3-windows-x64.zip) · [SHA-256](https://github.com/semorai2miku/deadlock-atlas/releases/download/v0.7.3/SHA256SUMS.txt)
+**[下载 0.7.4](https://github.com/semorai2miku/deadlock-atlas/releases/tag/v0.7.4)** · [Setup](https://github.com/semorai2miku/deadlock-atlas/releases/download/v0.7.4/Deadlock-Atlas-0.7.4-Setup-x64.exe) · [ZIP](https://github.com/semorai2miku/deadlock-atlas/releases/download/v0.7.4/Deadlock-Atlas-0.7.4-windows-x64.zip) · [SHA-256](https://github.com/semorai2miku/deadlock-atlas/releases/download/v0.7.4/SHA256SUMS.txt)
+
+从 0.7.3 升级时，请先保存编辑中的内容，再运行 Setup。向导能自动退出同一安装目录的客户端，包括托盘中的窗口。
 
 Windows builds are unsigned. Select English in **设置 → 通用 → 语言**. [Luma UI](https://github.com/semorai2miku/luma-ui) is available separately.
 
@@ -16,13 +18,15 @@ Windows builds are unsigned. Select English in **设置 → 通用 → 语言**.
 
 [技能与特性](docs/previews/atlas-wiki-billy.png) · [武器](docs/previews/atlas-wiki-weapon.png) · [物品机制](docs/previews/atlas-wiki-item.png) · [战斗](docs/previews/atlas-wiki-combat.png) · [地图](docs/previews/atlas-wiki-map.png) · [对局 · English](docs/previews/atlas-wiki-modes-en.png) · [外观](docs/previews/atlas-appearance.png) · [关于](docs/previews/atlas-about.png) · [安装](docs/previews/atlas-setup-tasks.png) · [卸载](docs/previews/atlas-uninstall.png)
 
+[资源地图](docs/previews/atlas-map-field.png) · [战术推演](docs/previews/atlas-map-tactics.png) · [赛后回放](docs/previews/atlas-map-replay.png) · [武器对比](docs/previews/atlas-wiki-comparison.png) · [机制试算](docs/previews/atlas-wiki-resists.png) · [加点](docs/previews/atlas-wiki-skills.png) · [合成差价](docs/previews/atlas-wiki-recipe.png) · [更新提示](docs/previews/atlas-update-available.png)
+
 应用截图来自 Windows 上的 Flutter 界面，玩家、比赛、统计和公告使用示例数据与公开素材。安装和卸载截图来自 WPF 向导，系统标题栏由 Windows 绘制。发行包不预填账号。
 
 ## 第一次使用
 
 1. 运行 Setup 安装，或将 ZIP 完整解压到单独目录，启动 `DeadlockAtlas.exe`。当前版本未签名，文件可对照发布页的 SHA-256 校验。
 2. 在[「我的」](docs/previews/atlas-connect.png)选择「识别本机 Steam」，核对好友代码和 Steam ID 后确认关联。也可手动填入好友代码、Steam ID 或数字主页链接。识别使用当前用户 Steam 的 `ActiveUser` 数字值。关联仅用于选择默认玩家，不能验证所有权。
-3. 点[首页右上角的铅笔](docs/previews/atlas-edit-dark.png)原位编辑，拖动卡片到预览位置，点勾或按 `Ctrl+S` 保存，按 `Esc` 取消。用 `Ctrl+B` 收展侧栏，用 `Ctrl+K` 查询玩家或比赛。在[通用设置](docs/previews/atlas-settings.png)选择语言、布局、动画和关闭行为，在[外观](docs/previews/atlas-appearance.png)中选择主题色。
+3. 点[首页右上角的铅笔](docs/previews/atlas-edit-dark.png)原位编辑，拖动卡片到预览位置，点勾或按 `Ctrl+S` 保存，按 `Esc` 取消。用 `Ctrl+B` 收展侧栏，用 `Ctrl+K` 查询玩家或比赛。在[通用设置](docs/previews/atlas-settings.png)选择语言、布局、动画和关闭行为，在[外观](docs/previews/atlas-appearance.png)中选择主题色。新安装默认使用深色界面和蓝色主题，升级保留已有偏好。
 
 | 页面 | 可以做什么 |
 | --- | --- |
@@ -40,11 +44,13 @@ Windows builds are unsigned. Select English in **设置 → 通用 → 语言**.
 
 **统计口径**　个人胜率按所选范围内去重且胜负明确的对局计算。最近胜率只看这个范围内最近 20 场中的明确结果。翻页不改变统计范围。英雄胜率榜默认跟随最新官方补丁，按相邻补丁公告的时间划分版本，并向内取整到小时。对局开局时间决定归属，未单独公告的热修无法精确拆分。段位滑块按双方平均段位过滤。筛选范围与缺失数据的处理见 [Windows 使用说明](docs/windows.md)。
 
-**社区出装**　按实际开局选用场次显示已发布方案。复制的是原方案 ID。自己编辑的版本可存到本机。Windows 上关闭游戏并确认目标 Steam 账号后，可以将编辑结果写入游戏的私人出装。操作前会备份原文件，详见[写入与恢复](docs/windows.md#社区出装与私人方案)。
+**社区出装**　按实际开局选用场次显示已发布方案。在[出装详情](docs/previews/atlas-community-detail.png)切换常规和可选装备，复制原方案 ID。「收藏」保留作者的只读原作，「保存」创建可编辑的本机副本。从[「我的收藏」](docs/previews/atlas-community-favorites.png)返回后保留社区列表的筛选、页码和滚动位置。Windows 上关闭游戏并确认目标 Steam 账号后，可以将编辑结果写入游戏的私人出装。操作前会备份原文件，详见[写入与恢复](docs/windows.md#社区出装与私人方案)。
 
-**双语 WIKI**　随包提供 44 位英雄、44 把主武器、176 个技能、242 条物品资料和 25 篇机制文章。正文与数值可离线查阅，图片按需缓存。维护者可单独修改 [wiki/atlas.json](wiki/README.md) 发布资料。取材、翻译和同步流程见[资料库说明](docs/wiki.md)。
+**双语 WIKI**　随包提供 44 位英雄、44 把主武器、176 个技能、242 条物品资料和 25 篇机制文章。正文与数值可离线查阅，图片按需缓存。图文旁可以对比英雄、试算伤害和装备差价、尝试技能加点并回答情境题。维护者可单独修改 [wiki/atlas.json](wiki/README.md) 发布资料。取材、翻译和同步流程见[资料库说明](docs/wiki.md)。
 
-**网络与本机数据**　战绩和统计首次查询需要网络，公开 API 可能延迟、限频或缺少记录。昵称、玩家 ID、比赛号和统计条件会发送给 Deadlock API。图标和头像来自游戏素材服务及 Steam，公告来自 [Steam](https://store.steampowered.com/news/app/1422450?l=schinese)。WIKI 从 GitHub 读取公开资料，关于页可手动查询 GitHub Releases。清除缓存会一并移除最近查询，保留账号关联、首页布局、外观、个人出装和公告归档。应用不读取游戏内存，不注入游戏进程。
+**地图推演与回放**　在「WIKI → 地图」按图层查看营地、建筑和资源，拖动时间轴预估刷新时间，在战术页拖动英雄、画路线并对照视野范围。赛后回放与装备、技能共用对局时间。位置取自公开记录，缺少数据的比赛无法回放。视野示意不计算地形遮挡。
+
+**网络与本机数据**　战绩和统计首次查询需要网络，公开 API 可能延迟、限频或缺少记录。昵称、玩家 ID、比赛号和统计条件会发送给 Deadlock API。图标和头像来自游戏素材服务及 Steam，公告来自 [Steam](https://store.steampowered.com/news/app/1422450?l=schinese)。WIKI 从 GitHub 读取公开资料。Windows 启动时检查正式版，点击「更新」后通过浏览器下载，安装由你确认。清除缓存会一并移除最近查询，保留账号关联、首页布局、外观、个人出装和公告归档。应用不读取游戏内存，不注入游戏进程。
 
 ## 运行
 
@@ -89,7 +95,7 @@ flutter test --no-pub
 
 另可单独运行 `flutter test --no-pub tool/verify_public_api.dart` 验证公开接口。该命令会联网，使用公开比赛和内存数据库，不读取本机 Steam 账号。运行 `flutter test --no-pub tool/render_atlas.dart` 可在 Windows 生成界面截图。截图工具默认离线，缺少预览图标时显示文字占位。需要匹配真实图标时，先执行 `flutter test --no-pub --dart-define=ATLAS_PREVIEW_IMAGES=true tool/verify_public_api.dart`。公开素材写入忽略的 `build/preview-icons.json`，不含真实玩家资料。
 
-运行 `flutter test --no-pub --dart-define=ATLAS_PREVIEW_WIKI=true tool/render_atlas.dart` 查看当前发行库的英雄与物品布局。设置 `ATLAS_VERIFY_CATALOG=true` 运行 `test/ui/wiki_test.dart` 可在 340 像素宽和 150% 字号下逐条打开图鉴。
+运行 `flutter test --no-pub --dart-define=ATLAS_PREVIEW_WIKI=true --dart-define=ATLAS_EXAMPLES=true tool/render_atlas.dart` 生成英雄、物品与机制示例。使用 `--dart-define=ATLAS_PREVIEW_MAP=true` 生成地图和示例对局回放。设置 `ATLAS_VERIFY_CATALOG=true` 运行 `test/ui/wiki_test.dart test/ui/wiki_lessons_test.dart` 可在 340 像素宽和 150% 字号下逐条检查图鉴与文章。
 
 只看图鉴时，运行 `flutter test --no-pub --dart-define=ATLAS_PREVIEW_ITEMS=true tool/render_atlas.dart`。包含真实物品图标的预览需要先按上文准备公开素材。
 
@@ -119,7 +125,7 @@ pwsh -File tool/verify_windows_package.ps1
 
 从 Windows「已安装的应用」或安装目录的 `Uninstall.exe` 打开同一个[卸载向导](docs/previews/atlas-uninstall.png)。默认保留数据。取消勾选、单独确认并成功卸载后，才清理当前 Windows 用户的应用数据库。**同一用户的免安装版也使用这份数据**。升级和直接用 MSI 移除程序都保留数据。详见[卸载范围](docs/windows.md#安装与卸载)。
 
-[校验脚本](tool/verify_windows_package.ps1)执行向导导航与关闭事件测试，用临时文件验证卸载的数据保留选项。随后检查 Windows 卸载入口、直接从 Setup 提取的 MSI、Flutter Release 文件、随包 WIKI 和运行库签名。验证不会安装应用或访问真实用户数据库。预览在 `build/installer/previews`，解压与日志在 `build/installer/verify-*`。0.7.3 为未签名构建，验证范围不含在真实用户环境安装、升级和卸载。
+[校验脚本](tool/verify_windows_package.ps1)执行向导导航与关闭事件测试，用临时文件验证卸载的数据保留选项。随后检查 Windows 卸载入口、直接从 Setup 提取的 MSI、Flutter Release 文件、随包 WIKI 和运行库签名。验证不会安装应用或访问真实用户数据库。预览在 `build/installer/previews`，解压与日志在 `build/installer/verify-*`。0.7.4 为未签名构建，验证范围不含在真实用户环境安装、升级和卸载。
 
 准备 GitHub Release 时，给打包和校验命令都追加 `-ForGitHubRelease`，额外生成并校验同版本 Windows ZIP。ZIP 不含卸载器。Android 等平台在完成适配、签名和验证后单独构建，再随同一版本发布。上述命令只生成本地文件。
 
