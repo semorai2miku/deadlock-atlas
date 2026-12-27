@@ -81,7 +81,8 @@ bool FlutterWindow::OnCreate() {
   }
   RegisterPlugins(flutter_controller_->engine());
   desktop_ = std::make_unique<DesktopControls>(
-      GetHandle(), flutter_controller_->engine()->messenger());
+      GetHandle(), flutter_controller_->view()->GetNativeWindow(),
+      flutter_controller_->engine()->messenger());
   steam_channel_ = std::make_unique<flutter::MethodChannel<Value>>(
       flutter_controller_->engine()->messenger(), "dev.semorai.luma/steam",
       &flutter::StandardMethodCodec::GetInstance());

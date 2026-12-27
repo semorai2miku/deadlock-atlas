@@ -3,10 +3,6 @@ enum Accent { jade, blue, violet, rose, amber }
 
 enum AppearanceMode { system, light, dark }
 
-enum MinimizeTarget { taskbar, tray }
-
-enum PaletteStyle { vivid, balanced, soft, monochrome }
-
 /// 使用不透明 ARGB 值，共享偏好层无需依赖 Flutter。
 enum ThemeTint {
   automatic,
@@ -33,9 +29,7 @@ final class Appearance {
     this.sidebarExpanded,
     this.tint = ThemeTint.automatic,
     this.customColor,
-    this.paletteStyle = PaletteStyle.vivid,
-    this.minimizeOnClose = false,
-    this.minimizeTarget = MinimizeTarget.taskbar,
+    this.minimizeOnClose = true,
   });
 
   final Accent accent;
@@ -44,9 +38,7 @@ final class Appearance {
   final bool animate;
   final ThemeTint tint;
   final int? customColor;
-  final PaletteStyle paletteStyle;
   final bool minimizeOnClose;
-  final MinimizeTarget minimizeTarget;
 
   static const fallbackColor = 0xFF186BD5;
   int themeColor(int systemAccent) => switch (tint) {
@@ -66,9 +58,7 @@ final class Appearance {
     bool? sidebarExpanded,
     ThemeTint? tint,
     int? customColor,
-    PaletteStyle? paletteStyle,
     bool? minimizeOnClose,
-    MinimizeTarget? minimizeTarget,
   }) => Appearance(
     accent: accent ?? this.accent,
     mode: mode ?? this.mode,
@@ -77,9 +67,7 @@ final class Appearance {
     sidebarExpanded: sidebarExpanded ?? this.sidebarExpanded,
     tint: tint ?? this.tint,
     customColor: customColor ?? this.customColor,
-    paletteStyle: paletteStyle ?? this.paletteStyle,
     minimizeOnClose: minimizeOnClose ?? this.minimizeOnClose,
-    minimizeTarget: minimizeTarget ?? this.minimizeTarget,
   );
 }
 

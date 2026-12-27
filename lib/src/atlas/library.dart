@@ -97,6 +97,15 @@ final class Library {
   final List<SavedGuide> guides;
   final Dashboard dashboard;
 
+  // 保存的是整数数组。扣除清空后仍保留的空数组两字节。
+  int get recentBytes => jsonEncode(recent).length - 2;
+
+  Library clearRecent() => Library(
+    dashboard: dashboard,
+    linkedAccount: linkedAccount,
+    guides: guides,
+  );
+
   Library link(int? id) => Library(
     dashboard: dashboard,
     linkedAccount: id,

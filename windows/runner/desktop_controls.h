@@ -7,18 +7,18 @@
 
 #include <optional>
 
-// Owns only the application's own window and its transient notification icon.
+#include "window_caption.h"
+
+// Tray presence follows the preference, independently of window visibility.
 class DesktopControls {
  public:
-  DesktopControls(HWND window, flutter::BinaryMessenger* messenger);
+  DesktopControls(HWND window, HWND view, flutter::BinaryMessenger* messenger);
   ~DesktopControls();
 
   std::optional<LRESULT> HandleMessage(UINT message, WPARAM wparam,
                                        LPARAM lparam);
 
  private:
-  enum class CloseAction { kExit, kTaskbar, kTray };
-
   void NotifyAccent();
   bool AddIcon();
   void RemoveIcon();
@@ -29,7 +29,8 @@ class DesktopControls {
   const HWND window_;
   const UINT taskbar_created_;
   flutter::MethodChannel<flutter::EncodableValue> channel_;
-  CloseAction close_action_ = CloseAction::kExit;
+  WindowCaption caption_;
+  bool keep_in_tray_ = false;
   bool has_icon_ = false;
   bool quitting_ = false;
   int64_t accent_ = 0;

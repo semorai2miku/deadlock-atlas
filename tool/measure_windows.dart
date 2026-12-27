@@ -11,6 +11,7 @@ import 'package:luma/luma_ui.dart';
 import 'package:luma/src/app/appearance_controller.dart';
 import 'package:luma/src/app/atlas_app.dart';
 import 'package:luma/src/app/providers.dart';
+import 'package:luma/src/app/window_caption.dart';
 import 'package:luma/src/appearance/appearance.dart';
 import 'package:luma/src/appearance/local_appearance.dart';
 import 'package:luma/src/atlas/library.dart';
@@ -87,7 +88,7 @@ T _widget<T extends Widget>([Key? key]) =>
         as T;
 
 String _clientSize() {
-  final scaffold = _element((w) => w is Scaffold);
+  final scaffold = _element((w) => w is WindowCaption);
   final view = View.of(scaffold);
   final physical = scaffold.size! * view.devicePixelRatio;
   return '${physical.width.round()}x${physical.height.round()}';
@@ -101,10 +102,11 @@ Future<void> _desktop(ProviderContainer container, Appearance current) async {
     throw StateError('No Windows theme color');
   }
   _measurements['accent'] = accent.toRadixString(16);
-  for (final target in MinimizeTarget.values) {
-    await container
-        .read(appearanceProvider.notifier)
-        .apply(current.copyWith(minimizeOnClose: true, minimizeTarget: target));
+  await container
+      .read(appearanceProvider.notifier)
+      .apply(current.copyWith(minimizeOnClose: true));
+  for (final target in ['taskbar', 'tray']) {
+    await channel.invokeMethod<void>('togglePin');
     await _wait(320);
     final result = await Process.run('powershell.exe', [
       '-NoProfile',
@@ -114,10 +116,10 @@ Future<void> _desktop(ProviderContainer container, Appearance current) async {
       '-RunnerId',
       '$pid',
       '-CloseAction',
-      target.name,
+      target,
     ]);
     if (result.exitCode != 0) throw StateError(result.stderr.toString());
-    _measurements[target.name] = jsonDecode(result.stdout.toString()) as Object;
+    _measurements[target] = jsonDecode(result.stdout.toString()) as Object;
   }
   _measurements['complete'] = _errors.isEmpty;
   _write();
@@ -130,7 +132,7 @@ Future<void> _desktop(ProviderContainer container, Appearance current) async {
 Future<void> _initial(String mode) async {
   final binding = WidgetsBinding.instance;
   keepProbeHidden();
-  final viewport = _element((w) => w is Scaffold);
+  final viewport = _element((w) => w is WindowCaption);
   final dpr = View.of(viewport).devicePixelRatio;
   final sizes = <String>[_clientSize()];
   final firstFrames = <int>[];
@@ -394,6 +396,7 @@ Future<void> main() async {
     await LocalLibrary(prefs).save(const Library(linkedAccount: 42));
     final local = LocalAppearance(prefs);
     const appearance = Appearance(
+      minimizeOnClose: false,
       mode: AppearanceMode.dark,
       sidebarExpanded: true,
     );

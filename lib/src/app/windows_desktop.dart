@@ -4,18 +4,26 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:luma/src/appearance/appearance.dart';
 
+typedef CaptionState = ({bool pinned, bool maximized, bool hoverMax});
+
 /// 桌面能力只在 Windows 宿主中启用。其他平台仍能使用固定主题色。
 final class WindowsDesktop extends ValueNotifier<int> {
   WindowsDesktop() : super(Appearance.fallbackColor) {
     if (!supported) return;
     _channel.setMethodCallHandler(_receive);
     unawaited(_readAccent());
+    unawaited(_channel.invokeMethod<void>('enableCaption'));
   }
 
   static const _channel = OptionalMethodChannel('dev.semorai.luma/desktop');
   final supported = !kIsWeb && defaultTargetPlatform == TargetPlatform.windows;
   bool _closed = false;
   bool _receivedChange = false;
+  final caption = ValueNotifier<CaptionState>((
+    pinned: false,
+    maximized: false,
+    hoverMax: false,
+  ));
 
   Future<void> _readAccent() async {
     final color = await _channel.invokeMethod<int>('accent');
@@ -23,11 +31,34 @@ final class WindowsDesktop extends ValueNotifier<int> {
   }
 
   Future<void> _receive(MethodCall call) async {
+    if (_closed) return;
+    if (call.method == 'captionChanged') {
+      if (call.arguments case [
+        final bool pinned,
+        final bool maximized,
+        final bool hoverMax,
+      ]) {
+        caption.value = (
+          pinned: pinned,
+          maximized: maximized,
+          hoverMax: hoverMax,
+        );
+      }
+    }
     if (call.method == 'accentChanged') {
       _receivedChange = true;
       _setColor(call.arguments);
     }
   }
+
+  void _action(String method) {
+    if (supported && !_closed) unawaited(_channel.invokeMethod<void>(method));
+  }
+
+  void togglePin() => _action('togglePin');
+  void toggleMaximize() => _action('toggleMaximize');
+  void minimize() => _action('minimize');
+  void closeWindow() => _action('closeWindow');
 
   void _setColor(Object? color) {
     if (!_closed &&
@@ -38,21 +69,21 @@ final class WindowsDesktop extends ValueNotifier<int> {
     }
   }
 
-  void configure(MinimizeTarget? target) {
+  void configure(bool minimizeOnClose) {
     if (supported) {
       unawaited(
-        _channel.invokeMethod<void>('closeAction', target?.name ?? 'exit'),
+        _channel.invokeMethod<void>(
+          'closeAction',
+          minimizeOnClose ? 'tray' : 'exit',
+        ),
       );
     }
-  }
-
-  void quit() {
-    if (supported) unawaited(_channel.invokeMethod<void>('quit'));
   }
 
   @override
   void dispose() {
     _closed = true;
+    caption.dispose();
     if (supported) _channel.setMethodCallHandler(null);
     super.dispose();
   }

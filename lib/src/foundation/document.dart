@@ -44,6 +44,8 @@ final class CachedDocument {
 }
 
 abstract interface class DocumentStore {
+  /// 可重新下载的正文占用，不包含 SQLite 预留空间和个人资料。
+  Stream<int> watchBodyBytes();
   Future<CachedDocument?> read(String key);
   Stream<CachedDocument?> watch(String key);
   Future<void> write(String key, CachedDocument document);

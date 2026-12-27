@@ -219,6 +219,11 @@ class AtlasState extends ChangeNotifier {
   }
 
   Future<void> clearCache() async {
+    // 先让还在加载的战绩失去当前查询身份，避免清理后又写回最近玩家。
+    current = null;
+    if (!await change((previous) => previous.clearRecent())) {
+      throw const FormatException('无法清除最近查询');
+    }
     await api.clearCache();
     if (_closed) return;
     heroes = const {};

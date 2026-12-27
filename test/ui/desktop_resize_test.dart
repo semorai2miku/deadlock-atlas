@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:luma/luma_ui.dart';
+import 'package:luma/src/app/window_caption.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -44,16 +45,19 @@ void main() {
     }
 
     await send([1515, 975]);
-    expect(tester.getSize(view), const Size(1010, 650));
-    expect(MediaQuery.sizeOf(tester.element(view)), const Size(1010, 650));
+    expect(tester.getSize(view), const Size(1010, 650 - WindowCaption.height));
+    expect(
+      MediaQuery.sizeOf(tester.element(view)),
+      const Size(1010, 650 - WindowCaption.height),
+    );
     await send([1110, 900]);
-    expect(tester.getSize(view), const Size(740, 600));
+    expect(tester.getSize(view), const Size(740, 600 - WindowCaption.height));
     expect(tester.getSize(find.byKey(const Key('sidebar'))).width, 68);
     await send([2048, 1440]);
-    expect(tester.getSize(view), const Size(1180, 800));
+    expect(tester.getSize(view), const Size(1180, 800 - WindowCaption.height));
     await send([1350, 850]);
     await send(null);
-    expect(tester.getSize(view), const Size(1180, 800));
+    expect(tester.getSize(view), const Size(1180, 800 - WindowCaption.height));
     expect(find.byKey(const Key('match-100014')), findsOneWidget);
     expect(
       feeds.paths.where((s) => s.endsWith('/match-history')),
@@ -83,8 +87,11 @@ void main() {
       );
       await tester.pumpAndSettle();
       final bounds = tester.getRect(find.byType(Scaffold).first);
-      expect(bounds.topLeft, Offset.zero);
-      expect(bounds.size, Size(width / 1.25, height / 1.25));
+      expect(bounds.topLeft, const Offset(0, WindowCaption.height));
+      expect(
+        bounds.size,
+        Size(width / 1.25, height / 1.25 - WindowCaption.height),
+      );
       if (find.byType(Dialog).evaluate().isNotEmpty) {
         final dialog = find
             .descendant(

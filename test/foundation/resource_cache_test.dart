@@ -50,6 +50,25 @@ void main() {
     );
   });
 
+  test('SQLite 实时统计 UTF-8 正文字节，替换和清理后用量同步变化', () async {
+    final sizes = StreamIterator(cache.watchBodyBytes());
+    addTearDown(sizes.cancel);
+    Future<void> expectSize(int bytes) async {
+      expect(await sizes.moveNext(), isTrue);
+      expect(sizes.current, bytes);
+    }
+
+    await expectSize(0);
+    http.next(200, body: '"比利"');
+    await cache.load(target);
+    await expectSize(8);
+    http.next(200, body: '"AA"');
+    await cache.load(target, force: true);
+    await expectSize(4);
+    await cache.clear();
+    await expectSize(0);
+  });
+
   test('慢查询可以单独延长接收等待，普通请求与连接超时保持原值', () async {
     http.next(200, body: payload);
     http.next(200, body: payload);

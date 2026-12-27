@@ -52,12 +52,8 @@ class ThemeSettings extends StatelessWidget {
             IconButton(
               tooltip: '重置主题色彩',
               color: context.colors.primary,
-              onPressed: () => onChange(
-                appearance.copyWith(
-                  tint: ThemeTint.automatic,
-                  paletteStyle: PaletteStyle.vivid,
-                ),
-              ),
+              onPressed: () =>
+                  onChange(appearance.copyWith(tint: ThemeTint.automatic)),
               icon: const Icon(Icons.restart_alt_rounded),
             ),
           ],
@@ -101,28 +97,6 @@ class ThemeSettings extends StatelessWidget {
                 icon: const Icon(Icons.add_rounded),
               ),
             ],
-          ),
-        ),
-        gap,
-        LumaPanel(
-          child: LumaTile(
-            icon: Icons.tonality_rounded,
-            title: '配色风格',
-            trailing: LumaSelect<PaletteStyle>(
-              key: const Key('theme-style'),
-              value: appearance.paletteStyle,
-              options: PaletteStyle.values,
-              width: 128,
-              label: (style) => switch (style) {
-                PaletteStyle.vivid => '鲜明',
-                PaletteStyle.balanced => '均衡',
-                PaletteStyle.soft => '柔和',
-                PaletteStyle.monochrome => '单色',
-              },
-              optionKey: (style) => ValueKey('theme-style-${style.name}'),
-              onChanged: (style) =>
-                  onChange(appearance.copyWith(paletteStyle: style)),
-            ),
           ),
         ),
       ],

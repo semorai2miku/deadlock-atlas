@@ -21,7 +21,7 @@ class SettingsPage extends StatefulWidget {
     required this.onChange,
     required this.issue,
     required this.systemAccent,
-    required this.quit,
+    required this.supportsTray,
     super.key,
   });
 
@@ -29,7 +29,7 @@ class SettingsPage extends StatefulWidget {
   final ValueChanged<Appearance> onChange;
   final bool issue;
   final int systemAccent;
-  final VoidCallback? quit;
+  final bool supportsTray;
 
   @override
   State<SettingsPage> createState() => _SettingsPageState();
@@ -75,7 +75,9 @@ class _SettingsPageState extends State<SettingsPage> {
                   systemAccent: widget.systemAccent,
                   onChange: widget.onChange,
                 ),
-                _Page.storage => const _LocalData(),
+                _Page.storage => _LocalData(
+                  key: ValueKey(AtlasScope.of(context).revision),
+                ),
               },
             ),
           ),
@@ -90,42 +92,15 @@ class _SettingsPageState extends State<SettingsPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (widget.quit != null) ...[
+        if (widget.supportsTray) ...[
           LumaPanel(
             title: '窗口',
-            child: LumaGroup(
-              children: [
-                LumaSwitchTile(
-                  icon: Icons.minimize_rounded,
-                  title: '退出时最小化',
-                  value: value.minimizeOnClose,
-                  onChanged: (enabled) =>
-                      apply(value.copyWith(minimizeOnClose: enabled)),
-                ),
-                if (value.minimizeOnClose) ...[
-                  LumaTile(
-                    icon: Icons.desktop_windows_outlined,
-                    title: '最小化到',
-                    trailing: LumaSelect<MinimizeTarget>(
-                      key: const Key('minimize-target'),
-                      value: value.minimizeTarget,
-                      options: MinimizeTarget.values,
-                      label: (target) =>
-                          target == MinimizeTarget.tray ? '系统托盘' : '任务栏',
-                      optionKey: (target) =>
-                          ValueKey('minimize-${target.name}'),
-                      width: 126,
-                      onChanged: (target) =>
-                          apply(value.copyWith(minimizeTarget: target)),
-                    ),
-                  ),
-                  LumaTile(
-                    icon: Icons.power_settings_new_rounded,
-                    title: '退出应用',
-                    onTap: widget.quit,
-                  ),
-                ],
-              ],
+            child: LumaSwitchTile(
+              icon: Icons.south_east_rounded,
+              title: '退出时最小化',
+              value: value.minimizeOnClose,
+              onChanged: (enabled) =>
+                  apply(value.copyWith(minimizeOnClose: enabled)),
             ),
           ),
           SizedBox(height: context.luma.gap),
@@ -154,59 +129,69 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 }
 
-class _LocalData extends StatelessWidget {
-  const _LocalData();
+class _LocalData extends StatefulWidget {
+  const _LocalData({super.key});
+  @override
+  State<_LocalData> createState() => _LocalDataState();
+}
+
+class _LocalDataState extends State<_LocalData> {
+  late final _usage = AtlasScope.read(context).api.cache.watchBodyBytes();
+  bool _clearing = false;
+
+  String _bytes(int count) {
+    if (count < 1024) return '$count B';
+    if (count < 1024 * 1024) return '${(count / 1024).toStringAsFixed(1)} KB';
+    return '${(count / (1024 * 1024)).toStringAsFixed(2)} MB';
+  }
+
+  Future<void> _clear() async {
+    if (_clearing ||
+        !await ask(context, '清除缓存？', '同时清除最近查询。关联账号、收藏出装、公告和设置会保留。', '清除') ||
+        !mounted) {
+      return;
+    }
+    final desk = AtlasScope.read(context);
+    final host = ScaffoldMessenger.of(context);
+    setState(() => _clearing = true);
+    try {
+      await desk.clearCache();
+      if (host.mounted) {
+        host.showSnackBar(const SnackBar(content: Text('缓存已清除')));
+      }
+    } on Exception {
+      if (mounted) notifyUser(context, '无法清除缓存');
+    } finally {
+      if (mounted) setState(() => _clearing = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final desk = AtlasScope.of(context);
     return LumaPanel(
       title: '管理本机数据',
-      child: LumaGroup(
-        children: [
-          LumaTile(
-            icon: Icons.history_rounded,
-            title: '清除最近查询',
-            onTap: () async {
-              if (!await ask(context, '清除最近查询？', '这会移除本机保存的玩家查询记录。', '清除')) {
-                return;
-              }
-              final ok = await desk.change((old) {
-                for (final id in old.recent) {
-                  old = old.forget(id);
-                }
-                return old;
-              });
-              if (context.mounted) {
-                notifyUser(context, ok ? '已清除查询记录' : '无法清除查询记录');
-              }
-            },
-          ),
-          LumaTile(
-            icon: Icons.cleaning_services_outlined,
-            title: '清理缓存',
-            onTap: () async {
-              if (!await ask(
-                context,
-                '清理本机缓存？',
-                '清理后需要联网才能再次查看资料。保留已保存的公告、关联账号、我的出装和偏好。',
-                '清理',
-              )) {
-                return;
-              }
-              if (!context.mounted) return;
-              final host = ScaffoldMessenger.of(context);
-              try {
-                await desk.clearCache();
-                if (host.mounted) {
-                  host.showSnackBar(const SnackBar(content: Text('本机缓存已清理')));
-                }
-              } on Exception {
-                if (context.mounted) notifyUser(context, '无法清理缓存');
-              }
-            },
-          ),
-        ],
+      child: LumaTile(
+        icon: Icons.cleaning_services_outlined,
+        title: '清除缓存',
+        onTap: _clearing ? null : _clear,
+        trailing: StreamBuilder<int>(
+          stream: _usage,
+          builder: (context, snapshot) {
+            final value = snapshot.data;
+            return Text(
+              value != null
+                  ? _bytes(value + desk.library.recentBytes)
+                  : snapshot.hasError
+                  ? '—'
+                  : '…',
+              key: const Key('cache-size'),
+              style: context.type.bodyMedium?.copyWith(
+                color: context.colors.onSurfaceVariant,
+              ),
+            );
+          },
+        ),
       ),
     );
   }

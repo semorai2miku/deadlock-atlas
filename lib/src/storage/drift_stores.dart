@@ -45,6 +45,15 @@ final class DriftDocuments implements DocumentStore {
   /// 仅限制可重新下载的正文总量，不含 SQLite 的索引、页面和用户偏好。
   final int maxBodyBytes;
 
+  @override
+  Stream<int> watchBodyBytes() => _db
+      .customSelect(
+        'SELECT coalesce(sum(octet_length(body)), 0) AS bytes FROM resource_entries',
+        readsFrom: {_db.resourceEntries},
+      )
+      .watchSingle()
+      .map((row) => row.read<int>('bytes'));
+
   Selectable<CachedDocument> _query(String key) {
     return (_db.select(
       _db.resourceEntries,

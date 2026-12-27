@@ -49,6 +49,35 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
 }
 
 void main() {
+  testWidgets('标题栏置顶紧邻最小化，跟随系统实际状态切换，关闭走原生关闭请求', (tester) async {
+    final calls = _windows(tester);
+    await openAtlas(tester);
+    final pin = find.bySemanticsLabel('窗口置顶');
+    expect(
+      tester.getCenter(find.bySemanticsLabel('最小化')).dx -
+          tester.getCenter(pin).dx,
+      46,
+    );
+    await _tap(tester, pin);
+    expect(calls.last.method, 'togglePin');
+    await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+      _channel.name,
+      const StandardMethodCodec().encodeMethodCall(
+        const MethodCall('captionChanged', [true, true, false]),
+      ),
+      (_) {},
+    );
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.push_pin_rounded), findsOneWidget);
+    expect(find.bySemanticsLabel('取消置顶'), findsOneWidget);
+    await _tap(tester, find.bySemanticsLabel('还原'));
+    expect(calls.last.method, 'toggleMaximize');
+    await _tap(tester, find.bySemanticsLabel('最小化'));
+    expect(calls.last.method, 'minimize');
+    await _tap(tester, find.bySemanticsLabel('关闭窗口'));
+    expect(calls.last.method, 'closeWindow');
+  });
+
   testWidgets('关于在设置下方，独立显示图标、版本和一句说明，侧栏不再切换主题', (tester) async {
     _windows(tester);
     final desk = await openAtlas(tester);
@@ -75,12 +104,12 @@ void main() {
     expect(find.text('过渡动画'), findsOneWidget);
     expect(find.text('非官方玩家数据工具，数据来自 Deadlock API。'), findsNothing);
     await _tap(tester, _key('settings-storage'));
-    expect(find.text('清理缓存'), findsOneWidget);
+    expect(find.text('清除缓存'), findsOneWidget);
     expect(find.text('过渡动画'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('关闭行为默认退出，切换任务栏和托盘后仍有明确退出入口', (tester) async {
+  testWidgets('关闭默认驻留托盘，只显示一个开关，保留系统最小化按钮', (tester) async {
     final calls = _windows(tester);
     final prefs = TestAppearanceRepository();
     final desk = await openAtlas(tester, appearance: prefs);
@@ -89,16 +118,11 @@ void main() {
     final actions = calls
         .where((c) => c.method == 'closeAction')
         .map((c) => c.arguments);
-    expect(actions.last, 'exit');
-    expect(_key('minimize-target'), findsNothing);
-    await _tap(tester, find.text('退出时最小化'));
-    expect(actions.last, 'taskbar');
-    await _tap(tester, _key('minimize-target'));
-    await _tap(tester, _key('minimize-tray'));
     expect(actions.last, 'tray');
-    expect(prefs.value.minimizeTarget, MinimizeTarget.tray);
-    await _tap(tester, find.text('退出应用'));
-    expect(calls.last.method, 'quit');
+    expect(prefs.value.minimizeOnClose, isTrue);
+    expect(find.byIcon(Icons.south_east_rounded), findsOneWidget);
+    expect(find.text('最小化到'), findsNothing);
+    expect(find.text('退出应用'), findsNothing);
     await _tap(tester, find.text('退出时最小化'));
     expect(actions.last, 'exit');
     expect(_key('minimize-target'), findsNothing);
@@ -127,9 +151,7 @@ void main() {
     await _tap(tester, _key('theme-mode'));
     await _tap(tester, _key('theme-mode-dark'));
     expect(prefs.value.mode, AppearanceMode.dark);
-    await _tap(tester, _key('theme-style'));
-    await _tap(tester, _key('theme-style-soft'));
-    expect(prefs.value.paletteStyle, PaletteStyle.soft);
+    expect(find.text('配色风格'), findsNothing);
     await _tap(tester, find.byTooltip('自定义颜色'));
     await tester.enterText(_key('color-hex'), '12');
     await tester.pumpAndSettle();
@@ -149,7 +171,6 @@ void main() {
     expect(prefs.value.customColor, 0xFF13BA80);
     await _tap(tester, find.byTooltip('重置主题色彩'));
     expect(prefs.value.mode, AppearanceMode.dark);
-    expect(prefs.value.paletteStyle, PaletteStyle.vivid);
     expect(prefs.value.tint, ThemeTint.automatic);
     expect(prefs.value.customColor, 0xFF13BA80);
     await _tap(tester, _key('tint-custom'));
@@ -157,15 +178,12 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('窄屏和放大字体下可滚动切换配色、最小化目标和本地数据', (tester) async {
+  testWidgets('窄屏和放大字体下可滚动切换配色、托盘开关和本地数据', (tester) async {
     _windows(tester);
     tester.platformDispatcher.textScaleFactorTestValue = 1.35;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     final prefs = TestAppearanceRepository(
-      value: const Appearance(
-        minimizeOnClose: true,
-        minimizeTarget: MinimizeTarget.tray,
-      ),
+      value: const Appearance(minimizeOnClose: true),
     );
     final desk = await openAtlas(
       tester,
@@ -174,14 +192,13 @@ void main() {
     );
     desk.select(Section.settings);
     await tester.pumpAndSettle();
-    await _tap(tester, _key('minimize-target'));
-    await _tap(tester, _key('minimize-taskbar'));
+    await _tap(tester, find.text('退出时最小化'));
     await _tap(tester, _key('settings-appearance'));
     await _tap(tester, _key('tint-green'));
     await _tap(tester, find.byTooltip('自定义颜色'));
     await _tap(tester, find.text('取消'));
     await _tap(tester, _key('settings-storage'));
-    await _tap(tester, find.text('清理缓存'));
+    await _tap(tester, find.text('清除缓存'));
     await _tap(tester, find.text('取消'));
     expect(prefs.value.tint, ThemeTint.green);
     expect(tester.takeException(), isNull);

@@ -18,6 +18,10 @@ class MemoryJournal implements JournalStore {
 class MemoryDocuments implements DocumentStore {
   final values = <String, CachedDocument>{};
   @override
+  Stream<int> watchBodyBytes() => Stream.value(
+    values.values.fold<int>(0, (n, doc) => n + utf8.encode(doc.body).length),
+  );
+  @override
   Future<void> clear() async => values.clear();
   @override
   Future<CachedDocument?> read(String key) async => values[key];

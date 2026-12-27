@@ -5,6 +5,7 @@ import 'package:luma/luma_ui.dart';
 import 'package:luma/src/app/appearance_controller.dart';
 import 'package:luma/src/app/providers.dart';
 import 'package:luma/src/app/steam_account.dart';
+import 'package:luma/src/app/window_caption.dart';
 import 'package:luma/src/app/windows_desktop.dart';
 import 'package:luma/src/app/windows_viewport.dart';
 import 'package:luma/src/appearance/appearance.dart';
@@ -63,13 +64,10 @@ class _AtlasAppState extends ConsumerState<AtlasApp> {
     super.initState();
     _desktop.addListener(_accentChanged);
     ref.listenManual(
-      appearanceProvider.select((state) {
-        final value = state.value?.value;
-        return value != null && value.minimizeOnClose
-            ? value.minimizeTarget
-            : null;
-      }),
-      (_, target) => _desktop.configure(target),
+      appearanceProvider.select((state) => state.value?.value.minimizeOnClose),
+      (_, enabled) {
+        if (enabled != null) _desktop.configure(enabled);
+      },
       fireImmediately: true,
     );
   }
@@ -90,14 +88,9 @@ class _AtlasAppState extends ConsumerState<AtlasApp> {
     final animate =
         appearance.animate && !MediaQuery.disableAnimationsOf(context);
     final seed = appearance.themeColor(_desktop.value);
-    final variant = switch (appearance.paletteStyle) {
-      PaletteStyle.monochrome => DynamicSchemeVariant.monochrome,
-      _ when appearance.tint == ThemeTint.gray =>
-        DynamicSchemeVariant.monochrome,
-      PaletteStyle.vivid => DynamicSchemeVariant.vibrant,
-      PaletteStyle.balanced => DynamicSchemeVariant.tonalSpot,
-      PaletteStyle.soft => DynamicSchemeVariant.neutral,
-    };
+    final variant = appearance.tint == ThemeTint.gray
+        ? DynamicSchemeVariant.monochrome
+        : DynamicSchemeVariant.vibrant;
     // 只保留当前配色的明暗两套主题，避免反复自定义颜色时无界增长。
     if (_palette != (seed, variant)) {
       _themes.clear();
@@ -132,17 +125,20 @@ class _AtlasAppState extends ConsumerState<AtlasApp> {
           disableAnimations: !animate,
           child: LumaDensityScope(
             compact: appearance.compact,
-            child: AtlasWindowMotion(
-              ready: preferences != null,
-              enabled: animate,
-              child: child!,
+            child: WindowCaption(
+              desktop: _desktop,
+              child: AtlasWindowMotion(
+                ready: preferences != null,
+                enabled: animate,
+                child: child!,
+              ),
             ),
           ),
         ),
       ),
       home: AtlasShell(
         systemAccent: _desktop.value,
-        quit: _desktop.supported ? _desktop.quit : null,
+        supportsTray: _desktop.supported,
         appearance: appearance,
         appearanceIssue: preferences?.issue != null,
         onAppearance: (next) =>

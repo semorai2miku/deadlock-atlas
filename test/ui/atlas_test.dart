@@ -115,7 +115,7 @@ void main() {
     expect(feeds.paths.length, reads);
   });
 
-  testWidgets('更换关联后从历史移除该账号，清除最近查询和缓存均保留本机角色', (tester) async {
+  testWidgets('本机数据只保留一个清除入口，显示用量、清除最近查询并保留角色', (tester) async {
     final prefs = MemoryPreferences();
     final docs = MemoryDocuments();
     await LocalLibrary(prefs)
@@ -141,12 +141,22 @@ void main() {
     expect(find.text('好友代码  77'), findsOneWidget);
     await tap(tester, '设置');
     await tap(tester, '本地数据');
-    await tap(tester, '清除最近查询');
+    expect(find.text('清除最近查询'), findsNothing);
+    final usage = find.byKey(const Key('cache-size'));
+    expect(
+      tester.widget<Text>(usage).data,
+      matches(r'^\d+(\.\d+)? (B|KB|MB)$'),
+    );
+    expect(tester.widget<Text>(usage).data, isNot('0 B'));
+    expect(docs.values, isNotEmpty);
+    await tap(tester, '清除缓存');
+    await tap(tester, '取消');
+    expect(desk.library.recent, [88]);
+    await tap(tester, '清除缓存');
     await tap(tester, '清除');
     expect(desk.library.recent, isEmpty);
-    expect(docs.values, isNotEmpty);
-    await tap(tester, '清理缓存');
-    await tap(tester, '清理');
+    expect((await LocalLibrary(prefs).load()).recent, isEmpty);
+    expect(tester.widget<Text>(usage).data, '0 B');
     expect(docs.values, isEmpty);
     expect(desk.heroes, isEmpty);
     expect((await LocalLibrary(prefs).load()).linkedAccount, 77);

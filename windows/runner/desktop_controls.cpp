@@ -50,27 +50,51 @@ NOTIFYICONDATAW TrayIcon(HWND window) {
 }
 }  // namespace
 
-DesktopControls::DesktopControls(HWND window, flutter::BinaryMessenger* messenger)
+DesktopControls::DesktopControls(HWND window, HWND view,
+                                 flutter::BinaryMessenger* messenger)
     : window_(window),
       taskbar_created_(RegisterWindowMessageW(L"TaskbarCreated")),
       channel_(messenger, "dev.semorai.luma/desktop",
-               &flutter::StandardMethodCodec::GetInstance()) {
+               &flutter::StandardMethodCodec::GetInstance()),
+      caption_(window, view, [this](bool pinned, bool zoomed, bool hover) {
+        channel_.InvokeMethod("captionChanged",
+            std::make_unique<Value>(flutter::EncodableList{
+                Value(pinned), Value(zoomed), Value(hover)}));
+      }) {
   channel_.SetMethodCallHandler(
       [this](const flutter::MethodCall<Value>& call,
              std::unique_ptr<flutter::MethodResult<Value>> result) {
         if (call.method_name() == "accent") {
           accent_ = ReadAccent();
           result->Success(Value(accent_));
+        } else if (call.method_name() == "enableCaption") {
+          result->Success();
+          caption_.Enable();
+        } else if (call.method_name() == "togglePin") {
+          result->Success();
+          caption_.TogglePin();
+        } else if (call.method_name() == "toggleMaximize") {
+          result->Success();
+          caption_.ToggleMaximize();
+        } else if (call.method_name() == "minimize") {
+          PostMessageW(window_, WM_SYSCOMMAND, SC_MINIMIZE, 0);
+          result->Success();
+        } else if (call.method_name() == "closeWindow") {
+          PostMessageW(window_, WM_CLOSE, 0, 0);
+          result->Success();
         } else if (call.method_name() == "closeAction") {
           const auto action = std::get_if<std::string>(call.arguments());
-          if (!action || (*action != "exit" && *action != "taskbar" &&
-                          *action != "tray")) {
+          if (!action || (*action != "exit" && *action != "tray")) {
             result->Error("invalid", "Unknown close action");
             return;
           }
-          close_action_ = *action == "tray"      ? CloseAction::kTray
-                          : *action == "taskbar" ? CloseAction::kTaskbar
-                                                 : CloseAction::kExit;
+          keep_in_tray_ = *action == "tray";
+          if (keep_in_tray_ && !quitting_) {
+            AddIcon();
+          } else {
+            if (has_icon_ && !IsWindowVisible(window_) && !quitting_) Restore();
+            RemoveIcon();
+          }
           result->Success();
         } else if (call.method_name() == "quit") {
           result->Success();
@@ -120,7 +144,6 @@ void DesktopControls::RemoveIcon() {
 
 void DesktopControls::Restore() {
   ShowWindow(window_, IsIconic(window_) ? SW_RESTORE : SW_SHOW);
-  RemoveIcon();
   SetForegroundWindow(window_);
 }
 
@@ -151,16 +174,18 @@ void DesktopControls::Quit() {
 std::optional<LRESULT> DesktopControls::HandleMessage(UINT message,
                                                       WPARAM wparam,
                                                       LPARAM lparam) {
-  if (taskbar_created_ && message == taskbar_created_ && has_icon_) {
+  if (auto result = caption_.HandleMessage(message, wparam, lparam)) return result;
+  if (taskbar_created_ && message == taskbar_created_ && keep_in_tray_ &&
+      !quitting_) {
     // Explorer may restart while the window is hidden. Never strand the app.
     has_icon_ = false;
-    if (!AddIcon()) Restore();
+    if (!AddIcon() && !IsWindowVisible(window_)) Restore();
     return 0;
   }
   switch (message) {
     case WM_CLOSE:
-      if (quitting_ || close_action_ == CloseAction::kExit) break;
-      if (close_action_ == CloseAction::kTray && AddIcon()) {
+      if (quitting_ || !keep_in_tray_) break;
+      if (AddIcon()) {
         ShowWindow(window_, SW_HIDE);
       } else {
         ShowWindow(window_, SW_MINIMIZE);

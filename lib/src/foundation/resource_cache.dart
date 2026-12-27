@@ -24,6 +24,8 @@ final class ResourceCache {
 
   DateTime get _now => _clock().toUtc();
 
+  Stream<int> watchBodyBytes() => _store.watchBodyBytes().distinct();
+
   /// 只读本地快照，调用方可在发起条件请求前先显示上次同步的资料。
   Future<CachedDocument?> read(PublicResource resource) =>
       _store.read(resource.key);

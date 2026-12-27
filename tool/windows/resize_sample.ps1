@@ -38,6 +38,39 @@ public static class ProfileWindow {
     [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr handle);
     [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr handle);
     [DllImport("user32.dll")] private static extern bool IsZoomed(IntPtr handle);
+    [DllImport("user32.dll", EntryPoint="GetWindowLongPtrW")] private static extern IntPtr GetStyle(IntPtr window, int index);
+    [DllImport("user32.dll")] private static extern bool ClientToScreen(IntPtr window, ref Point point);
+    [DllImport("user32.dll")] private static extern uint GetDpiForWindow(IntPtr window);
+    [StructLayout(LayoutKind.Sequential)] private struct Point { public int x,y; }
+    [StructLayout(LayoutKind.Sequential)] private struct IconId { public uint size; public IntPtr window; public uint id; public Guid guid; }
+    [DllImport("shell32.dll")] private static extern int Shell_NotifyIconGetRect(ref IconId icon, out Rect rect);
+    private static void CheckTray(IntPtr window) {
+        var icon = new IconId {size = (uint)Marshal.SizeOf(typeof(IconId)), window = window, id = 1};
+        Rect bounds;
+        if (Shell_NotifyIconGetRect(ref icon, out bounds) < 0)
+            throw new InvalidOperationException("Tray icon not registered for this window");
+    }
+    private static void CheckCaption(IntPtr window) {
+        SetThreadDpiAwarenessContext((IntPtr)(-4));
+        Rect client;
+        GetClientRect(window, out client);
+        double scale = GetDpiForWindow(window) / 96.0;
+        Func<int, IntPtr> hit = right => {
+            var pt = new Point {x=client.right-(int)(right*scale),y=(int)(17*scale)};
+            ClientToScreen(window, ref pt);
+            return SendMessage(window, 0x84, IntPtr.Zero, (IntPtr)((pt.y << 16) | (pt.x & 0xffff)));
+        };
+        if (hit(23).ToInt32() != 1 || hit(69).ToInt32() != 9 || hit(115).ToInt32() != 1 ||
+            hit(161).ToInt32() != 1 || hit(220).ToInt32() != 2)
+            throw new InvalidOperationException("Windows caption hit test failed");
+        bool original = IsZoomed(window);
+        for (int i = 0; i < 2; i++) {
+            SendMessage(window, 0xa3, (IntPtr)2, IntPtr.Zero);
+            Thread.Sleep(320);
+            if (IsZoomed(window) != (i == 0 ? !original : original))
+                throw new InvalidOperationException("Double click did not toggle maximize.");
+        }
+    }
     [DllImport("user32.dll")] private static extern IntPtr SetThreadDpiAwarenessContext(IntPtr value);
     [DllImport("dwmapi.dll")] private static extern int DwmGetWindowAttribute(IntPtr hwnd, int attr, out int value, int bytes);
     private delegate bool Visit(IntPtr window, IntPtr unused);
@@ -80,13 +113,19 @@ public static class ProfileWindow {
         Thread.Sleep(220);
         if (!IsWindowVisible(window) || IsIconic(window))
             throw new InvalidOperationException("Could not restore the test window.");
-        SendMessage(window, 0x10, IntPtr.Zero, IntPtr.Zero); // WM_CLOSE
+        bool pinned = (GetStyle(window, -20).ToInt64() & 8) != 0;
+        if (pinned == tray) throw new InvalidOperationException("Incorrect WS_EX_TOPMOST");
+        CheckCaption(window);
+        CheckTray(window);
+        if (tray) SendMessage(window, 0x10, IntPtr.Zero, IntPtr.Zero); // WM_CLOSE
+        else SendMessage(window, 0x112, (IntPtr)0xF020, IntPtr.Zero); // SC_MINIMIZE
         Thread.Sleep(260);
         bool hidden = !IsWindowVisible(window);
         bool minimized = IsIconic(window);
         if (hidden != tray || minimized == tray)
             throw new InvalidOperationException("Unexpected close behavior. Hidden=" + hidden + " Minimized=" + minimized);
         if (tray) {
+            CheckTray(window);
             // Send the same NIN_SELECT callback as a left click on icon 1.
             SendMessage(window, 0x8000 + 40, IntPtr.Zero, (IntPtr)0x10400);
         } else {
@@ -96,7 +135,8 @@ public static class ProfileWindow {
         if (!IsWindowVisible(window) || IsIconic(window))
             throw new InvalidOperationException("Could not return to the app.");
         VerifySurface(window, GetWindow(window, 5));
-        return new {hidden, minimized, restored = true};
+        CheckTray(window);
+        return new {hidden, minimized, pinned, trayAfterRestore = true, restored = true};
     }
 
     public static object Initial(Process runner, bool dragFirst, bool direct, bool keyboard, bool busy, bool minimize, bool checkHover) {

@@ -304,8 +304,6 @@ void main() {
     await tester.pumpAndSettle();
     desk.select(Section.settings);
     await shot('settings');
-    await tester.tap(find.text('退出时最小化'));
-    await shot('minimize');
     await tester.tap(find.text('外观'));
     await shot('appearance');
     await tester.tap(find.byKey(const ValueKey('tint-purple')));

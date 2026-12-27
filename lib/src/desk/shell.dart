@@ -22,14 +22,14 @@ class AtlasShell extends StatelessWidget {
   const AtlasShell({
     required this.appearance,
     required this.systemAccent,
-    required this.quit,
+    required this.supportsTray,
     required this.onAppearance,
     required this.appearanceIssue,
     super.key,
   });
   final Appearance appearance;
   final int systemAccent;
-  final VoidCallback? quit;
+  final bool supportsTray;
   final ValueChanged<Appearance> onAppearance;
   final bool appearanceIssue;
 
@@ -73,7 +73,7 @@ class AtlasShell extends StatelessWidget {
         animate: true,
         child: SettingsPage(
           systemAccent: systemAccent,
-          quit: quit,
+          supportsTray: supportsTray,
           appearance: appearance,
           onChange: onAppearance,
           issue: appearanceIssue,
@@ -129,13 +129,18 @@ class AtlasShell extends StatelessWidget {
                                 child: SectionTransition(
                                   selection: active,
                                   child: IndexedStack(
-                                    key: ValueKey(desk.revision),
                                     index: active.index,
                                     sizing: StackFit.expand,
                                     children: [
                                       for (final id in Section.values)
                                         if (desk.mountedPages.contains(id))
                                           LumaRetainedPage(
+                                            key: ValueKey((
+                                              id,
+                                              id == Section.settings
+                                                  ? 0
+                                                  : desk.revision,
+                                            )),
                                             active: id == active,
                                             compact: id == Section.settings
                                                 ? null
