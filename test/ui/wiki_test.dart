@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:luma/src/atlas/catalog.dart';
 import 'package:luma/src/atlas_storage/wiki_archive.dart';
@@ -56,6 +58,52 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('用鼠标选取英雄特性和物品标题后可以用 Ctrl+C 复制', (tester) async {
+    final desk = await open(tester);
+    String? clipboard;
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') {
+        clipboard = (call.arguments as Map)['text'] as String;
+      }
+      return null;
+    });
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+    );
+    Future<void> copy(Finder text, String expected) async {
+      clipboard = null;
+      final rect = tester.getRect(text);
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.down(rect.topLeft + const Offset(1, 11));
+      await mouse.moveBy(const Offset(30, 0));
+      await mouse.moveTo(rect.topLeft + Offset(rect.width - 2, 11));
+      await mouse.up();
+      await tester.pumpAndSettle();
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyC);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pumpAndSettle();
+      expect(clipboard, contains(expected));
+      await mouse.removePointer();
+    }
+
+    await show(tester, catalog.byName['upgrade_ricochet']!);
+    await copy(
+      find.descendant(
+        of: find.byKey(const Key('item-detail')),
+        matching: find.text('跳弹射击'),
+      ),
+      '跳弹射击',
+    );
+    await close(tester);
+    pushPage(page(tester), HeroDetails(desk.heroes[72]!));
+    await ready(tester);
+    expect(find.text('天生特性'), findsOneWidget);
+    await copy(find.textContaining('轻击后摇'), '轻击后摇');
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('比利的简介、武器、技能机制和强化分栏，窄屏改为一条纵向阅读流', (tester) async {
     final desk = await open(tester);
     pushPage(page(tester), HeroDetails(desk.heroes[72]!));
@@ -110,7 +158,7 @@ void main() {
     expect(find.text('跳弹射击'), findsOneWidget);
     await tester.tap(find.text('英雄').hitTestable().first);
     await tester.pumpAndSettle();
-    for (final term in ['向下猛击', '朋克摇滚羊', 'Billy']) {
+    for (final term in ['向下猛击', '朋克摇滚羊', '轻击后摇', 'Billy']) {
       await tester.enterText(find.byType(TextField).hitTestable().first, term);
       await tester.pumpAndSettle();
       expect(find.text('比利'), findsOneWidget, reason: term);

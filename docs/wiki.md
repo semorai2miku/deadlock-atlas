@@ -25,6 +25,7 @@ git diff --no-index -- tool/wiki/zh/revisions.json build/wiki/revisions.json
 | --- | --- |
 | [heroes.txt](../tool/wiki/zh/heroes.txt) | 英雄编号、简介、按游戏顺序的四个技能说明 |
 | [weapons.txt](../tool/wiki/zh/weapons.txt) | 英雄编号、主武器弹道与射击特性 |
+| [innates.txt](../tool/wiki/zh/innates.txt) | 英雄编号、天生特性。按 Wiki 的 Innate 章节逐一核对，多条机制用斜杠分隔 |
 | [items.txt](../tool/wiki/zh/items.txt) | 物品内部名称、机制说明 |
 | [introductions.txt](../tool/wiki/zh/introductions.txt) | 物品或技能内部名称、中文接口缺少的效果介绍 |
 

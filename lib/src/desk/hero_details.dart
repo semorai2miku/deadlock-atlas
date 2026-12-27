@@ -25,56 +25,59 @@ class HeroDetails extends StatelessWidget {
       Navigator.of(context).popUntil((route) => route.isFirst);
     }
 
-    return PageRouteFrame(
-      title: hero.name,
-      action: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (article != null) ...[
-            WikiSourceButton(article),
-            const SizedBox(width: 6),
-          ],
-          if (MediaQuery.sizeOf(context).width < 480)
-            IconButton.filled(
-              tooltip: '查看出装',
-              icon: const Icon(Icons.layers_outlined),
-              onPressed: builds,
-            )
-          else
-            FilledButton.icon(
-              icon: const Icon(Icons.layers_outlined),
-              label: const Text('查看出装'),
-              onPressed: builds,
-            ),
-        ],
-      ),
-      body: QueryView<ItemCatalog>(
-        query: desk.api.items(),
-        builder: (context, data, _) {
-          final catalog = data.value;
-          return ReadingPage(
-            children: [
-              if (data.failure != null) SyncLine(data),
-              _Overview(hero, article, catalog.weapons[hero.weapon]),
-              gap,
-              Text('英雄技能', style: context.type.titleLarge),
-              gap,
-              if (hero.skills.isEmpty) const LumaPanel(child: Text('暂未收录技能资料')),
-              for (final (index, key) in hero.skills.indexed) ...[
-                if (catalog.byName[key] case final skill?)
-                  SkillCard(
-                    skill,
-                    index + 1,
-                    book?.page(key),
-                    key: ValueKey(key),
-                  )
-                else
-                  LumaPanel(child: Text('技能 ${index + 1} 的资料暂不可用')),
-                gap,
-              ],
+    return SelectionArea(
+      child: PageRouteFrame(
+        title: hero.name,
+        action: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (article != null) ...[
+              WikiSourceButton(article),
+              const SizedBox(width: 6),
             ],
-          );
-        },
+            if (MediaQuery.sizeOf(context).width < 480)
+              IconButton.filled(
+                tooltip: '查看出装',
+                icon: const Icon(Icons.layers_outlined),
+                onPressed: builds,
+              )
+            else
+              FilledButton.icon(
+                icon: const Icon(Icons.layers_outlined),
+                label: const Text('查看出装'),
+                onPressed: builds,
+              ),
+          ],
+        ),
+        body: QueryView<ItemCatalog>(
+          query: desk.api.items(),
+          builder: (context, data, _) {
+            final catalog = data.value;
+            return ReadingPage(
+              children: [
+                if (data.failure != null) SyncLine(data),
+                _Overview(hero, article, catalog.weapons[hero.weapon]),
+                gap,
+                Text('英雄技能', style: context.type.titleLarge),
+                gap,
+                if (hero.skills.isEmpty)
+                  const LumaPanel(child: Text('暂未收录技能资料')),
+                for (final (index, key) in hero.skills.indexed) ...[
+                  if (catalog.byName[key] case final skill?)
+                    SkillCard(
+                      skill,
+                      index + 1,
+                      book?.page(key),
+                      key: ValueKey(key),
+                    )
+                  else
+                    LumaPanel(child: Text('技能 ${index + 1} 的资料暂不可用')),
+                  gap,
+                ],
+              ],
+            );
+          },
+        ),
       ),
     );
   }
@@ -175,6 +178,8 @@ class _OverviewState extends State<_Overview> {
             ],
           ),
           if (narrow) ...[const SizedBox(height: 12), actions],
+          if (article != null && article.traits.isNotEmpty)
+            _InnateTraits(article.traits),
           if (lines.isNotEmpty) ...[
             SizedBox(height: context.luma.gap),
             if (expanded == _Section.weapon && article?.weapon != null) ...[
@@ -199,6 +204,53 @@ class _OverviewState extends State<_Overview> {
           ],
         ],
       ),
+    );
+  }
+}
+
+class _InnateTraits extends StatelessWidget {
+  const _InnateTraits(this.traits);
+  final List<String> traits;
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = context.colors.primary;
+    final label = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(Icons.auto_awesome_rounded, size: 17, color: ink),
+        const SizedBox(width: 7),
+        Text(
+          '天生特性',
+          style: context.type.titleSmall?.copyWith(
+            color: ink,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ],
+    );
+    final body = Text(
+      traits.join('\n'),
+      style: context.type.bodyMedium?.copyWith(height: 1.65),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Divider(height: 28, color: context.luma.line),
+        if (MediaQuery.sizeOf(context).width < 650) ...[
+          label,
+          const SizedBox(height: 6),
+          body,
+        ] else
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(padding: const EdgeInsets.only(top: 2), child: label),
+              const SizedBox(width: 20),
+              Expanded(child: body),
+            ],
+          ),
+      ],
     );
   }
 }

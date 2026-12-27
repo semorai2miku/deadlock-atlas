@@ -84,50 +84,51 @@ class _ItemDetailsState extends State<_ItemDetails> {
       insetPadding: EdgeInsets.all(small ? 10 : 24),
       backgroundColor: context.luma.panel,
       constraints: BoxConstraints(maxWidth: wide ? 862 : 524),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: EdgeInsets.fromLTRB(gap, gap, 10, 0),
-            child: _Header(
-              item,
-              article: article,
-              small: small,
-              back: _back.isEmpty ? null : () => _visit(_back.last.item),
+      child: SelectionArea(
+        key: ValueKey(item.id),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: EdgeInsets.fromLTRB(gap, gap, 10, 0),
+              child: _Header(
+                item,
+                article: article,
+                small: small,
+                back: _back.isEmpty ? null : () => _visit(_back.last.item),
+              ),
             ),
-          ),
-          Flexible(
-            child: SingleChildScrollView(
-              key: ValueKey(item.id),
-              padding: EdgeInsets.fromLTRB(gap, 0, gap, gap),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (modes.length > 1)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 16),
-                      child: Wrap(
-                        spacing: 7,
-                        runSpacing: 5,
-                        children: [
-                          for (final value in modes)
-                            ChoiceChip(
-                              label: Text(
-                                value == item.kind ? '基础' : value.title,
+            Flexible(
+              child: SingleChildScrollView(
+                key: ValueKey(item.id),
+                padding: EdgeInsets.fromLTRB(gap, 0, gap, gap),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (modes.length > 1)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 16),
+                        child: Wrap(
+                          spacing: 7,
+                          runSpacing: 5,
+                          children: [
+                            for (final value in modes)
+                              ChoiceChip(
+                                label: Text(
+                                  value == item.kind ? '基础' : value.title,
+                                ),
+                                selected: mode == value,
+                                showCheckmark: false,
+                                onSelected: (_) => setState(
+                                  () => _current = (item: item, mode: value),
+                                ),
                               ),
-                              selected: mode == value,
-                              showCheckmark: false,
-                              onSelected: (_) => setState(
-                                () => _current = (item: item, mode: value),
-                              ),
-                            ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                  Padding(
-                    padding: const EdgeInsets.only(top: 18),
-                    child: SelectionArea(
+                    Padding(
+                      padding: const EdgeInsets.only(top: 18),
                       child: item.isAbility
                           ? SkillCard(item, null, article)
                           : WikiColumns(
@@ -146,14 +147,14 @@ class _ItemDetailsState extends State<_ItemDetails> {
                                   : null,
                             ),
                     ),
-                  ),
-                  if (widget.catalog case final catalog?)
-                    _Relations(item, catalog, _visit),
-                ],
+                    if (widget.catalog case final catalog?)
+                      _Relations(item, catalog, _visit),
+                  ],
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

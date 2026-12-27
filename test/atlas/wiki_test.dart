@@ -17,6 +17,18 @@ void main() {
     addTearDown(book.close);
   });
 
+  test('天生特性单独收录并可检索，比利的轻击与解锁后回弹分开说明', () {
+    final heroes = heroesFrom(jsonDecode(book.catalog('assets/heroes')!.body));
+    final ids = heroes.keys.where(
+      (id) => book.page('hero/$id')!.traits.isNotEmpty,
+    );
+    expect(ids, unorderedEquals([18, 20, 72, 79, 81, 84, 85]));
+    final billy = book.page('hero/72')!;
+    expect(billy.traits.first, contains('不会打断换弹'));
+    expect(billy.traits.last, contains('35%'));
+    expect(book.search('轻击后摇'), contains('hero/72'));
+  });
+
   test('中文维基索引覆盖所有上架物品、英雄、技能与强化，来源指向对应修订', () {
     final heroes = heroesFrom(jsonDecode(book.catalog('assets/heroes')!.body));
     final catalog = itemsFrom(jsonDecode(book.catalog('assets/items')!.body));

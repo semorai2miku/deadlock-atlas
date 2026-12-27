@@ -38,90 +38,92 @@ class _CatalogPageState extends State<CatalogPage> {
                     e.skills.any(matches.contains),
               )
               .toList();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        PageHead(
-          _items ? '物品图鉴' : '英雄图鉴',
-          trailing: SegmentedButton<bool>(
-            showSelectedIcon: false,
-            segments: const [
-              ButtonSegment(value: true, label: Text('物品')),
-              ButtonSegment(value: false, label: Text('英雄')),
-            ],
-            selected: {_items},
-            onSelectionChanged: (selected) => setState(() {
-              _items = selected.first;
-              _filter = '';
-              _text.clear();
-            }),
-          ),
-        ),
-        if (!_items) ...[
-          TextField(
-            controller: _text,
-            onChanged: (value) => setState(() => _filter = value.trim()),
-            decoration: InputDecoration(
-              hintText: '英雄、拼音、技能或武器',
-              prefixIcon: const Icon(Icons.search_rounded),
-              suffixIcon: _text.text.isEmpty
-                  ? null
-                  : IconButton(
-                      tooltip: '清空',
-                      icon: const Icon(Icons.close_rounded),
-                      onPressed: () => setState(() {
-                        _text.clear();
-                        _filter = '';
-                      }),
-                    ),
+    return SelectionArea(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          PageHead(
+            _items ? '物品图鉴' : '英雄图鉴',
+            trailing: SegmentedButton<bool>(
+              showSelectedIcon: false,
+              segments: const [
+                ButtonSegment(value: true, label: Text('物品')),
+                ButtonSegment(value: false, label: Text('英雄')),
+              ],
+              selected: {_items},
+              onSelectionChanged: (selected) => setState(() {
+                _items = selected.first;
+                _filter = '';
+                _text.clear();
+              }),
             ),
           ),
-          SizedBox(height: context.luma.gap),
-        ],
-        if (_items)
-          const Expanded(child: ItemBrowser())
-        else if (desk.heroes.isEmpty)
-          Expanded(
-            child: Center(
-              child: SingleChildScrollView(
-                child: desk.loadingHeroes
-                    ? const LumaStatus.loading()
-                    : LumaStatus.failure(
-                        title: '无法获取英雄图鉴',
-                        retry: () => unawaited(desk.loadHeroes()),
+          if (!_items) ...[
+            TextField(
+              controller: _text,
+              onChanged: (value) => setState(() => _filter = value.trim()),
+              decoration: InputDecoration(
+                hintText: '英雄、拼音、技能或武器',
+                prefixIcon: const Icon(Icons.search_rounded),
+                suffixIcon: _text.text.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: '清空',
+                        icon: const Icon(Icons.close_rounded),
+                        onPressed: () => setState(() {
+                          _text.clear();
+                          _filter = '';
+                        }),
                       ),
               ),
             ),
-          )
-        else ...[
-          if (desk.heroError)
-            TextButton.icon(
-              onPressed: desk.loadHeroes,
-              icon: const Icon(Icons.refresh_rounded),
-              label: const Text('正在显示本地资料，重试更新'),
-            ),
-          Expanded(
-            child: heroes.isEmpty
-                ? const Center(child: Text('没有匹配的英雄'))
-                : _CatalogGrid(
-                    count: heroes.length,
-                    buildTile: (context, index) {
-                      final hero = heroes[index];
-                      return _GridButton(
-                        leading: AtlasImage(
-                          hero.icon,
-                          size: 52,
-                          label: hero.name,
-                          radius: 14,
+            SizedBox(height: context.luma.gap),
+          ],
+          if (_items)
+            const Expanded(child: ItemBrowser())
+          else if (desk.heroes.isEmpty)
+            Expanded(
+              child: Center(
+                child: SingleChildScrollView(
+                  child: desk.loadingHeroes
+                      ? const LumaStatus.loading()
+                      : LumaStatus.failure(
+                          title: '无法获取英雄图鉴',
+                          retry: () => unawaited(desk.loadHeroes()),
                         ),
-                        title: hero.name,
-                        onTap: () => pushPage(context, HeroDetails(hero)),
-                      );
-                    },
-                  ),
-          ),
+                ),
+              ),
+            )
+          else ...[
+            if (desk.heroError)
+              TextButton.icon(
+                onPressed: desk.loadHeroes,
+                icon: const Icon(Icons.refresh_rounded),
+                label: const Text('正在显示本地资料，重试更新'),
+              ),
+            Expanded(
+              child: heroes.isEmpty
+                  ? const Center(child: Text('没有匹配的英雄'))
+                  : _CatalogGrid(
+                      count: heroes.length,
+                      buildTile: (context, index) {
+                        final hero = heroes[index];
+                        return _GridButton(
+                          leading: AtlasImage(
+                            hero.icon,
+                            size: 52,
+                            label: hero.name,
+                            radius: 14,
+                          ),
+                          title: hero.name,
+                          onTap: () => pushPage(context, HeroDetails(hero)),
+                        );
+                      },
+                    ),
+            ),
+          ],
         ],
-      ],
+      ),
     );
   }
 }

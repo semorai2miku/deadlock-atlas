@@ -61,6 +61,7 @@ final class GuideCompiler {
     for (final item in items) item['class_name'] as String: item,
   };
   late final heroNotes = _notes('heroes', 6);
+  late final innates = _notes('innates', 2);
   late final weaponNotes = _notes('weapons', 2);
   late final itemNotes = _notes('items', 2);
   late final introductions = _notes('introductions', 2);
@@ -151,14 +152,26 @@ final class GuideCompiler {
       final weapon = weaponNotes.remove('$id')?.single;
       if (notes == null || weapon == null) throw StateError('英雄尚未校对 $slug');
       final title = data['Name'] as String;
+      final source = fields(snapshot[title])['text'] as String;
+      final hasInnate = RegExp(
+        r'^==\s*Innate\s*==\s*$',
+        multiLine: true,
+        caseSensitive: false,
+      ).hasMatch(source);
+      final traits = innates.remove('$id')?.single.split('/');
+      if (hasInnate != (traits != null)) {
+        throw StateError('请核对 $title 的天生特性章节');
+      }
       final loadout = fields(hero['items']);
-      save(
-        'hero/$id',
-        'hero',
-        hero['name'] as String,
-        title,
-        heroPage(data, notes.first, byKey[loadout['weapon_primary']]!, weapon),
-      );
+      save('hero/$id', 'hero', hero['name'] as String, title, {
+        ...heroPage(
+          data,
+          notes.first,
+          byKey[loadout['weapon_primary']]!,
+          weapon,
+        ),
+        'traits': ?traits,
+      });
       included.add(loadout['weapon_primary'] as String);
       for (var n = 1; n <= 4; n++) {
         final card = fields(fields(abilities[slug])['$n']);
@@ -202,12 +215,13 @@ final class GuideCompiler {
         ...itemPage(card, item, itemNotes.remove(key)?.single),
       });
     }
-    if (weaponNotes.isNotEmpty ||
+    if (innates.isNotEmpty ||
+        weaponNotes.isNotEmpty ||
         itemNotes.isNotEmpty ||
         heroNotes.isNotEmpty ||
         introductions.isNotEmpty) {
       throw StateError(
-        '有尚未匹配的中文资料 ${itemNotes.keys} ${heroNotes.keys} ${introductions.keys}',
+        '有尚未匹配的中文资料 ${itemNotes.keys} ${heroNotes.keys} ${innates.keys} ${introductions.keys}',
       );
     }
 
