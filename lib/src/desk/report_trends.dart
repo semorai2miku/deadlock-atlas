@@ -2,6 +2,7 @@ import 'package:luma/luma_ui.dart';
 import 'package:luma/src/atlas/reports.dart';
 import 'package:luma/src/desk/report_widgets.dart';
 import 'package:luma/src/desk/widgets.dart';
+import 'package:luma/src/l10n/strings.dart';
 import 'package:material_ui/material_ui.dart';
 
 class ReportTrends extends StatefulWidget {
@@ -33,7 +34,11 @@ class _ReportTrendsState extends State<ReportTrends> {
                 children: [
                   for (final metric in TrendMetric.values)
                     ChoiceChip(
-                      label: Text(metric.label),
+                      label: Text(
+                        metric == TrendMetric.damage
+                            ? context.l10n.playerDamage
+                            : context.l10n.netWorth,
+                      ),
                       showCheckmark: false,
                       selected: _metric == metric,
                       onSelected: (_) => setState(() => _metric = metric),
@@ -42,7 +47,7 @@ class _ReportTrendsState extends State<ReportTrends> {
               ),
               const SizedBox(height: 12),
               if (points.isEmpty)
-                const Text('暂无完整采样')
+                Text(context.l10n.noSamplesFull)
               else
                 _TrendChart(points, key: ValueKey((match, _metric))),
             ],
@@ -50,20 +55,28 @@ class _ReportTrendsState extends State<ReportTrends> {
         ),
         SizedBox(height: context.luma.gap),
         LumaPanel(
-          title: '结算对比',
+          title: context.l10n.finalStats,
           child: Column(
             children: [
               const Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [TeamLabel(0), TeamLabel(1)],
               ),
-              _Comparison(match, '经济', (p) => p.performance.souls),
-              _Comparison(match, '玩家伤害', (p) => p.damage),
-              _Comparison(match, '目标伤害', (p) => p.combat.objective),
-              _Comparison(match, '承受伤害', (p) => p.taken),
-              _Comparison(match, '治疗', (p) => p.healing),
-              _Comparison(match, '正补', (p) => p.lastHits),
-              _Comparison(match, '反补', (p) => p.denies),
+              _Comparison(
+                match,
+                context.l10n.netWorth,
+                (p) => p.performance.souls,
+              ),
+              _Comparison(match, context.l10n.playerDamage, (p) => p.damage),
+              _Comparison(
+                match,
+                context.l10n.objectDamage,
+                (p) => p.combat.objective,
+              ),
+              _Comparison(match, context.l10n.damageTaken, (p) => p.taken),
+              _Comparison(match, context.l10n.healing, (p) => p.healing),
+              _Comparison(match, context.l10n.lastHits, (p) => p.lastHits),
+              _Comparison(match, context.l10n.denies, (p) => p.denies),
             ],
           ),
         ),
@@ -118,17 +131,20 @@ class _TrendChartState extends State<_TrendChart> {
           children: [
             Text(durationText(point.time), style: text),
             Text(
-              '队伍 1  ${amount(values.first)}',
+              context.l10n.teamOneValue(amount(values.first)),
               style: text?.copyWith(color: one),
             ),
             Text(
-              '队伍 2  ${amount(values.second)}',
+              context.l10n.teamTwoValue(amount(values.second)),
               style: text?.copyWith(color: two),
             ),
             Text(
               diff == 0
-                  ? '双方持平'
-                  : '${sideName(diff > 0 ? 0 : 1)}领先 ${amount(diff.abs())}',
+                  ? context.l10n.tied
+                  : context.l10n.teamLead(
+                      sideName(context, diff > 0 ? 0 : 1),
+                      amount(diff.abs()),
+                    ),
               style: context.type.bodySmall,
             ),
           ],
@@ -138,10 +154,13 @@ class _TrendChartState extends State<_TrendChart> {
           LayoutBuilder(
             builder: (context, box) {
               void pick(Offset offset) => _point(offset.dx / box.maxWidth);
-              String spoken(TeamSample sample) =>
-                  '${durationText(sample.time)}，队伍一 ${sample.values.first}，队伍二 ${sample.values.second}';
+              String spoken(TeamSample sample) => context.l10n.trendPoint(
+                durationText(sample.time),
+                sample.values.first,
+                sample.values.second,
+              );
               return Semantics(
-                label: '双方采样趋势，共 ${points.length} 个时刻',
+                label: context.l10n.trendChart(points.length),
                 value: spoken(point),
                 increasedValue: current + 1 < points.length
                     ? spoken(points[current + 1])
@@ -197,7 +216,7 @@ class _TrendChartState extends State<_TrendChart> {
           Row(
             children: [
               IconButton(
-                tooltip: '上个采样',
+                tooltip: context.l10n.prevSample,
                 onPressed: current > 0
                     ? () => setState(() => _index = current - 1)
                     : null,
@@ -212,7 +231,7 @@ class _TrendChartState extends State<_TrendChart> {
                 ),
               ),
               IconButton(
-                tooltip: '下个采样',
+                tooltip: context.l10n.nextSample,
                 onPressed: current + 1 < points.length
                     ? () => setState(() => _index = current + 1)
                     : null,

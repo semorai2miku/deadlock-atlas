@@ -7,6 +7,7 @@ import 'package:luma/src/deadlock/query.dart';
 import 'package:luma/src/desk/sample_widgets.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/desk/widgets.dart';
+import 'package:luma/src/l10n/strings.dart';
 import 'package:material_ui/material_ui.dart';
 
 class CommunityGuides extends StatefulWidget {
@@ -80,9 +81,9 @@ class _CommunityGuidesState extends State<CommunityGuides> {
                 textInputAction: TextInputAction.search,
                 onSubmitted: (_) => _submit(),
                 decoration: InputDecoration(
-                  hintText: '方案名或出装 ID',
+                  hintText: context.l10n.buildHint,
                   prefixIcon: IconButton(
-                    tooltip: '搜索出装',
+                    tooltip: context.l10n.searchBuilds,
                     onPressed: _submit,
                     icon: const Icon(Icons.search_rounded, size: 20),
                   ),
@@ -92,7 +93,7 @@ class _CommunityGuidesState extends State<CommunityGuides> {
                         value.text.isEmpty && _term.isEmpty
                         ? const SizedBox.shrink()
                         : IconButton(
-                            tooltip: '清空出装搜索',
+                            tooltip: context.l10n.clearBuildSearch,
                             onPressed: () {
                               _search.clear();
                               _submit();
@@ -117,7 +118,9 @@ class _CommunityGuidesState extends State<CommunityGuides> {
                 value: _order,
                 width: 136,
                 options: BuildOrder.values,
-                label: (order) => order == BuildOrder.newest ? '最近更新' : '本周收藏',
+                label: (order) => order == BuildOrder.newest
+                    ? context.l10n.recentUpdates
+                    : context.l10n.weeklyFavorites,
                 onChanged: (order) => setState(() {
                   _order = order;
                   _page = 0;
@@ -125,7 +128,7 @@ class _CommunityGuidesState extends State<CommunityGuides> {
               ),
             ],
             IconButton(
-              tooltip: '刷新社区方案',
+              tooltip: context.l10n.refreshBuilds,
               icon: const Icon(Icons.refresh_rounded),
               onPressed: () => setState(() {
                 _revision++;
@@ -178,7 +181,9 @@ class _CommunityGuidesState extends State<CommunityGuides> {
               ? Center(
                   child: SingleChildScrollView(
                     child: LumaStatus.empty(
-                      title: id == null ? '没有符合条件的社区方案' : '找不到这个出装 ID',
+                      title: id == null
+                          ? context.l10n.emptyCommunity
+                          : context.l10n.buildMissing,
                     ),
                   ),
                 )
@@ -230,13 +235,13 @@ class _CommunityGuidesState extends State<CommunityGuides> {
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
               IconButton(
-                tooltip: '上一页',
+                tooltip: context.l10n.previousPage,
                 icon: const Icon(Icons.chevron_left_rounded),
                 onPressed: _page > 0 ? () => setState(() => _page--) : null,
               ),
               Text('${_page + 1}'),
               IconButton(
-                tooltip: '下一页',
+                tooltip: context.l10n.nextPage,
                 icon: const Icon(Icons.chevron_right_rounded),
                 onPressed: hasNext ? () => setState(() => _page++) : null,
               ),
@@ -255,7 +260,7 @@ class GuideIdButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => TextButton.icon(
     key: ValueKey('copy-guide-$id'),
-    label: Text('${original ? '原方案 ' : ''}ID $id'),
+    label: Text('${original ? context.l10n.originalBuildPrefix : ''}ID $id'),
     icon: const Icon(Icons.copy_rounded, size: 15),
     onPressed: () async {
       try {
@@ -263,11 +268,11 @@ class GuideIdButton extends StatelessWidget {
         if (context.mounted) {
           notifyUser(
             context,
-            original ? '已复制原方案 ID，个人修改需写入私人出装' : '已复制出装 ID，可在游戏的出装搜索框粘贴',
+            original ? context.l10n.originalCopied : context.l10n.idCopied,
           );
         }
       } on PlatformException {
-        if (context.mounted) notifyUser(context, '无法访问剪贴板');
+        if (context.mounted) notifyUser(context, context.l10n.clipboardError);
       }
     },
   );
@@ -302,14 +307,24 @@ class _BuildTile extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          guide.title.isEmpty ? '出装 #${guide.id}' : guide.title,
+                          guide.title.isEmpty
+                              ? context.l10n.buildNumber(guide.id)
+                              : guide.title,
                           style: context.type.titleMedium,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
                         const SizedBox(height: 3),
                         Text(
-                          '${desk.heroName(guide.hero)}  ·  ${guide.sections.length} 组装备${updated == null ? '' : '  ·  ${dateText(updated, withYear: true)} 更新'}',
+                          context.l10n.communityMeta(
+                            desk.heroName(guide.hero),
+                            guide.sections.length,
+                            updated == null
+                                ? ''
+                                : context.l10n.updatedSuffix(
+                                    dateText(updated, withYear: true),
+                                  ),
+                          ),
                           style: context.type.bodySmall,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -337,7 +352,9 @@ class _BuildTile extends StatelessWidget {
                         child: Tooltip(
                           message: part.name,
                           child: Text(
-                            part.name.isEmpty ? '第 ${i + 1} 组' : part.name,
+                            part.name.isEmpty
+                                ? context.l10n.groupNumber(i + 1)
+                                : part.name,
                             style: context.type.labelMedium,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -399,7 +416,7 @@ class _BuildTile extends StatelessWidget {
                       ),
                       const SizedBox(width: 5),
                       Text(
-                        '${amount(guide.favorites)} 周收藏',
+                        context.l10n.favoriteCount(amount(guide.favorites)),
                         style: context.type.bodySmall,
                       ),
                     ],
@@ -429,7 +446,7 @@ class GuideSkills extends StatelessWidget {
         for (final (order, id) in ids.indexed)
           if (items.byId[id] case final item?)
             Tooltip(
-              message: '第 ${order + 1} 步 · ${item.name}',
+              message: context.l10n.purchaseStep(order + 1, item.name),
               child: Stack(
                 children: [
                   ItemIcon(item, size: 41),
@@ -463,13 +480,13 @@ class GuideSkills extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (guide.unlocks.isNotEmpty) ...[
-            Text('技能解锁', style: context.type.titleSmall),
+            Text(context.l10n.skillUnlocks, style: context.type.titleSmall),
             const SizedBox(height: 8),
             steps(guide.unlocks),
           ],
           if (guide.levels.isNotEmpty) ...[
             const SizedBox(height: 12),
-            Text('升级顺序', style: context.type.titleSmall),
+            Text(context.l10n.upgradeOrder, style: context.type.titleSmall),
             const SizedBox(height: 8),
             steps(guide.levels),
           ],

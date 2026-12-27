@@ -9,6 +9,7 @@ import 'package:luma/src/desk/profile.dart';
 import 'package:luma/src/desk/report_widgets.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/desk/widgets.dart';
+import 'package:luma/src/l10n/strings.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// 个人结算来自同一份比赛记录，在图鉴下载前也可使用。
@@ -36,7 +37,7 @@ class ReportEquipment extends StatelessWidget {
       _PlayerTotals(data, player),
       SizedBox(height: gap),
       if (player.items.isEmpty)
-        const LumaPanel(child: Text('本场没有公开这位玩家的装备或加点记录。'))
+        LumaPanel(child: Text(context.l10n.noPlayerLoadout))
       else
         QueryView<ItemCatalog>(
           query: AtlasScope.of(context).api.items(),
@@ -48,7 +49,7 @@ class ReportEquipment extends StatelessWidget {
             playhead: playhead,
           ),
           fallback: (context, error, retry) => LumaPanel(
-            title: '购买与加点记录',
+            title: context.l10n.purchasesAndSkills,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -57,10 +58,17 @@ class ReportEquipment extends StatelessWidget {
                 else
                   TextButton(
                     onPressed: retry,
-                    child: Text('${messageFor(context, error)}，重试图鉴'),
+                    child: Text(
+                      context.l10n.retryWiki(messageFor(context, error)),
+                    ),
                   ),
                 for (final change in player.items)
-                  Text('${durationText(change.time)}    资源 #${change.id}'),
+                  Text(
+                    context.l10n.unknownEvent(
+                      durationText(change.time),
+                      change.id,
+                    ),
+                  ),
               ],
             ),
           ),
@@ -111,7 +119,7 @@ class _PlayerTotals extends StatelessWidget {
               if (account != null)
                 TextButton(
                   onPressed: () => openPlayerHistory(context, account),
-                  child: const Text('玩家战绩'),
+                  child: Text(context.l10n.playerMatches),
                 ),
             ],
           ),
@@ -119,17 +127,20 @@ class _PlayerTotals extends StatelessWidget {
           AttributeGrid(
             [
               stat('K / D / A', p.performance.kda),
-              stat('经济', amount(p.performance.souls)),
-              stat('玩家伤害', amount(p.damage)),
-              stat('目标伤害', amount(p.combat.objective)),
-              stat('承受伤害', amount(p.taken)),
-              stat('治疗', amount(p.healing)),
-              stat('命中率', percentText(p.combat.accuracy)),
-              stat('爆头率', percentText(p.combat.headshots)),
-              stat('正补 / 反补', '${amount(p.lastHits)} / ${amount(p.denies)}'),
-              stat('队友治疗', amount(p.teamHealing)),
-              stat('提供屏障', amount(p.shielding)),
-              stat('减免伤害', amount(p.mitigated)),
+              stat(context.l10n.netWorth, amount(p.performance.souls)),
+              stat(context.l10n.playerDamage, amount(p.damage)),
+              stat(context.l10n.objectDamage, amount(p.combat.objective)),
+              stat(context.l10n.damageTaken, amount(p.taken)),
+              stat(context.l10n.healing, amount(p.healing)),
+              stat(context.l10n.hitRate, percentText(p.combat.accuracy)),
+              stat(context.l10n.headshotRate, percentText(p.combat.headshots)),
+              stat(
+                context.l10n.lastHitsDenies,
+                '${amount(p.lastHits)} / ${amount(p.denies)}',
+              ),
+              stat(context.l10n.healingAllies, amount(p.teamHealing)),
+              stat(context.l10n.barriers, amount(p.shielding)),
+              stat(context.l10n.mitigated, amount(p.mitigated)),
             ],
             minWidth: 130,
             dense: true,
@@ -140,14 +151,21 @@ class _PlayerTotals extends StatelessWidget {
             runSpacing: 4,
             children: [
               Text(
-                '参团率  ${percentText(data.match.participation(p))}      每分钟经济  ${amount(data.match.soulsPerMinute(p))}',
+                context.l10n.participantMeta(
+                  percentText(data.match.participation(p)),
+                  amount(data.match.soulsPerMinute(p)),
+                ),
                 style: context.type.bodySmall,
               ),
               if (p.bulletKills != null ||
                   p.abilityKills != null ||
                   p.meleeKills != null)
                 Text(
-                  '击杀来源    子弹 ${p.bulletKills ?? '—'}    技能 ${p.abilityKills ?? '—'}    近战 ${p.meleeKills ?? '—'}',
+                  context.l10n.killBreakdown(
+                    p.bulletKills ?? '—',
+                    p.abilityKills ?? '—',
+                    p.meleeKills ?? '—',
+                  ),
                   style: context.type.bodySmall,
                 ),
             ],
@@ -215,7 +233,7 @@ class _ItemHistoryState extends State<_ItemHistory> {
         SizedBox(height: context.luma.gap),
         LumaPanel(
           key: const Key('purchase-log'),
-          title: '购买与加点记录',
+          title: context.l10n.purchasesAndSkills,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -226,9 +244,9 @@ class _ItemHistoryState extends State<_ItemHistory> {
                   for (final group in _Group.values)
                     ChoiceChip(
                       label: Text(switch (group) {
-                        _Group.all => '全部',
-                        _Group.items => '只看装备',
-                        _Group.skills => '只看技能',
+                        _Group.all => context.l10n.all,
+                        _Group.items => context.l10n.onlyItems,
+                        _Group.skills => context.l10n.onlySkills,
                       }),
                       selected: _filter == group,
                       showCheckmark: false,
@@ -237,7 +255,7 @@ class _ItemHistoryState extends State<_ItemHistory> {
                 ],
               ),
               const SizedBox(height: 10),
-              if (history.isEmpty) const Text('暂无这类记录'),
+              if (history.isEmpty) Text(context.l10n.noSuchRecords),
               for (final event in history) _EventLine(event, widget.catalog),
             ],
           ),
@@ -255,9 +273,9 @@ class _EventLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final entry = catalog.byId[event.id];
-    final name = entry?.name ?? '资源 #${event.id}';
+    final name = entry?.name ?? context.l10n.unknownResource(event.id);
     final target = catalog.byId[event.imbued];
-    final label = event.type.label;
+    final label = event.type.label(context);
     return InkWell(
       onTap: entry == null
           ? null

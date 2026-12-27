@@ -805,5 +805,398 @@
         "type": "Object"
       }
     }
-  }
+  },
+  "itemGained": "获得",
+  "empowered": "强化",
+  "unlock": "解锁",
+  "assignPoint": "加点",
+  "remove": "移除",
+  "event": "记录",
+  "previousChange": "上个变动",
+  "nextChange": "下个变动",
+  "matchTime": "对局时间",
+  "lastChange": "已是最后一条",
+  "start": "开局",
+  "abilityOrder": "技能加点",
+  "upgrade": "升级",
+  "noSkillLog": "本场没有公开加点记录",
+  "unknownResource": "资源 #{id}",
+  "@unknownResource": {
+    "placeholders": {
+      "id": {
+        "type": "Object"
+      }
+    }
+  },
+  "heldItems": "持有装备  ·  {count}",
+  "@heldItems": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "playersUnavailable": "暂未公开参赛者数据",
+  "playersMissing": "部分参赛资料未公开",
+  "playerHero": "玩家 / 英雄",
+  "participation": "参团率",
+  "soulsPerMin": "每分经济",
+  "playerDamage": "玩家伤害",
+  "taken": "承伤",
+  "healing": "治疗",
+  "lastHitsDenies": "正补 / 反补",
+  "rankMissing": "暂无段位资料",
+  "recentRanked": "近期天梯",
+  "entryRank": "入场段位",
+  "unranked": "未定级",
+  "teamKills": "击杀  {value}",
+  "@teamKills": {
+    "placeholders": {
+      "value": {
+        "type": "Object"
+      }
+    }
+  },
+  "teamSouls": "经济  {value}",
+  "@teamSouls": {
+    "placeholders": {
+      "value": {
+        "type": "Object"
+      }
+    }
+  },
+  "teamDamage": "伤害  {value}",
+  "@teamDamage": {
+    "placeholders": {
+      "value": {
+        "type": "Object"
+      }
+    }
+  },
+  "playerDataTooltip": "查看{name}的本局数据、装备与技能",
+  "@playerDataTooltip": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "noPlayerLoadout": "本场没有公开这位玩家的装备或加点记录。",
+  "purchasesAndSkills": "购买与加点记录",
+  "damageTaken": "承受伤害",
+  "hitRate": "命中率",
+  "headshotRate": "爆头率",
+  "healingAllies": "队友治疗",
+  "barriers": "提供屏障",
+  "mitigated": "减免伤害",
+  "onlyItems": "只看装备",
+  "onlySkills": "只看技能",
+  "noSuchRecords": "暂无这类记录",
+  "retryWiki": "{error}，重试图鉴",
+  "@retryWiki": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "unknownEvent": "{time}    资源 #{id}",
+  "@unknownEvent": {
+    "placeholders": {
+      "time": {
+        "type": "Object"
+      },
+      "id": {
+        "type": "Object"
+      }
+    }
+  },
+  "participantMeta": "参团率  {rate}      每分钟经济  {amount}",
+  "@participantMeta": {
+    "placeholders": {
+      "rate": {
+        "type": "Object"
+      },
+      "amount": {
+        "type": "Object"
+      }
+    }
+  },
+  "killBreakdown": "击杀来源    子弹 {bullets}    技能 {abilities}    近战 {melee}",
+  "@killBreakdown": {
+    "placeholders": {
+      "bullets": {
+        "type": "Object"
+      },
+      "abilities": {
+        "type": "Object"
+      },
+      "melee": {
+        "type": "Object"
+      }
+    }
+  },
+  "copyMatchId": "复制比赛号",
+  "matchIdCopied": "已复制比赛号",
+  "noReport": "暂未收录这场比赛",
+  "scoreboard": "战绩总览",
+  "itemsAndSkills": "装备与技能",
+  "economyAndDamage": "经济与伤害",
+  "timeline": "时间线",
+  "noProfile": "暂无个人资料",
+  "kills": "击杀",
+  "round": "回合",
+  "refreshMatch": "刷新对局",
+  "matchId": "对局 #{id}",
+  "@matchId": {
+    "placeholders": {
+      "id": {
+        "type": "Object"
+      }
+    }
+  },
+  "allEvents": "全部事件",
+  "objectives": "地图目标",
+  "killsAndDeaths": "击杀与死亡",
+  "noEvents": "暂无这类公开事件",
+  "guardian": "守卫",
+  "walker": "行者",
+  "baseGuardian": "基地守卫",
+  "shrine": "神龛",
+  "patron": "守护神",
+  "core": "核心",
+  "structure": "建筑",
+  "midBossFell": "中立首领被击败",
+  "killedMidBoss": "击败中立首领",
+  "killed": "击败",
+  "died": "阵亡",
+  "onlyShow": "只看{target}",
+  "@onlyShow": {
+    "placeholders": {
+      "target": {
+        "type": "Object"
+      }
+    }
+  },
+  "destroyed": "{target}被摧毁",
+  "@destroyed": {
+    "placeholders": {
+      "target": {
+        "type": "Object"
+      }
+    }
+  },
+  "bonus": "{side}获得奖励",
+  "@bonus": {
+    "placeholders": {
+      "side": {
+        "type": "Object"
+      }
+    }
+  },
+  "deadFor": "阵亡 {seconds} 秒",
+  "@deadFor": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "noSamplesFull": "暂无完整采样",
+  "finalStats": "结算对比",
+  "lastHits": "正补",
+  "denies": "反补",
+  "tied": "双方持平",
+  "prevSample": "上个采样",
+  "nextSample": "下个采样",
+  "teamOneValue": "队伍 1  {value}",
+  "@teamOneValue": {
+    "placeholders": {
+      "value": {
+        "type": "Object"
+      }
+    }
+  },
+  "teamTwoValue": "队伍 2  {value}",
+  "@teamTwoValue": {
+    "placeholders": {
+      "value": {
+        "type": "Object"
+      }
+    }
+  },
+  "teamLead": "{team}领先 {amount}",
+  "@teamLead": {
+    "placeholders": {
+      "team": {
+        "type": "Object"
+      },
+      "amount": {
+        "type": "Object"
+      }
+    }
+  },
+  "trendPoint": "{time}，队伍一 {first}，队伍二 {second}",
+  "@trendPoint": {
+    "placeholders": {
+      "time": {
+        "type": "Object"
+      },
+      "first": {
+        "type": "Object"
+      },
+      "second": {
+        "type": "Object"
+      }
+    }
+  },
+  "trendChart": "双方采样趋势，共 {count} 个时刻",
+  "@trendChart": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "anonymous": "匿名玩家",
+  "firstTeam": "队伍 1",
+  "secondTeam": "队伍 2",
+  "noTeam": "未分队",
+  "profileLink": "\n查看玩家战绩",
+  "buildHint": "方案名或出装 ID",
+  "searchBuilds": "搜索出装",
+  "clearBuildSearch": "清空出装搜索",
+  "recentUpdates": "最近更新",
+  "weeklyFavorites": "本周收藏",
+  "refreshBuilds": "刷新社区方案",
+  "emptyCommunity": "没有符合条件的社区方案",
+  "buildMissing": "找不到这个出装 ID",
+  "originalBuildPrefix": "原方案 ",
+  "originalCopied": "已复制原方案 ID，个人修改需写入私人出装",
+  "idCopied": "已复制出装 ID，可在游戏的出装搜索框粘贴",
+  "clipboardError": "无法访问剪贴板",
+  "skillUnlocks": "技能解锁",
+  "upgradeOrder": "升级顺序",
+  "buildNumber": "出装 #{id}",
+  "@buildNumber": {
+    "placeholders": {
+      "id": {
+        "type": "Object"
+      }
+    }
+  },
+  "communityMeta": "{hero}  ·  {count} 组装备{suffix}",
+  "@communityMeta": {
+    "placeholders": {
+      "hero": {
+        "type": "Object"
+      },
+      "count": {
+        "type": "int"
+      },
+      "suffix": {
+        "type": "Object"
+      }
+    }
+  },
+  "updatedSuffix": "  ·  {date} 更新",
+  "@updatedSuffix": {
+    "placeholders": {
+      "date": {
+        "type": "Object"
+      }
+    }
+  },
+  "groupNumber": "第 {n} 组",
+  "@groupNumber": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "favoriteCount": "{value} 周收藏",
+  "@favoriteCount": {
+    "placeholders": {
+      "value": {
+        "type": "Object"
+      }
+    }
+  },
+  "purchaseStep": "第 {n} 步 · {item}",
+  "@purchaseStep": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "item": {
+        "type": "Object"
+      }
+    }
+  },
+  "communityBuilds": "社区出装",
+  "favorites": "我的收藏",
+  "noSavedGuides": "还没有保存的方案",
+  "deleteBuildTitle": "删除本地出装？",
+  "deleteBuildDetails": "个人调整和备注将一并删除。",
+  "saveError": "无法保存，请稍后重试",
+  "localDeleted": "已删除本机副本",
+  "changesSaved": "已保存修改",
+  "savedToFavorites": "已保存到「我的收藏」",
+  "discardTitle": "放弃未保存的修改？",
+  "unsavedBuild": "购买顺序和备注还没有保存。",
+  "discard": "放弃修改",
+  "myBuilds": "我的出装",
+  "deleteLocal": "删除本机副本",
+  "editCopy": "编辑我的副本",
+  "saveChanges": "保存修改",
+  "saveHere": "保存到本机",
+  "myNotes": "我的备注",
+  "itemsMissing": "装备名称暂时不可用，点击重试",
+  "equipment": "装备",
+  "buyEarlier": "提前购买",
+  "buyLater": "延后购买",
+  "savedMeta": "{hero}  ·  {count} 组装备",
+  "@savedMeta": {
+    "placeholders": {
+      "hero": {
+        "type": "Object"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "refreshNews": "检查公告更新",
+  "newsSearch": "搜索公告标题和中英文正文",
+  "noSearchResults": "没有找到相关内容",
+  "noCachedNotes": "暂无本地日志",
+  "storageError": "本地存储异常",
+  "checking": "检查更新中",
+  "offlineNotes": "暂时无法联网，显示本机记录",
+  "steamNewsError": "Steam 暂不可用，显示本地中文公告",
+  "versionListError": "版本目录暂不可用",
+  "officialChinese": "官方中文",
+  "patchDetails": "更新详情",
+  "checkingUpdates": "正在检查更新",
+  "noNews": "暂无官方公告",
+  "savedNewsOnly": "暂时无法同步，显示已保存的公告。",
+  "newsCount": "{count} 条公告",
+  "@newsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "steamEnglish": "Steam 英文",
+  "officialForum": "官方论坛",
+  "browserError": "无法打开浏览器",
+  "copyLink": "复制链接",
+  "steamChinese": "Steam 官方中文",
+  "savedLocally": "已保存在本机",
+  "compareEnglish": "对照英文",
+  "readChinese": "阅读中文",
+  "readSource": "查看原文",
+  "mediaOnly": "这条公告主要包含图片或视频。"
 }

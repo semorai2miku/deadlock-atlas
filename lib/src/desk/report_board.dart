@@ -1,11 +1,13 @@
 import 'package:luma/luma_ui.dart';
 import 'package:luma/src/atlas/matches.dart';
 import 'package:luma/src/atlas/reports.dart';
+import 'package:luma/src/desk/game_labels.dart';
 import 'package:luma/src/desk/profile.dart';
 import 'package:luma/src/desk/rank_icon.dart';
 import 'package:luma/src/desk/report_widgets.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/desk/widgets.dart';
+import 'package:luma/src/l10n/strings.dart';
 import 'package:material_ui/material_ui.dart';
 
 class MatchBoard extends StatelessWidget {
@@ -16,7 +18,9 @@ class MatchBoard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final match = data.match;
-    if (match.players.isEmpty) return const ReportEmpty('暂未公开参赛者数据');
+    if (match.players.isEmpty) {
+      return ReportEmpty(context.l10n.playersUnavailable);
+    }
     if ((match.kind == MatchKind.casual || match.kind == MatchKind.brawl) &&
         match.accounts.isNotEmpty &&
         match.accounts.length <= 24) {
@@ -37,7 +41,10 @@ class MatchBoard extends StatelessWidget {
         if (!match.complete)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
-            child: Text('部分参赛资料未公开', style: context.type.bodySmall),
+            child: Text(
+              context.l10n.playersMissing,
+              style: context.type.bodySmall,
+            ),
           ),
         for (final side in [0, 1, -1])
           if (match.team(side).isNotEmpty)
@@ -77,21 +84,25 @@ class _TeamTable extends StatelessWidget {
                 TeamLabel(side),
                 if (match.winner != null && side >= 0)
                   Text(
-                    won ? '胜利' : '失败',
+                    won ? context.l10n.victory : context.l10n.defeat,
                     style: context.type.titleSmall?.copyWith(
                       color: won ? winColor(context) : lossColor(context),
                     ),
                   ),
                 Text(
-                  '击杀  ${amount(match.kills(side))}',
+                  context.l10n.teamKills(amount(match.kills(side))),
                   style: context.type.bodyMedium,
                 ),
                 Text(
-                  '经济  ${amount(match.total(side, (p) => p.performance.souls))}',
+                  context.l10n.teamSouls(
+                    amount(match.total(side, (p) => p.performance.souls)),
+                  ),
                   style: context.type.bodyMedium,
                 ),
                 Text(
-                  '伤害  ${amount(match.total(side, (p) => p.damage))}',
+                  context.l10n.teamDamage(
+                    amount(match.total(side, (p) => p.damage)),
+                  ),
                   style: context.type.bodyMedium,
                 ),
               ],
@@ -103,7 +114,7 @@ class _TeamTable extends StatelessWidget {
               final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
               final rankWidth = (50 * scale).clamp(40.0, 82.0);
               final width = (limits.maxWidth - rankWidth) / scale;
-              final columns = _columns(width, match);
+              final columns = _columns(context, width, match);
               final cells = columns.fold(0.0, (sum, c) => sum + c.width);
               // 姓名区域不随大窗口无限延伸，空白和数值都属于本场明细。
               final nameWidth = ((width - cells) * scale - 40).clamp(
@@ -121,7 +132,7 @@ class _TeamTable extends StatelessWidget {
                           child: Padding(
                             padding: const EdgeInsets.only(left: 9),
                             child: Text(
-                              '玩家 / 英雄',
+                              context.l10n.playerHero,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: context.type.bodySmall,
@@ -131,7 +142,7 @@ class _TeamTable extends StatelessWidget {
                         SizedBox(
                           width: rankWidth,
                           child: Text(
-                            '段位',
+                            context.l10n.rank,
                             textAlign: TextAlign.center,
                             maxLines: 1,
                             style: context.type.bodySmall,
@@ -170,7 +181,11 @@ typedef _Column = ({
 });
 
 /// 优先保留玩家、战绩和查看装备入口。窄窗口的其余数据在个人明细中显示。
-List<_Column> _columns(double width, MatchReport match) => [
+List<_Column> _columns(
+  BuildContext context,
+  double width,
+  MatchReport match,
+) => [
   if (width >= 210)
     (
       label: 'K / D / A',
@@ -179,29 +194,56 @@ List<_Column> _columns(double width, MatchReport match) => [
     ),
   if (width >= 1040)
     (
-      label: '参团率',
+      label: context.l10n.participation,
       width: 68.0,
       read: (p) => percentText(match.participation(p)),
     ),
   if (width >= 362)
-    (label: '经济', width: 78.0, read: (p) => amount(p.performance.souls)),
+    (
+      label: context.l10n.netWorth,
+      width: 78.0,
+      read: (p) => amount(p.performance.souls),
+    ),
   if (width >= 1100)
-    (label: '每分经济', width: 80.0, read: (p) => amount(match.soulsPerMinute(p))),
-  if (width >= 444) (label: '玩家伤害', width: 83.0, read: (p) => amount(p.damage)),
+    (
+      label: context.l10n.soulsPerMin,
+      width: 80.0,
+      read: (p) => amount(match.soulsPerMinute(p)),
+    ),
+  if (width >= 444)
+    (
+      label: context.l10n.playerDamage,
+      width: 83.0,
+      read: (p) => amount(p.damage),
+    ),
   if (width >= 540)
-    (label: '目标伤害', width: 81.0, read: (p) => amount(p.combat.objective)),
-  if (width >= 633) (label: '承伤', width: 79.0, read: (p) => amount(p.taken)),
-  if (width >= 715) (label: '治疗', width: 76.0, read: (p) => amount(p.healing)),
+    (
+      label: context.l10n.objectDamage,
+      width: 81.0,
+      read: (p) => amount(p.combat.objective),
+    ),
+  if (width >= 633)
+    (label: context.l10n.taken, width: 79.0, read: (p) => amount(p.taken)),
+  if (width >= 715)
+    (label: context.l10n.healing, width: 76.0, read: (p) => amount(p.healing)),
   if (width >= 820)
     (
-      label: '正补 / 反补',
+      label: context.l10n.lastHitsDenies,
       width: 96.0,
       read: (p) => '${p.lastHits ?? '—'} / ${p.denies ?? '—'}',
     ),
   if (width >= 900)
-    (label: '命中', width: 68.0, read: (p) => percentText(p.combat.accuracy)),
+    (
+      label: context.l10n.accuracy,
+      width: 68.0,
+      read: (p) => percentText(p.combat.accuracy),
+    ),
   if (width >= 980)
-    (label: '爆头', width: 68.0, read: (p) => percentText(p.combat.headshots)),
+    (
+      label: context.l10n.headshot,
+      width: 68.0,
+      read: (p) => percentText(p.combat.headshots),
+    ),
 ];
 
 class _Cell extends StatelessWidget {
@@ -284,7 +326,9 @@ class _BoardLine extends StatelessWidget {
             ),
             Expanded(
               child: Tooltip(
-                message: '查看${data.name(player)}的本局数据、装备与技能',
+                message: context.l10n.playerDataTooltip(
+                  data.name(context, player),
+                ),
                 child: InkWell(
                   key: ValueKey('report-inspect-$index'),
                   onTap: () => inspect(player),
@@ -332,10 +376,18 @@ class _RankBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final rank = entry ?? recent;
     if (rank == null) {
-      return Text('—', style: context.type.bodySmall, semanticsLabel: '暂无段位资料');
+      return Text(
+        '—',
+        style: context.type.bodySmall,
+        semanticsLabel: context.l10n.rankMissing,
+      );
     }
-    final source = entry == null ? '近期天梯' : '入场段位';
-    final name = rank.tier == 0 ? '未定级' : rank.name;
+    final source = entry == null
+        ? context.l10n.recentRanked
+        : context.l10n.entryRank;
+    final name = rank.tier == 0
+        ? context.l10n.unranked
+        : context.l10n.rankName(rank);
     return Tooltip(message: '$source · $name', child: RankIcon(rank, size: 34));
   }
 }

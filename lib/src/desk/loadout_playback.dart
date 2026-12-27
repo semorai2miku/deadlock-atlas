@@ -5,16 +5,17 @@ import 'package:luma/src/desk/item_details.dart';
 import 'package:luma/src/desk/loadout_skills.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/desk/widgets.dart';
+import 'package:luma/src/l10n/strings.dart';
 import 'package:material_ui/material_ui.dart';
 
 extension ChangeLabel on ChangeType {
-  String get label => switch (this) {
-    ChangeType.purchase => '获得',
-    ChangeType.upgrade => '强化',
-    ChangeType.unlock => '解锁',
-    ChangeType.level => '加点',
-    ChangeType.removed => '移除',
-    ChangeType.other => '记录',
+  String label(BuildContext context) => switch (this) {
+    ChangeType.purchase => context.l10n.itemGained,
+    ChangeType.upgrade => context.l10n.empowered,
+    ChangeType.unlock => context.l10n.unlock,
+    ChangeType.level => context.l10n.assignPoint,
+    ChangeType.removed => context.l10n.remove,
+    ChangeType.other => context.l10n.event,
   };
 }
 
@@ -162,7 +163,11 @@ class _Clock extends StatelessWidget {
     );
     final bar = Row(
       children: [
-        _StepButton('上个变动', Icons.skip_previous_rounded, previous),
+        _StepButton(
+          context.l10n.previousChange,
+          Icons.skip_previous_rounded,
+          previous,
+        ),
         Expanded(
           child: SliderTheme(
             data: SliderTheme.of(context).copyWith(
@@ -182,10 +187,10 @@ class _Clock extends StatelessWidget {
             ),
           ),
         ),
-        _StepButton('下个变动', Icons.skip_next_rounded, next),
+        _StepButton(context.l10n.nextChange, Icons.skip_next_rounded, next),
       ],
     );
-    final title = Text('对局时间', style: context.type.titleSmall);
+    final title = Text(context.l10n.matchTime, style: context.type.titleSmall);
     return LumaResponsive(
       select: (width) => width >= 550,
       builder: (wide) => wide
@@ -267,7 +272,9 @@ class _EventStrip extends StatelessWidget {
         : winColor(context);
     final muted = context.colors.onSurfaceVariant;
     final radius = BorderRadius.circular(10);
-    final heading = item?.name ?? '资源 #${change?.id}';
+    final heading = change == null
+        ? ''
+        : item?.name ?? context.l10n.unknownResource(change.id);
     return Material(
       color: active ? color.withValues(alpha: .105) : context.luma.inset,
       borderRadius: radius,
@@ -282,7 +289,7 @@ class _EventStrip extends StatelessWidget {
           child: change == null
               ? Center(
                   child: Text(
-                    offset > 0 ? '已是最后一条' : '开局',
+                    offset > 0 ? context.l10n.lastChange : context.l10n.start,
                     style: context.type.bodySmall?.copyWith(color: muted),
                   ),
                 )
@@ -306,7 +313,7 @@ class _EventStrip extends StatelessWidget {
                               ),
                             ),
                             Text(
-                              change.type.label,
+                              change.type.label(context),
                               maxLines: 1,
                               style: context.type.bodySmall?.copyWith(
                                 color: muted,
@@ -341,7 +348,10 @@ class _Inventory extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text('持有装备  ·  ${items.length}', style: context.type.titleSmall),
+      Text(
+        context.l10n.heldItems(items.length),
+        style: context.type.titleSmall,
+      ),
       const SizedBox(height: 10),
       LayoutBuilder(
         builder: (context, bounds) {

@@ -6,6 +6,7 @@ import 'package:luma/src/desk/journal_controller.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/desk/update_reader.dart';
 import 'package:luma/src/desk/widgets.dart';
+import 'package:luma/src/l10n/strings.dart';
 import 'package:material_ui/material_ui.dart';
 
 class UpdatesPage extends StatefulWidget {
@@ -49,18 +50,18 @@ class _UpdatesPageState extends State<UpdatesPage> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         PageHead(
-          '更新日志',
+          context.l10n.patchNotes,
           trailing: IconButton(
-            tooltip: '检查公告更新',
+            tooltip: context.l10n.refreshNews,
             icon: const Icon(Icons.refresh_rounded),
             onPressed: book.checking ? null : () => unawaited(book.check()),
           ),
         ),
         TextField(
           key: const Key('update-search'),
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             prefixIcon: Icon(Icons.search_rounded),
-            hintText: '搜索公告标题和中英文正文',
+            hintText: context.l10n.newsSearch,
             isDense: true,
           ),
           onChanged: (value) => setState(() {
@@ -79,7 +80,9 @@ class _UpdatesPageState extends State<UpdatesPage> {
                     child: book.checking && all.isEmpty
                         ? const CircularProgressIndicator()
                         : LumaStatus.empty(
-                            title: _keyword.isNotEmpty ? '没有找到相关内容' : '暂无本地日志',
+                            title: _keyword.isNotEmpty
+                                ? context.l10n.noSearchResults
+                                : context.l10n.noCachedNotes,
                           ),
                   ),
                 )
@@ -94,7 +97,9 @@ class _UpdatesPageState extends State<UpdatesPage> {
                         final entry = records[index];
                         return UpdateTile(
                           entry,
-                          translated: journal.translation(entry),
+                          translated: context.isEnglish
+                              ? null
+                              : journal.translation(entry),
                           selected: wide && entry.link == selected.link,
                           onTap: wide
                               ? () => setState(() => _selection = entry.link)
@@ -141,17 +146,17 @@ class _SyncLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final status = <String>[
-      '$count 条公告',
+      context.l10n.newsCount(count),
       if (book.storageError)
-        '本地存储异常'
+        context.l10n.storageError
       else if (book.checking)
-        '检查更新中'
+        context.l10n.checking
       else if (book.officialError != null && book.chineseError != null)
-        '暂时无法联网，显示本机记录'
-      else if (book.chineseError != null)
-        'Steam 暂不可用，显示本地中文公告'
+        context.l10n.offlineNotes
+      else if (!context.isEnglish && book.chineseError != null)
+        context.l10n.steamNewsError
       else if (book.officialError != null)
-        '版本目录暂不可用',
+        context.l10n.versionListError,
     ];
     return Text(
       status.join('  ·  '),
@@ -180,8 +185,8 @@ class UpdateTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final date = entry.published.toLocal();
     final label = translated != null || entry.chinese
-        ? '官方中文'
-        : entry.source.label;
+        ? context.l10n.officialChinese
+        : entry.source.label(context);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
       child: Material(
@@ -195,7 +200,10 @@ class UpdateTile extends StatelessWidget {
             } else {
               pushPage(
                 context,
-                PageRouteFrame(title: '更新详情', body: UpdateReader(entry)),
+                PageRouteFrame(
+                  title: context.l10n.patchDetails,
+                  body: UpdateReader(entry),
+                ),
               );
             }
           },
@@ -266,11 +274,20 @@ class HomeUpdates extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (book.journal.official.isEmpty)
-            Text(book.checking ? '正在检查更新' : '暂无官方公告'),
+            Text(
+              book.checking
+                  ? context.l10n.checkingUpdates
+                  : context.l10n.noNews,
+            ),
           for (final entry in book.journal.official.take(3))
-            UpdateTile(entry, translated: book.journal.translation(entry)),
+            UpdateTile(
+              entry,
+              translated: context.isEnglish
+                  ? null
+                  : book.journal.translation(entry),
+            ),
           if (book.officialError != null && book.chineseError != null)
-            Text('暂时无法同步，显示已保存的公告。', style: context.type.bodySmall),
+            Text(context.l10n.savedNewsOnly, style: context.type.bodySmall),
         ],
       ),
     );

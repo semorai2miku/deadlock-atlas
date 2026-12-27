@@ -4,6 +4,7 @@ import 'package:luma/luma_ui.dart';
 import 'package:luma/src/atlas/catalog.dart';
 import 'package:luma/src/atlas/loadout.dart';
 import 'package:luma/src/desk/widgets.dart';
+import 'package:luma/src/l10n/strings.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// 每行是英雄技能栏中的一个技能，每列是按对局记录排序的一次解锁或升级。
@@ -42,14 +43,14 @@ class LoadoutSkills extends StatelessWidget {
           runSpacing: 4,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Text('技能加点', style: context.type.titleSmall),
-            legend('解锁', violet),
-            legend('升级', accent),
+            Text(context.l10n.abilityOrder, style: context.type.titleSmall),
+            legend(context.l10n.unlock, violet),
+            legend(context.l10n.upgrade, accent),
           ],
         ),
         const SizedBox(height: 8),
         if (steps.isEmpty)
-          Text('本场没有公开加点记录', style: context.type.bodySmall)
+          Text(context.l10n.noSkillLog, style: context.type.bodySmall)
         else
           LayoutBuilder(
             builder: (context, limits) {
@@ -109,7 +110,7 @@ class LoadoutSkills extends StatelessWidget {
                                     key: ValueKey('skill-progress-${skill.id}'),
                                     switch (frame.levels[skill.id]) {
                                       null => '—',
-                                      0 => '解锁',
+                                      0 => context.l10n.unlock,
                                       final value => '+$value',
                                     },
                                     style: context.type.labelMedium?.copyWith(
@@ -154,7 +155,7 @@ class _Point extends StatelessWidget {
   Widget build(BuildContext context) {
     final unlock = change.type == ChangeType.unlock;
     final label =
-        '${durationText(change.time)}  $title · ${unlock ? '解锁' : '升级'}';
+        '${durationText(change.time)}  $title · ${unlock ? context.l10n.unlock : context.l10n.upgrade}';
     return Tooltip(
       message: label,
       child: InkWell(

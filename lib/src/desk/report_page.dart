@@ -3,6 +3,7 @@ import 'package:luma/luma_ui.dart';
 import 'package:luma/src/atlas/battle_log.dart';
 import 'package:luma/src/atlas/reports.dart';
 import 'package:luma/src/deadlock/query.dart';
+import 'package:luma/src/desk/game_labels.dart';
 import 'package:luma/src/desk/report_board.dart';
 import 'package:luma/src/desk/report_equipment.dart';
 import 'package:luma/src/desk/report_timeline.dart';
@@ -10,6 +11,7 @@ import 'package:luma/src/desk/report_trends.dart';
 import 'package:luma/src/desk/report_widgets.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/desk/widgets.dart';
+import 'package:luma/src/l10n/strings.dart';
 import 'package:material_ui/material_ui.dart';
 
 void openReport(BuildContext context, int id, {int? account}) =>
@@ -25,12 +27,12 @@ class MatchDetails extends StatelessWidget {
   Widget build(BuildContext context) {
     final desk = AtlasScope.of(context);
     return PageRouteFrame(
-      title: '对局 #$id',
+      title: context.l10n.matchId(id),
       action: IconButton(
-        tooltip: '复制比赛号',
+        tooltip: context.l10n.copyMatchId,
         onPressed: () async {
           await Clipboard.setData(ClipboardData(text: '$id'));
-          if (context.mounted) notifyUser(context, '已复制比赛号');
+          if (context.mounted) notifyUser(context, context.l10n.matchIdCopied);
         },
         icon: const Icon(Icons.copy_rounded),
       ),
@@ -41,7 +43,10 @@ class MatchDetails extends StatelessWidget {
           if (match == null) {
             return Center(
               child: SingleChildScrollView(
-                child: LumaStatus.failure(title: '暂未收录这场比赛', retry: reload),
+                child: LumaStatus.failure(
+                  title: context.l10n.noReport,
+                  retry: reload,
+                ),
               ),
             );
           }
@@ -71,13 +76,17 @@ class MatchDetails extends StatelessWidget {
 }
 
 enum _View {
-  board('战绩总览'),
-  equipment('装备与技能'),
-  trend('经济与伤害'),
-  timeline('时间线');
+  board,
+  equipment,
+  trend,
+  timeline;
 
-  const _View(this.title);
-  final String title;
+  String title(BuildContext context) => switch (this) {
+    board => context.l10n.scoreboard,
+    equipment => context.l10n.itemsAndSkills,
+    trend => context.l10n.economyAndDamage,
+    timeline => context.l10n.timeline,
+  };
 }
 
 class _ReportBody extends StatefulWidget {
@@ -131,7 +140,7 @@ class _ReportBodyState extends State<_ReportBody> {
             children: [
               for (final page in _View.values)
                 ChoiceChip(
-                  label: Text(page.title),
+                  label: Text(page.title(context)),
                   showCheckmark: false,
                   selected: _view == page,
                   onSelected: (_) => setState(() => _view = page),
@@ -144,7 +153,7 @@ class _ReportBodyState extends State<_ReportBody> {
             _View.board => MatchBoard(data, _inspect),
             _View.equipment =>
               player == null
-                  ? const ReportEmpty('暂无个人资料')
+                  ? ReportEmpty(context.l10n.noProfile)
                   : ReportEquipment(data, player, _inspect, _playhead),
             _View.trend => ReportTrends(match),
             _View.timeline => ReportTimeline(data, player),
@@ -188,17 +197,20 @@ class _ScoreHeader extends StatelessWidget {
           score(1, rounds?.second ?? match.kills(1)),
           const SizedBox(width: 10),
           if (size > 0) ...[
-            Text(rounds == null ? '击杀' : '回合', style: context.type.bodySmall),
+            Text(
+              rounds == null ? context.l10n.kills : context.l10n.round,
+              style: context.type.bodySmall,
+            ),
             const SizedBox(width: 24),
           ],
           Expanded(
             child: Tooltip(
               message:
-                  '${dateText(match.time, withYear: true)}  ·  ${match.mode}  ·  ${durationText(match.seconds)}',
+                  '${dateText(match.time, withYear: true)}  ·  ${context.l10n.matchMode(match.kind)}  ·  ${durationText(match.seconds)}',
               child: Text(
                 [
-                  if (size == 0 && rounds != null) '回合',
-                  match.mode,
+                  if (size == 0 && rounds != null) context.l10n.round,
+                  context.l10n.matchMode(match.kind),
                   durationText(match.seconds),
                   if (size > 0) dateText(match.time),
                 ].join('   ·   '),
@@ -216,7 +228,7 @@ class _ScoreHeader extends StatelessWidget {
               child: const Icon(Icons.cloud_off_outlined, size: 18),
             ),
           IconButton(
-            tooltip: '刷新对局',
+            tooltip: context.l10n.refreshMatch,
             onPressed: snapshot.refreshing ? null : refresh,
             icon: const Icon(Icons.refresh_rounded, size: 20),
           ),

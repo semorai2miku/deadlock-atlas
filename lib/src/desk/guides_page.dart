@@ -7,6 +7,7 @@ import 'package:luma/src/desk/community_guides.dart';
 import 'package:luma/src/desk/item_details.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/desk/widgets.dart';
+import 'package:luma/src/l10n/strings.dart';
 import 'package:material_ui/material_ui.dart';
 
 class GuidesPage extends StatelessWidget {
@@ -20,7 +21,7 @@ class GuidesPage extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         PageHead(
-          '社区出装',
+          context.l10n.communityBuilds,
           trailing: FilterChip(
             key: const Key('saved-guides'),
             showCheckmark: false,
@@ -28,7 +29,7 @@ class GuidesPage extends StatelessWidget {
               saved ? Icons.bookmark_rounded : Icons.bookmark_outline_rounded,
               size: 18,
             ),
-            label: const Text('我的收藏'),
+            label: Text(context.l10n.favorites),
             selected: saved,
             onSelected: (enabled) =>
                 enabled ? desk.showSavedGuides() : desk.showBuilds(active),
@@ -66,11 +67,11 @@ class _SavedGuides extends StatelessWidget {
         child: SingleChildScrollView(
           child: Column(
             children: [
-              const LumaStatus.empty(title: '还没有保存的方案'),
+              LumaStatus.empty(title: context.l10n.noSavedGuides),
               FilledButton.tonalIcon(
                 onPressed: () => desk.showBuilds(desk.selectedHero),
                 icon: const Icon(Icons.layers_outlined),
-                label: const Text('浏览社区出装'),
+                label: Text(context.l10n.browseCommunity),
               ),
             ],
           ),
@@ -117,7 +118,10 @@ class _SavedGuides extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        '${desk.heroName(guide.hero)}  ·  ${guide.sections.length} 组装备',
+                        context.l10n.savedMeta(
+                          desk.heroName(guide.hero),
+                          guide.sections.length,
+                        ),
                         style: context.type.bodySmall,
                       ),
                       if (catalog != null && first.isNotEmpty) ...[
@@ -172,7 +176,15 @@ class _GuideDetailsState extends State<GuideDetails> {
   Future<void> _persist({bool remove = false}) async {
     final desk = AtlasScope.of(context);
     final entry = widget.guide;
-    if (remove && !await ask(context, '删除本地出装？', '个人调整和备注将一并删除。', '删除')) return;
+    if (remove &&
+        !await ask(
+          context,
+          context.l10n.deleteBuildTitle,
+          context.l10n.deleteBuildDetails,
+          context.l10n.delete,
+        )) {
+      return;
+    }
     if (!mounted) return;
     setState(() => _saving = true);
     final snapshot = SavedGuide(
@@ -192,16 +204,16 @@ class _GuideDetailsState extends State<GuideDetails> {
       if (ok) _modified = false;
     });
     if (!ok) {
-      notifyUser(context, '无法保存，请稍后重试');
+      notifyUser(context, context.l10n.saveError);
       return;
     }
     notifyUser(
       context,
       remove
-          ? '已删除本机副本'
+          ? context.l10n.localDeleted
           : widget.personal
-          ? '已保存修改'
-          : '已保存到「我的收藏」',
+          ? context.l10n.changesSaved
+          : context.l10n.savedToFavorites,
     );
     if (remove) Navigator.pop(context);
   }
@@ -209,7 +221,12 @@ class _GuideDetailsState extends State<GuideDetails> {
   Future<void> _leave() async {
     if (_saving) return;
     if (_modified &&
-        !await ask(context, '放弃未保存的修改？', '购买顺序和备注还没有保存。', '放弃修改')) {
+        !await ask(
+          context,
+          context.l10n.discardTitle,
+          context.l10n.unsavedBuild,
+          context.l10n.discard,
+        )) {
       return;
     }
     if (mounted) Navigator.pop(context);
@@ -227,26 +244,29 @@ class _GuideDetailsState extends State<GuideDetails> {
         if (!didPop && !_saving) unawaited(_leave());
       },
       child: PageRouteFrame(
-        title: '${desk.heroName(entry.hero)} · ${editable ? '我的出装' : '社区出装'}',
+        title:
+            '${desk.heroName(entry.hero)} · ${editable ? context.l10n.myBuilds : context.l10n.communityBuilds}',
         onBack: _leave,
         action: Wrap(
           children: [
             if (editable)
               IconButton(
                 onPressed: _saving ? null : () => _persist(remove: true),
-                tooltip: '删除本机副本',
+                tooltip: context.l10n.deleteLocal,
                 icon: const Icon(Icons.delete_outline_rounded),
               ),
             if (!editable && existing != null)
               FilledButton.tonal(
                 onPressed: () =>
                     pushPage(context, GuideDetails(existing, personal: true)),
-                child: const Text('编辑我的副本'),
+                child: Text(context.l10n.editCopy),
               )
             else
               FilledButton(
                 onPressed: _saving ? null : () => _persist(),
-                child: Text(editable ? '保存修改' : '保存到本机'),
+                child: Text(
+                  editable ? context.l10n.saveChanges : context.l10n.saveHere,
+                ),
               ),
           ],
         ),
@@ -271,7 +291,9 @@ class _GuideDetailsState extends State<GuideDetails> {
                       onChanged: (_) {
                         if (!_modified) setState(() => _modified = true);
                       },
-                      decoration: const InputDecoration(labelText: '我的备注'),
+                      decoration: InputDecoration(
+                        labelText: context.l10n.myNotes,
+                      ),
                     ),
                   ] else if (entry.note.isNotEmpty) ...[
                     const SizedBox(height: 12),
@@ -292,7 +314,7 @@ class _GuideDetailsState extends State<GuideDetails> {
                   else
                     TextButton(
                       onPressed: retry,
-                      child: const Text('装备名称暂时不可用，点击重试'),
+                      child: Text(context.l10n.itemsMissing),
                     ),
                   _sections(context, null),
                 ],
@@ -325,7 +347,7 @@ class _GuideDetailsState extends State<GuideDetails> {
         Padding(
           padding: EdgeInsets.only(bottom: context.luma.gap),
           child: LumaPanel(
-            title: group.name.isEmpty ? '装备' : group.name,
+            title: group.name.isEmpty ? context.l10n.equipment : group.name,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -365,7 +387,7 @@ class _GuideDetailsState extends State<GuideDetails> {
         children: [
           if (editable)
             IconButton(
-              tooltip: '提前购买',
+              tooltip: context.l10n.buyEarlier,
               icon: const Icon(Icons.chevron_left),
               onPressed: _saving || i == 0 ? null : () => _move(items, i, -1),
             ),
@@ -398,7 +420,7 @@ class _GuideDetailsState extends State<GuideDetails> {
           ),
           if (editable)
             IconButton(
-              tooltip: '延后购买',
+              tooltip: context.l10n.buyLater,
               icon: const Icon(Icons.chevron_right),
               onPressed: _saving || i + 1 == items.length
                   ? null

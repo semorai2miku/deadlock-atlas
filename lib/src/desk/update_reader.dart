@@ -5,12 +5,13 @@ import 'package:luma/src/atlas/updates.dart';
 import 'package:luma/src/desk/journal_controller.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/desk/widgets.dart';
+import 'package:luma/src/l10n/strings.dart';
 import 'package:material_ui/material_ui.dart';
 
 extension UpdateSourceLabel on UpdateSource {
-  String get label => switch (this) {
-    UpdateSource.steam => 'Steam 英文',
-    UpdateSource.forum => '官方论坛',
+  String label(BuildContext context) => switch (this) {
+    UpdateSource.steam => context.l10n.steamEnglish,
+    UpdateSource.forum => context.l10n.officialForum,
   };
 }
 
@@ -22,7 +23,7 @@ class UpdateReader extends StatefulWidget {
 }
 
 class _UpdateReaderState extends State<UpdateReader> {
-  bool _preferChinese = true;
+  bool? _preferChinese;
   String? _previous;
   List<NoteLine> _lines = [];
 
@@ -37,19 +38,19 @@ class _UpdateReaderState extends State<UpdateReader> {
     await showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('无法打开浏览器'),
+        title: Text(context.l10n.browserError),
         content: SelectableText('${entry.link}'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('关闭'),
+            child: Text(context.l10n.close),
           ),
           FilledButton(
             onPressed: () async {
               await Clipboard.setData(ClipboardData(text: '${entry.link}'));
               if (context.mounted) Navigator.pop(context);
             },
-            child: const Text('复制链接'),
+            child: Text(context.l10n.copyLink),
           ),
         ],
       ),
@@ -64,7 +65,8 @@ class _UpdateReaderState extends State<UpdateReader> {
       builder: (context, _) {
         final current = book.journal[widget.entry.link] ?? widget.entry;
         final translation = book.journal.translation(current);
-        final entry = translation != null && _preferChinese
+        final entry =
+            translation != null && (_preferChinese ?? !context.isEnglish)
             ? translation
             : current;
         if (entry.text != _previous) {
@@ -131,13 +133,15 @@ class _UpdateReaderState extends State<UpdateReader> {
               style: context.type.bodySmall,
             ),
             Text(
-              entry.chinese ? 'Steam 官方中文' : entry.source.label,
+              entry.chinese
+                  ? context.l10n.steamChinese
+                  : entry.source.label(context),
               style: context.type.labelMedium?.copyWith(
                 color: context.colors.primary,
               ),
             ),
             if (!book.storageError)
-              Text('已保存在本机', style: context.type.bodySmall),
+              Text(context.l10n.savedLocally, style: context.type.bodySmall),
           ],
         ),
         const SizedBox(height: 7),
@@ -151,17 +155,21 @@ class _UpdateReaderState extends State<UpdateReader> {
                 onPressed: () =>
                     setState(() => _preferChinese = !entry.chinese),
                 icon: const Icon(Icons.translate_rounded, size: 17),
-                label: Text(entry.chinese ? '对照英文' : '阅读中文'),
+                label: Text(
+                  entry.chinese
+                      ? context.l10n.compareEnglish
+                      : context.l10n.readChinese,
+                ),
               ),
             TextButton.icon(
               onPressed: () => _open(context, entry),
               icon: const Icon(Icons.open_in_new_rounded, size: 17),
-              label: const Text('查看原文'),
+              label: Text(context.l10n.readSource),
             ),
           ],
         ),
         const Divider(height: 20),
-        if (_lines.isEmpty) const Text('这条公告主要包含图片或视频。'),
+        if (_lines.isEmpty) Text(context.l10n.mediaOnly),
       ],
     );
   }

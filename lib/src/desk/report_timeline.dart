@@ -3,6 +3,7 @@ import 'package:luma/src/atlas/reports.dart';
 import 'package:luma/src/desk/report_widgets.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/desk/widgets.dart';
+import 'package:luma/src/l10n/strings.dart';
 import 'package:material_ui/material_ui.dart';
 
 enum _Events { all, objectives, defeats, personal }
@@ -54,11 +55,12 @@ class _ReportTimelineState extends State<ReportTimeline> {
                   if (group != _Events.personal || focus != null)
                     ChoiceChip(
                       label: Text(switch (group) {
-                        _Events.all => '全部事件',
-                        _Events.objectives => '地图目标',
-                        _Events.defeats => '击杀与死亡',
-                        _Events.personal =>
-                          '只看${AtlasScope.of(context).heroName(focus!.hero)}',
+                        _Events.all => context.l10n.allEvents,
+                        _Events.objectives => context.l10n.objectives,
+                        _Events.defeats => context.l10n.killsAndDeaths,
+                        _Events.personal => context.l10n.onlyShow(
+                          AtlasScope.of(context).heroName(focus!.hero),
+                        ),
                       }),
                       selected: _filter == group,
                       showCheckmark: false,
@@ -68,7 +70,7 @@ class _ReportTimelineState extends State<ReportTimeline> {
             ),
           );
         }
-        if (moments.isEmpty) return const Text('暂无这类公开事件');
+        if (moments.isEmpty) return Text(context.l10n.noEvents);
         final event = moments[i - 1];
         return DecoratedBox(
           decoration: BoxDecoration(
@@ -98,12 +100,12 @@ class _ReportTimelineState extends State<ReportTimeline> {
   }
 }
 
-String _objective(String code) {
-  const names = {
-    'Tier1Lane': '守卫',
-    'Tier2Lane': '行者',
-    'BarrackBossLane': '基地守卫',
-    'TitanShieldGenerator': '神龛',
+String _objective(BuildContext context, String code) {
+  final names = {
+    'Tier1Lane': context.l10n.guardian,
+    'Tier2Lane': context.l10n.walker,
+    'BarrackBossLane': context.l10n.baseGuardian,
+    'TitanShieldGenerator': context.l10n.shrine,
   };
   for (final prefix in names.keys) {
     if (code.startsWith(prefix)) {
@@ -112,9 +114,9 @@ String _objective(String code) {
     }
   }
   return switch (code) {
-    'Titan' => '守护神',
-    'Core' => '核心',
-    '' => '建筑',
+    'Titan' => context.l10n.patron,
+    'Core' => context.l10n.core,
+    '' => context.l10n.structure,
     _ => code,
   };
 }
@@ -134,7 +136,7 @@ class _ObjectiveLine extends StatelessWidget {
         color: context.colors.onSurfaceVariant,
       ),
       if (event.owner case final int side) TeamLabel(side),
-      Text('${_objective(event.name)}被摧毁'),
+      Text(context.l10n.destroyed(_objective(context, event.name))),
     ],
   );
 }
@@ -150,10 +152,14 @@ class _BossLine extends StatelessWidget {
     children: [
       Icon(Icons.diamond_outlined, color: context.colors.primary),
       if (event.killer case final int side) TeamLabel(side),
-      Text(event.killer == null ? '中立首领被击败' : '击败中立首领'),
+      Text(
+        event.killer == null
+            ? context.l10n.midBossFell
+            : context.l10n.killedMidBoss,
+      ),
       if (event.claimed case final int team)
         Text(
-          '${sideName(team)}获得奖励',
+          context.l10n.bonus(sideName(context, team)),
           style: context.type.bodyMedium?.copyWith(
             color: teamColor(context, team),
           ),
@@ -172,7 +178,7 @@ class _DefeatLine extends StatelessWidget {
     final killer = data.match.bySlot(event.killerSlot);
     final recorded = killer != null && killer != victim;
     Widget role(Participant p) => Tooltip(
-      message: data.name(p),
+      message: data.name(context, p),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -194,12 +200,12 @@ class _DefeatLine extends StatelessWidget {
       runSpacing: 5,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        if (recorded) ...[role(killer), const Text('击败')],
+        if (recorded) ...[role(killer), Text(context.l10n.killed)],
         role(victim),
-        if (!recorded) const Text('阵亡'),
+        if (!recorded) Text(context.l10n.died),
         if (event.duration case final int seconds)
           Text(
-            '阵亡 $seconds 秒',
+            context.l10n.deadFor(seconds),
             style: context.type.bodySmall?.copyWith(
               color: context.colors.onSurfaceVariant,
             ),

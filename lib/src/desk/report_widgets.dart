@@ -3,6 +3,7 @@ import 'package:luma/src/atlas/battle_log.dart';
 import 'package:luma/src/atlas/reports.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/desk/widgets.dart';
+import 'package:luma/src/l10n/strings.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// 名字可以在记分板出现之后补到，不让 Steam 资料延迟挡住整场比赛。
@@ -14,10 +15,10 @@ class ReportData {
 
   bool highlighted(Participant player) =>
       focus != null && player.account == focus;
-  String name(Participant player) {
+  String name(BuildContext context, Participant player) {
     final value = profiles[player.account]?.name;
     if (value != null && value.isNotEmpty) return value;
-    return player.account?.toString() ?? '匿名玩家';
+    return player.account?.toString() ?? context.l10n.anonymous;
   }
 
   Participant? player(int? slot, int? account) {
@@ -41,10 +42,10 @@ Color teamColor(BuildContext context, int side) {
   };
 }
 
-String sideName(int? side) => switch (side) {
-  0 => '队伍 1',
-  1 => '队伍 2',
-  _ => '未分队',
+String sideName(BuildContext context, int? side) => switch (side) {
+  0 => context.l10n.firstTeam,
+  1 => context.l10n.secondTeam,
+  _ => context.l10n.noTeam,
 };
 
 String percentText(double? ratio) =>
@@ -67,7 +68,7 @@ class TeamLabel extends StatelessWidget {
       ),
       const SizedBox(width: 8),
       Text(
-        sideName(side),
+        sideName(context, side),
         style: context.type.titleSmall?.copyWith(
           color: teamColor(context, side),
         ),
@@ -91,11 +92,11 @@ class ParticipantTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     final hero = AtlasScope.of(context).heroName(player.hero);
     final account = player.account;
-    final name = data.name(player);
+    final name = data.name(context, player);
     return Tooltip(
       message: account == null
           ? hero
-          : '$name  ·  $account${link ? '\n查看玩家战绩' : ''}',
+          : '$name  ·  $account${link ? context.l10n.profileLink : ''}',
       child: Row(
         children: [
           HeroIcon(player.hero, size: 32),
@@ -171,7 +172,7 @@ class ReportPlayerPicker extends StatelessWidget {
                 for (final player in data.match.team(side))
                   Tooltip(
                     message:
-                        '${data.name(player)} · ${AtlasScope.of(context).heroName(player.hero)}',
+                        '${data.name(context, player)} · ${AtlasScope.of(context).heroName(player.hero)}',
                     child: Material(
                       borderRadius: BorderRadius.circular(10),
                       color: selected == player
