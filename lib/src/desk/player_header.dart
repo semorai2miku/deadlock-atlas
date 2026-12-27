@@ -13,6 +13,7 @@ class PlayerHeader extends StatelessWidget {
   const PlayerHeader(
     this.account, {
     this.refresh = 0,
+    this.showRank = true,
     this.title,
     this.leading,
     this.action,
@@ -21,6 +22,7 @@ class PlayerHeader extends StatelessWidget {
   });
   final int account;
   final int refresh;
+  final bool showRank;
   final String? title;
   final Widget? leading;
   final Widget? action;
@@ -41,24 +43,26 @@ class PlayerHeader extends StatelessWidget {
           builder: (_, data, _) => _Identity(account, data.value, title: title),
           fallback: (_, _, _) => _Identity(account, null, title: title),
         );
-        final badge = QueryView<PlayerRank>(
-          query: api.rank(account),
-          refreshKey: refresh,
-          builder: (context, data, _) =>
-              _RankBadge(data.value, failure: data.failure),
-          fallback: (_, problem, _) => Tooltip(
-            message: problem == null
-                ? context.l10n.playerSearching
-                : messageFor(context, problem),
-            child: Text(
-              problem == null
-                  ? context.l10n.checkingRank
-                  : context.l10n.rankUnavailable,
-              style: context.type.bodySmall,
-            ),
-          ),
-        );
-        final chart = trend.length < 2 ? null : _RankGraph(trend);
+        final badge = showRank
+            ? QueryView<PlayerRank>(
+                query: api.rank(account),
+                refreshKey: refresh,
+                builder: (context, data, _) =>
+                    _RankBadge(data.value, failure: data.failure),
+                fallback: (_, problem, _) => Tooltip(
+                  message: problem == null
+                      ? context.l10n.playerSearching
+                      : messageFor(context, problem),
+                  child: Text(
+                    problem == null
+                        ? context.l10n.checkingRank
+                        : context.l10n.rankUnavailable,
+                    style: context.type.bodySmall,
+                  ),
+                ),
+              )
+            : null;
+        final chart = !showRank || trend.length < 2 ? null : _RankGraph(trend);
         if (layout.narrow) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -66,13 +70,15 @@ class PlayerHeader extends StatelessWidget {
               if (leading != null || action != null)
                 Row(children: [?leading, const Spacer(), ?action]),
               identity,
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(child: badge),
-                  if (layout.chart && chart != null) chart,
-                ],
-              ),
+              if (badge != null) ...[
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(child: badge),
+                    if (layout.chart && chart != null) chart,
+                  ],
+                ),
+              ],
             ],
           );
         }
@@ -80,8 +86,7 @@ class PlayerHeader extends StatelessWidget {
           children: [
             if (leading != null) ...[leading!, const SizedBox(width: 8)],
             Expanded(child: identity),
-            const SizedBox(width: 14),
-            badge,
+            if (badge != null) ...[const SizedBox(width: 14), badge],
             if (layout.chart && chart != null) ...[
               const SizedBox(width: 22),
               chart,

@@ -215,6 +215,7 @@ class ProfilePage extends StatelessWidget {
         key: ValueKey(account),
         title: context.l10n.myMatches,
         accountAction: const _AccountMenu(),
+        onChangeAccount: () => linkAccount(context),
       );
     }
     return ReadingPage(

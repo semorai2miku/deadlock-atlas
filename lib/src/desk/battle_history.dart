@@ -20,6 +20,7 @@ class BattleHistory extends StatelessWidget {
     this.onViewed,
     this.initialFilter = noFilters,
     this.accountAction,
+    this.onChangeAccount,
     super.key,
   });
   final String? title;
@@ -27,6 +28,7 @@ class BattleHistory extends StatelessWidget {
   final ValueChanged<int>? onViewed;
   final BattleSelection initialFilter;
   final Widget? accountAction;
+  final VoidCallback? onChangeAccount;
   final int account;
 
   @override
@@ -38,32 +40,126 @@ class BattleHistory extends StatelessWidget {
       onData: (history) {
         if (history.games.isNotEmpty) onViewed?.call(account);
       },
-      fallback: (context, error, retry) => Column(
-        children: [
-          if (title != null)
-            PageHead(title!, back: onBack, trailing: accountAction),
-          Expanded(
-            child: Center(
-              child: SingleChildScrollView(
-                child: error == null
-                    ? LumaStatus.loading(title: context.l10n.loadingHistory)
-                    : LumaStatus.failure(
-                        title: messageFor(context, error),
-                        retry: retry,
-                      ),
-              ),
+      fallback: (context, error, retry) => _unavailable(
+        context,
+        error: error,
+        loading: error == null,
+        retry: retry,
+      ),
+      builder: (context, data, _) {
+        if (data.value.games.isEmpty) {
+          return _unavailable(
+            context,
+            error: data.failure,
+            loading: data.refreshing,
+            retry: () => desk.refreshPlayer(account),
+          );
+        }
+        return _HistoryView(
+          data: data,
+          account: account,
+          title: title,
+          onBack: onBack,
+          initialFilter: initialFilter,
+          accountAction: accountAction,
+        );
+      },
+    );
+  }
+
+  // 空列表只说明暂无公开记录。保留可核对的 Steam 身份，不查询段位或展示零胜率。
+  Widget _unavailable(
+    BuildContext context, {
+    required Object? error,
+    required bool loading,
+    required VoidCallback retry,
+  }) {
+    final strings = context.l10n;
+    final colors = context.colors;
+    return CustomScrollView(
+      key: const Key('player-history-status'),
+      slivers: [
+        SliverToBoxAdapter(
+          child: PlayerHeader(
+            account,
+            title: title,
+            showRank: false,
+            refresh: AtlasScope.read(context).versionOf(account),
+            leading: onBack == null
+                ? null
+                : IconButton(
+                    tooltip: strings.backToSearch,
+                    onPressed: onBack,
+                    icon: const Icon(Icons.arrow_back_rounded),
+                  ),
+            action: accountAction,
+          ),
+        ),
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 32),
+              child: loading
+                  ? LumaStatus.loading(title: strings.loadingHistory)
+                  : error != null
+                  ? LumaStatus.failure(
+                      title: messageFor(context, error),
+                      retry: retry,
+                    )
+                  : Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        CircleAvatar(
+                          radius: 34,
+                          backgroundColor: colors.primaryContainer,
+                          child: Icon(
+                            Icons.sports_esports_outlined,
+                            size: 34,
+                            color: colors.onPrimaryContainer,
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        Text(
+                          strings.noPublicHistory,
+                          textAlign: TextAlign.center,
+                          style: context.type.titleLarge,
+                        ),
+                        if (onChangeAccount != null) ...[
+                          const SizedBox(height: 8),
+                          Text(
+                            strings.emptySteamHistory,
+                            textAlign: TextAlign.center,
+                            style: context.type.bodyMedium?.copyWith(
+                              color: colors.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 24),
+                        Wrap(
+                          alignment: WrapAlignment.center,
+                          spacing: 10,
+                          runSpacing: 8,
+                          children: [
+                            FilledButton.tonalIcon(
+                              onPressed: retry,
+                              icon: const Icon(Icons.refresh_rounded),
+                              label: Text(strings.refreshHistory),
+                            ),
+                            if (onChangeAccount != null)
+                              OutlinedButton.icon(
+                                onPressed: onChangeAccount,
+                                icon: const Icon(Icons.switch_account_outlined),
+                                label: Text(strings.changeAccount),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
             ),
           ),
-        ],
-      ),
-      builder: (context, data, _) => _HistoryView(
-        data: data,
-        account: account,
-        title: title,
-        onBack: onBack,
-        initialFilter: initialFilter,
-        accountAction: accountAction,
-      ),
+        ),
+      ],
     );
   }
 }
@@ -145,7 +241,6 @@ class _HistoryViewState extends State<_HistoryView> {
     final account = widget.account;
     final history = widget.data.value;
     final refresh = desk.versionOf(account);
-    final empty = history.games.isEmpty;
     final gap = context.luma.gap;
     final filters = BattleFilters(
       history: history,
@@ -185,12 +280,11 @@ class _HistoryViewState extends State<_HistoryView> {
                     action: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        if (!empty)
-                          IconButton(
-                            tooltip: context.l10n.mostPlayed,
-                            onPressed: () => showHeroResults(context, history),
-                            icon: const Icon(Icons.groups_outlined),
-                          ),
+                        IconButton(
+                          tooltip: context.l10n.mostPlayed,
+                          onPressed: () => showHeroResults(context, history),
+                          icon: const Icon(Icons.groups_outlined),
+                        ),
                         IconButton(
                           tooltip: context.l10n.refreshHistory,
                           onPressed: widget.data.refreshing
@@ -210,60 +304,58 @@ class _HistoryViewState extends State<_HistoryView> {
                         : 8,
                   ),
                   const Divider(),
-                  if (!empty) ...[
-                    Padding(
-                      padding: EdgeInsets.symmetric(
-                        vertical: normal
-                            ? gap + 5
-                            : short
-                            ? 5
-                            : 10,
-                      ),
-                      child: _Overview(
-                        _log.selection,
-                        filtered: _filter != noFilters,
-                        account: account,
-                        inline: layout.inline,
-                        roomy: layout.roomy,
-                      ),
+                  Padding(
+                    padding: EdgeInsets.symmetric(
+                      vertical: normal
+                          ? gap + 5
+                          : short
+                          ? 5
+                          : 10,
                     ),
-                    if (short)
-                      Row(
-                        children: [
-                          filters,
-                          const SizedBox(width: 10),
-                          Expanded(
-                            flex: 1,
-                            child: Align(
-                              alignment: Alignment.centerRight,
-                              child: SyncLine(widget.data),
-                            ),
+                    child: _Overview(
+                      _log.selection,
+                      filtered: _filter != noFilters,
+                      account: account,
+                      inline: layout.inline,
+                      roomy: layout.roomy,
+                    ),
+                  ),
+                  if (short)
+                    Row(
+                      children: [
+                        filters,
+                        const SizedBox(width: 10),
+                        Expanded(
+                          flex: 1,
+                          child: Align(
+                            alignment: Alignment.centerRight,
+                            child: SyncLine(widget.data),
                           ),
-                        ],
-                      )
-                    else ...[
-                      Row(
-                        children: [
-                          Text(
-                            context.l10n.recentMatches,
-                            style: context.type.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
+                        ),
+                      ],
+                    )
+                  else ...[
+                    Row(
+                      children: [
+                        Text(
+                          context.l10n.recentMatches,
+                          style: context.type.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
                           ),
-                          const SizedBox(width: 16),
-                          Expanded(
-                            child: Align(
-                              alignment: Alignment.centerRight,
-                              child: SyncLine(widget.data),
-                            ),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Align(
+                            alignment: Alignment.centerRight,
+                            child: SyncLine(widget.data),
                           ),
-                        ],
-                      ),
-                      SizedBox(height: normal ? 10 : 6),
-                      filters,
-                    ],
-                    SizedBox(height: short ? 6 : 12),
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: normal ? 10 : 6),
+                    filters,
                   ],
+                  SizedBox(height: short ? 6 : 12),
                 ],
               ),
             ),
@@ -273,20 +365,10 @@ class _HistoryViewState extends State<_HistoryView> {
                   padding: const EdgeInsets.symmetric(vertical: 30),
                   child: Column(
                     children: [
-                      LumaStatus.empty(
-                        title: empty
-                            ? context.l10n.noPublicHistory
-                            : context.l10n.noFilteredMatches,
-                      ),
+                      LumaStatus.empty(title: context.l10n.noFilteredMatches),
                       TextButton(
-                        onPressed: empty
-                            ? () => desk.refreshPlayer(account)
-                            : () => _setFilter(noFilters),
-                        child: Text(
-                          empty
-                              ? context.l10n.searchAgain
-                              : context.l10n.resetFilters,
-                        ),
+                        onPressed: () => _setFilter(noFilters),
+                        child: Text(context.l10n.resetFilters),
                       ),
                     ],
                   ),

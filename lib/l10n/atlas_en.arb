@@ -208,7 +208,6 @@
   "backToSearch": "Back to search",
   "refreshHistory": "Refresh matches",
   "noFilteredMatches": "No matches for these filters",
-  "searchAgain": "Search again",
   "resetFilters": "Clear filters",
   "winRate": "Win rate",
   "overallWinRate": "Overall win rate",
@@ -850,5 +849,8 @@
   "fieldMapCopied": "Map copied",
   "fieldSteps": "Steps",
   "fieldPinLimit": "Up to 32 markers",
-  "fieldRouteLimit": "Up to 64 routes"
+  "fieldRouteLimit": "Up to 64 routes",
+  "noRecentGames": "No recent matches",
+  "noHeroGames": "No hero history",
+  "emptySteamHistory": "Your matches will appear here once they have been recorded."
 }

@@ -125,6 +125,18 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    if (const bool.fromEnvironment('ATLAS_PREVIEW_EMPTY_HISTORY')) {
+      samples.games = 0;
+      await desk.change((library) => library.link(42));
+      await shot('no-games-home');
+      desk.select(Section.profile);
+      await shot('no-games-profile');
+      tester.view.physicalSize = const Size(400, 510);
+      await mode(AppearanceMode.light);
+      await shot('no-games-narrow');
+      return;
+    }
+
     if (previewUpdate) {
       await shot('update-available');
       tester.view.physicalSize = const Size(420, 450);

@@ -69,7 +69,11 @@ class _HomeTile extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (data.value.games.isEmpty)
-                Text(context.l10n.noPublicHistory)
+                Text(
+                  entry == HomeBlock.recent
+                      ? context.l10n.noRecentGames
+                      : context.l10n.noHeroGames,
+                )
               else
                 builder(data.value),
               if (data.failure != null) SyncLine(data),
@@ -97,12 +101,13 @@ class _HomeTile extends StatelessWidget {
     switch (entry) {
       case HomeBlock.profile:
         if (linked == null) return const _LinkBanner();
-        return LumaPanel(
+        Widget overview(Widget child, {bool showRank = false}) => LumaPanel(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               PlayerHeader(
                 linked,
+                showRank: showRank,
                 refresh: desk.versionOf(linked),
                 action: Opacity(
                   opacity: editing ? 0 : 1,
@@ -114,8 +119,44 @@ class _HomeTile extends StatelessWidget {
                 ),
               ),
               SizedBox(height: context.luma.gap),
-              history(linked, (data) => FormStrip(data, account: linked)),
+              child,
             ],
+          ),
+        );
+        return QueryView<MatchHistory>(
+          query: desk.api.history(linked),
+          refreshKey: desk.versionOf(linked),
+          fallback: (_, error, retry) => overview(
+            error == null
+                ? const LinearProgressIndicator()
+                : LumaStatus.failure(
+                    title: messageFor(context, error),
+                    retry: retry,
+                  ),
+          ),
+          builder: (_, data, _) => overview(
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (data.value.games.isNotEmpty)
+                  FormStrip(data.value, account: linked)
+                else if (data.failure == null)
+                  Row(
+                    children: [
+                      Expanded(child: Text(context.l10n.noPublicHistory)),
+                      IconButton(
+                        tooltip: context.l10n.refreshHistory,
+                        onPressed: data.refreshing
+                            ? null
+                            : () => desk.refreshPlayer(linked),
+                        icon: const Icon(Icons.refresh_rounded),
+                      ),
+                    ],
+                  ),
+                if (data.failure != null) SyncLine(data),
+              ],
+            ),
+            showRank: data.value.games.isNotEmpty,
           ),
         );
       case HomeBlock.recent:

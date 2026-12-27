@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:luma/foundation.dart';
 import 'package:luma/luma_ui.dart';
 import 'package:luma/src/atlas/battle_log.dart';
 import 'package:luma/src/atlas/library.dart';
@@ -45,7 +46,72 @@ Future<void> choose(WidgetTester tester, String id, String label) async {
   await settleStats(tester);
 }
 
+class _UnavailableHistory extends SampleFeeds {
+  _UnavailableHistory(this.failure);
+  final ResourceFailure failure;
+
+  @override
+  Future<DocumentResponse> fetch(PublicResource resource, {String? etag}) {
+    if (resource.uri.path.endsWith('/match-history')) {
+      return Future.error(failure);
+    }
+    return super.fetch(resource, etag: etag);
+  }
+}
+
 void main() {
+  testWidgets('已关联但无公开对局时保留账号，不展示段位和虚假统计，刷新后显示第一场', (tester) async {
+    final sample = SampleFeeds()..games = 0;
+    final desk = await openHistory(tester, sample: sample);
+    expect(find.text('测试玩家'), findsOneWidget);
+    expect(find.text('暂无公开战绩'), findsOneWidget);
+    expect(find.byType(BattlePager), findsNothing);
+    expect(find.text('KDA'), findsNothing);
+    expect(find.text('0%'), findsNothing);
+    expect(sample.paths.where((p) => p.endsWith('/rank')), isEmpty);
+    await tester.tap(find.text('更换账号'));
+    await settleStats(tester);
+    expect(find.text('更换关联账号'), findsOneWidget);
+    Navigator.pop(tester.element(find.byType(AlertDialog)));
+    await settleStats(tester);
+    expect(desk.library.linkedAccount, 42);
+    sample.games = 1;
+    await tester.tap(find.text('刷新战绩'));
+    await settleStats(tester);
+    expect(find.byKey(const Key('match-100000')), findsOneWidget);
+    expect(find.text('暂无公开战绩'), findsNothing);
+    expect(sample.paths.where((p) => p.endsWith('/rank')), hasLength(1));
+  });
+
+  testWidgets('首页区分账号和近期记录，查看他人空战绩不提供切换本人账号', (tester) async {
+    final sample = SampleFeeds()..games = 0;
+    final desk = await openAtlas(tester, sample: sample);
+    await desk.change((library) => library.link(42));
+    await settleStats(tester);
+    expect(find.text('暂无公开战绩'), findsOneWidget);
+    expect(find.text('暂无近期对局'), findsOneWidget);
+    expect(find.text('段位暂不可用'), findsNothing);
+    desk.viewPlayer(77);
+    await settleStats(tester);
+    expect(find.text('好友代码  77'), findsOneWidget);
+    expect(find.text('暂无公开战绩'), findsOneWidget);
+    expect(find.text('更换账号'), findsNothing);
+    expect(desk.library.linkedAccount, 42);
+    expect(desk.library.recent, isEmpty);
+  });
+
+  for (final (failure, message) in const [
+    (ResourceFailure(FailureKind.offline), '无法连接数据服务，请检查网络'),
+    (ResourceFailure(FailureKind.restricted, status: 403), '当前资料无法公开访问'),
+  ]) {
+    testWidgets('没有战绩的界面与 $message 分开处理', (tester) async {
+      await openHistory(tester, sample: _UnavailableHistory(failure));
+      expect(find.text(message), findsOneWidget);
+      expect(find.text('暂无公开战绩'), findsNothing);
+      expect(find.text('好友代码  42'), findsOneWidget);
+    });
+  }
+
   testWidgets('Windows 默认大小和常见缩放下首屏可见 10 条与分页', (tester) async {
     final history = find.byKey(const Key('history-scroll'));
     final sample = SampleFeeds()..games = 155;
