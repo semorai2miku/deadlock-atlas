@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:luma/src/atlas/library.dart';
 import 'package:luma/src/desk/home_page.dart';
@@ -48,6 +49,43 @@ class _CasualFeeds extends SampleFeeds {
 }
 
 void main() {
+  testWidgets('左侧拖动逐级返回，短拖和正文拖动不离开，查询页也支持侧键', (tester) async {
+    final desk = await openAtlas(tester);
+    desk.viewPlayer(42);
+    await tester.pumpAndSettle();
+    openReport(tester.element(find.text('玩家战绩')), 12345);
+    await tester.pumpAndSettle();
+
+    Future<void> drag(Offset start, double dx) async {
+      final mouse = await tester.startGesture(
+        start,
+        kind: PointerDeviceKind.mouse,
+      );
+      await mouse.moveBy(Offset(dx, 0));
+      await tester.pump(const Duration(milliseconds: 200));
+      await mouse.up();
+      await mouse.removePointer();
+      await tester.pumpAndSettle();
+    }
+
+    await drag(const Offset(12, 346), 24);
+    await drag(const Offset(465, 305), 330);
+    expect(find.text('对局 #12345'), findsOneWidget);
+    await drag(const Offset(12, 346), 168);
+    expect(find.text('对局 #12345'), findsNothing);
+    expect(find.text('玩家战绩'), findsOneWidget);
+    final button = await tester.startGesture(
+      tester.getCenter(find.text('玩家战绩')),
+      kind: PointerDeviceKind.mouse,
+      buttons: kBackMouseButton,
+    );
+    await button.up();
+    await button.removePointer();
+    await tester.pumpAndSettle();
+    expect(find.text('战绩查询'), findsOneWidget);
+    expect(desk.current, isNull);
+    expect(tester.takeException(), isNull);
+  });
   testWidgets('天梯两队第二列为入场徽章，点徽章进入本局详情，不额外查询段位', (tester) async {
     final sample = SampleFeeds();
     await openAtlas(tester, sample: sample, size: const Size(1340, 980));

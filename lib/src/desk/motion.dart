@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:ui' show AppExitResponse;
 
 import 'package:luma/luma_ui.dart';
+import 'package:luma/src/desk/mouse_back.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// 和 Windows 关闭请求一起结束，最小化或系统暂停绘制时也不会阻止退出。
@@ -165,7 +166,7 @@ void openDetail(BuildContext context, Widget screen) {
   unawaited(
     Navigator.of(context).push<void>(
       PageRouteBuilder<void>(
-        pageBuilder: (_, _, _) => screen,
+        pageBuilder: (_, _, _) => MouseBack(child: screen),
         transitionDuration: instant
             ? Duration.zero
             : const Duration(milliseconds: 185),

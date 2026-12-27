@@ -3,6 +3,7 @@ import 'package:luma/src/atlas/battle_log.dart';
 import 'package:luma/src/atlas/matches.dart';
 import 'package:luma/src/atlas/reports.dart';
 import 'package:luma/src/desk/battle_history.dart';
+import 'package:luma/src/desk/mouse_back.dart';
 import 'package:luma/src/desk/player_widgets.dart';
 import 'package:luma/src/desk/profile.dart';
 import 'package:luma/src/desk/report_page.dart';
@@ -22,13 +23,16 @@ class MatchesPage extends StatelessWidget {
             select: (width) => width < 630,
             builder: (compact) => _SearchPage(compact: compact),
           )
-        : BattleHistory(
-            account,
-            key: ValueKey(account),
-            title: '玩家战绩',
+        : MouseBack(
             onBack: state.openSearch,
-            onViewed: state.remember,
-            accountAction: linkPlayerAction(context, account),
+            child: BattleHistory(
+              account,
+              key: ValueKey(account),
+              title: '玩家战绩',
+              onBack: state.openSearch,
+              onViewed: state.remember,
+              accountAction: linkPlayerAction(context, account),
+            ),
           );
   }
 }
