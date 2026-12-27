@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -232,10 +230,73 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('战术沙盘拖动英雄不平移，路线、标记、视野与撤销保留到切栏后', (tester) async {
+  testWidgets('步骤与地图双向选择，退出工具后可以拖动整条路线和分别删除', (tester) async {
+    await open(tester);
+    await tap(tester, 'field-plan');
+    final plan = board(tester).plan!;
+    final center = tester.getCenter(key('field-surface'));
+    expect(plan.tool, isNull);
+    expect(key('plan-vision'), findsNothing);
+    expect(key('plan-pan'), findsNothing);
+    await tap(tester, 'plan-mark');
+    await tester.tapAt(center + const Offset(125, 105));
+    await tester.pumpAndSettle();
+    await tap(tester, 'plan-position');
+    await tester.tapAt(center + const Offset(0, 190));
+    await tester.pumpAndSettle();
+    await tap(tester, 'plan-route');
+    for (final dy in [-100.0, 0.0]) {
+      await tester.dragFrom(
+        center + Offset(-100, dy),
+        const Offset(200, 0),
+        kind: PointerDeviceKind.mouse,
+      );
+      await tester.pumpAndSettle();
+    }
+    expect(plan.current.steps.map((s) => s.id), [1, 2, 3, 4]);
+    await tap(tester, 'plan-route');
+    expect(plan.tool, isNull);
+    await tester.tapAt(center);
+    await tester.pumpAndSettle();
+    expect(plan.selected, 4);
+    await tap(tester, 'plan-step-3');
+    expect(plan.selected, 3);
+    final before = plan.current.lines.first;
+    final other = plan.current.lines.last;
+    await tester.dragFrom(
+      center + const Offset(0, -100),
+      const Offset(0, 55),
+      kind: PointerDeviceKind.mouse,
+    );
+    await tester.pumpAndSettle();
+    final moved = plan.current.lines.first;
+    expect(plan.selected, 3);
+    expect(
+      lens(tester).pixel(moved.points.first).dy -
+          lens(tester).pixel(before.points.first).dy,
+      closeTo(55, 1),
+    );
+    expect(plan.current.lines.last, same(other));
+    expect(plan.current.steps.map((s) => s.id), [1, 2, 3, 4]);
+    await tap(tester, 'remove-plan-3');
+    expect(plan.current.lines.single, same(other));
+    await tap(tester, 'remove-plan-1');
+    expect(plan.current.pins, isEmpty);
+    await tap(tester, 'remove-plan-2');
+    expect(plan.current.heroes, isEmpty);
+    await tap(tester, 'field-undo');
+    expect(plan.current.heroes, hasLength(1));
+    await tester.tapAt(center + const Offset(160, -140));
+    await tester.pumpAndSettle();
+    expect(plan.current.steps.length, 2);
+    expect(plan.selected, isNull);
+  });
+
+  testWidgets('拖动英雄不平移，路线、标记与撤销保留到切栏后', (tester) async {
     await open(tester);
     await tap(tester, 'field-plan');
     final origin = tester.getCenter(key('field-surface'));
+    await tap(tester, 'plan-position');
     final pos = origin + const Offset(-80, 65);
     await tester.tapAt(pos);
     await tester.pumpAndSettle();
@@ -259,17 +320,13 @@ void main() {
       const Duration(milliseconds: 360),
     );
     await tester.pumpAndSettle();
-    expect(plan.current.lines.single.points.length, greaterThan(2));
+    expect(plan.current.lines.single.points.length, greaterThanOrEqualTo(2));
     await tap(tester, 'plan-mark');
     await tester.tapAt(pos);
     await tester.pumpAndSettle();
     expect(plan.current.pins, hasLength(1));
     await tap(tester, 'field-undo');
     expect(plan.current.pins, isEmpty);
-    await tap(tester, 'plan-vision');
-    await tester.tapAt(origin);
-    await tester.pumpAndSettle();
-    expect(plan.current.heroes.single.facing, isNotNull);
     await tap(tester, 'field-guide');
     await tap(tester, 'field-plan');
     expect(board(tester).plan!.current.lines, hasLength(1));

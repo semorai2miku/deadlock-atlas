@@ -232,14 +232,11 @@ void main() {
       await tap('wiki-map');
       await shot('map-field');
       await tap('field-plan');
+      await tap('plan-position');
       final origin = tester.getCenter(find.byKey(const Key('field-surface')));
       await tester.tapAt(origin + const Offset(-92, 74));
       await tester.pumpAndSettle();
-      await tap('plan-vision');
-      await tester.tapAt(origin + const Offset(-170, 16));
-      await tester.pumpAndSettle();
       await tap('plan-team-1');
-      await tap('plan-position');
       await tester.tapAt(origin + const Offset(110, -146));
       await tester.pumpAndSettle();
       await tap('plan-mark');
@@ -252,7 +249,7 @@ void main() {
         const Duration(milliseconds: 500),
       );
       await tester.pumpAndSettle();
-      await tap('plan-vision');
+      await tap('plan-step-4');
       await shot('map-tactics');
       await tap('field-replay');
       await tester.enterText(

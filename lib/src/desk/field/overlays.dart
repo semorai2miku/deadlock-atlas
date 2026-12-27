@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import 'package:luma/src/atlas/field_plan.dart';
 import 'package:luma/src/atlas/field_replay.dart';
 import 'package:luma/src/desk/field/labels.dart';
@@ -19,73 +17,65 @@ class PlanPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final state = plan.current;
-    for (final hero in state.heroes) {
-      final facing = hero.facing;
-      if (facing == null) continue;
-      final p = lens.pixel(hero.point);
-      final width = plan.angle * pi / 180;
-      final start = -facing - width / 2 + (lens.flipped ? pi : 0);
-      final distance = plan.range * lens.unit;
-      final sector = Rect.fromCircle(center: p, radius: distance);
-      final color = fieldTeam(hero.team);
-      final region = Path()
-        ..moveTo(p.dx, p.dy)
-        ..arcTo(sector, start, width, false)
-        ..close();
-      canvas.drawPath(
-        region,
-        Paint()
-          ..shader = RadialGradient(
-            colors: [
-              color.withValues(alpha: .54),
-              color.withValues(alpha: .13),
-            ],
-          ).createShader(sector),
-      );
-      canvas.drawPath(
-        region,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..color = color
-          ..strokeWidth = 1.4,
-      );
-      canvas.drawArc(
-        sector,
-        start,
-        width,
-        false,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..color = color
-          ..strokeWidth = 3,
-      );
-    }
-    for (final line in state.lines) {
-      drawRoute(
-        canvas,
-        line.points.map(lens.pixel).toList(),
-        fieldTeam(line.team),
-      );
-    }
-    for (final (index, pin) in state.pins.indexed) {
-      final p = lens.pixel(pin.point);
-      final color = fieldTeam(pin.team);
+    final selected = plan.selected;
+    void badge(
+      Offset at,
+      int number,
+      Color color, {
+      required bool active,
+      required bool line,
+    }) {
       final marker = TextPainter(
         text: TextSpan(
-          text: '${index + 1}',
+          text: '$number',
           style: type.copyWith(
             height: 1,
-            fontSize: 12,
+            fontSize: number >= 100 ? 10 : 12,
             fontWeight: FontWeight.w800,
             color: fieldInk,
           ),
         ),
         textDirection: TextDirection.ltr,
       )..layout();
-      canvas.drawCircle(p, 14, Paint()..color = fieldInk);
-      canvas.drawCircle(p, 12, Paint()..color = color);
-      marker.paint(canvas, p - marker.size.center(Offset.zero));
+      final pen = Paint();
+      final radius = line ? 10.5 : 12.0;
+      if (active) canvas.drawCircle(at, radius + 4, pen..color = Colors.white);
+      canvas.drawCircle(at, radius + 2, pen..color = fieldInk);
+      canvas.drawCircle(at, radius, pen..color = color);
+      marker.paint(canvas, at - marker.size.center(Offset.zero));
       marker.dispose();
+    }
+
+    void route(PlanLine line, int number) {
+      final pixels = line.points.map(lens.pixel).toList(growable: false);
+      final active = line.id == selected;
+      final color = fieldTeam(line.team);
+      drawRoute(canvas, pixels, color, selected: active);
+      badge(pixels.first, number, color, active: active, line: true);
+    }
+
+    for (final (i, step) in state.steps.indexed) {
+      if (step is PlanLine && step.id != selected) route(step, i + 1);
+    }
+    for (final (i, step) in state.steps.indexed) {
+      if (step is PlanPin) {
+        badge(
+          lens.pixel(step.point),
+          i + 1,
+          fieldTeam(step.team),
+          active: step.id == selected,
+          line: false,
+        );
+      } else if (step is PlanLine && step.id == selected) {
+        route(step, i + 1);
+      }
+    }
+    if (plan.sketch.length > 1) {
+      drawRoute(
+        canvas,
+        plan.sketch.map(lens.pixel).toList(growable: false),
+        fieldTeam(plan.team),
+      );
     }
   }
 

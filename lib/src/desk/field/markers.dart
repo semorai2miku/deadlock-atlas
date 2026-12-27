@@ -219,7 +219,12 @@ class SitePainter extends CustomPainter {
   bool shouldRepaint(SitePainter old) => true;
 }
 
-void drawRoute(Canvas canvas, List<Offset> points, Color color) {
+void drawRoute(
+  Canvas canvas,
+  List<Offset> points,
+  Color color, {
+  bool selected = false,
+}) {
   if (points.length < 2) return;
   final path = Path()..addPolygon(points, false);
   final pen = Paint()
@@ -228,12 +233,29 @@ void drawRoute(Canvas canvas, List<Offset> points, Color color) {
     ..strokeCap = StrokeCap.round
     ..style = PaintingStyle.stroke
     ..strokeJoin = StrokeJoin.round;
+  if (selected) {
+    canvas.drawPath(
+      path,
+      pen
+        ..color = color.withValues(alpha: .28)
+        ..strokeWidth = 17,
+    );
+    canvas.drawPath(
+      path,
+      pen
+        ..color = Colors.white
+        ..strokeWidth = 9,
+    );
+    pen
+      ..color = fieldInk
+      ..strokeWidth = 7;
+  }
   canvas.drawPath(path, pen);
   canvas.drawPath(
     path,
     pen
       ..color = color
-      ..strokeWidth = 3,
+      ..strokeWidth = selected ? 4.5 : 3,
   );
   final end = points.last;
   final from = points.lastWhere(

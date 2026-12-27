@@ -43,8 +43,6 @@ extension FieldLabels on AtlasStrings {
     PlanTool.position => fieldPosition,
     PlanTool.route => fieldRoute,
     PlanTool.mark => fieldMark,
-    PlanTool.vision => fieldVision,
-    PlanTool.pan => fieldPan,
   };
 }
 
@@ -86,6 +84,4 @@ IconData planIcon(PlanTool tool) => switch (tool) {
   PlanTool.position => Icons.person_pin_circle_outlined,
   PlanTool.route => Icons.gesture_rounded,
   PlanTool.mark => Icons.flag_outlined,
-  PlanTool.vision => Icons.visibility_outlined,
-  PlanTool.pan => Icons.open_with_rounded,
 };

@@ -25,26 +25,29 @@ void main() {
       expect(enlarged.clamp(const Offset(2000, -3000), 1), Offset.zero);
     }
   });
-  test('拖动英雄与画线各只提交一步，取消编辑恢复原位置', () {
-    final plan = FieldPlan()..hero = 1;
+  test('同一手势只产生一次撤销，选择和移动都不重排步骤', () {
+    final plan = FieldPlan()
+      ..hero = 1
+      ..tool = PlanTool.position;
     expect(plan.tap(p), isTrue);
+    expect(plan.begin(p, unit: .1, radius: 1000), isTrue);
     plan.drag(q);
     expect(plan.current.find(1)!.point, q);
     plan.cancel();
     expect(plan.current.find(1)!.point, p);
+    plan.begin(p, unit: .1, radius: 1000);
     plan.drag(q);
     plan.finish();
-    plan.tool = PlanTool.vision;
-    plan.tap(p);
-    expect(plan.current.find(1)!.facing, isNotNull);
-    plan.undo();
-    expect(plan.current.find(1)!.facing, isNull);
     plan.tool = PlanTool.route;
-    for (var i = 0; i < 80; i++) {
+    plan.begin((x: 0, y: 0), unit: .1, radius: 5000);
+    for (var i = 1; i < 80; i++) {
       plan.drag((x: i * 50.0, y: 0));
     }
     plan.finish();
-    expect(plan.current.lines.single.points, hasLength(80));
+    expect(plan.current.lines.single.points, [
+      (x: 0.0, y: 0.0),
+      (x: 3950.0, y: 0.0),
+    ]);
     plan.undo();
     expect(plan.current.lines, isEmpty);
     plan.undo();
@@ -53,8 +56,56 @@ void main() {
     expect(plan.current.empty, isTrue);
     expect(plan.canUndo, isFalse);
   });
+  test('路线简化抖动并圆滑转角，靠近地图边缘移动保留形状与方向', () {
+    final plan = FieldPlan()..tool = PlanTool.route;
+    const a = (x: -500.0, y: 0.0), b = (x: 500.0, y: 500.0);
+    expect(plan.begin(a, unit: .1, radius: 1000), isTrue);
+    for (var i = 1; i <= 50; i++) {
+      plan.drag((x: -500.0 + i * 20, y: i.isEven ? 0.0 : 3.0));
+    }
+    plan.drag(b);
+    plan.finish();
+    final route = plan.current.lines.single;
+    expect(route.points.first, a);
+    expect(route.points.last, b);
+    expect(route.points.length, inInclusiveRange(4, 10));
+    expect(route.points.any((p) => p.y > 0 && p.x < 500), isTrue);
+    expect(plan.hit((x: 30, y: 12), .1), route);
+    expect(plan.hit((x: 30, y: 12), 2), isNull);
+    plan.select(route, cursor: true);
+    plan.begin(a, unit: .1, radius: 1000);
+    plan.drag((x: 900, y: 900));
+    plan.finish();
+    final shifted = plan.current.lines.single;
+    for (final (index, point) in route.points.indexed) {
+      expect(shifted.points[index].x, closeTo(point.x + 500, .0001));
+      expect(shifted.points[index].y, closeTo(point.y + 500, .0001));
+    }
+    plan.undo();
+    expect(plan.current.lines.single, same(route));
+  });
+  test('重叠标记能单独删除，移动标记后可撤销且不影响其他对象', () {
+    final plan = FieldPlan()..tool = PlanTool.mark;
+    plan
+      ..tap(p)
+      ..tap(p);
+    final id = plan.current.pins.last.id;
+    plan.remove(plan.current.pins.first.id);
+    expect(plan.current.pins.single.id, id);
+    plan.toggle(PlanTool.mark);
+    expect(plan.tool, isNull);
+    expect(plan.tap(q), isFalse);
+    plan.begin(p, unit: .1, radius: 1000);
+    plan.drag(q);
+    plan.finish();
+    expect(plan.current.pins.single.point, q);
+    plan.undo();
+    expect(plan.current.pins.single.point, p);
+    plan.undo();
+    expect(plan.current.pins, hasLength(2));
+  });
   test('双方各最多六人，同一英雄只保留一个位置，清空可撤销', () {
-    final plan = FieldPlan();
+    final plan = FieldPlan()..tool = PlanTool.position;
     for (var team = 0; team < 2; team++) {
       plan.team = team;
       for (var n = 1; n <= 6; n++) {

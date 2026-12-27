@@ -128,24 +128,22 @@ class _FieldBoardState extends State<FieldBoard> {
     });
   }
 
-  PlanHero? _hitHero(FieldLens lens, Offset p) {
-    final heroes = widget.plan?.current.heroes;
-    if (heroes == null) return null;
-    for (final h in heroes.reversed) {
-      if ((lens.pixel(h.point) - p).distance <= 21) return h;
-    }
-    return null;
-  }
-
   void _tap(FieldLens lens, Offset p, List<TrackMarker> markers) {
     if (widget.plan case final plan?) {
-      final hero = _hitHero(lens, p);
-      if (hero != null &&
-          (plan.tool == PlanTool.position || plan.tool == PlanTool.vision)) {
-        plan.select(hero);
+      final point = lens.world(p);
+      final hit = plan.hit(point, lens.unit);
+      if (plan.tool == null ||
+          plan.tool == PlanTool.route ||
+          (plan.tool == PlanTool.position && hit is PlanHero)) {
+        plan.select(hit?.id == plan.selected ? null : hit);
       } else if (lens.bounds.contains(p)) {
-        if (!plan.tap(lens.world(p)) && plan.full) {
-          notifyUser(context, context.l10n.fieldHeroLimit);
+        if (!plan.tap(point)) {
+          notifyUser(
+            context,
+            plan.tool == PlanTool.mark
+                ? context.l10n.fieldPinLimit
+                : context.l10n.fieldHeroLimit,
+          );
         }
       }
       widget.onPlan?.call();
@@ -179,18 +177,17 @@ class _FieldBoardState extends State<FieldBoard> {
     final plan = widget.plan;
     _editing = false;
     if (plan == null || d.pointerCount > 1) return;
-    final marked = _hitHero(lens, _origin);
-    if (marked != null &&
-        (plan.tool == PlanTool.position || plan.tool == PlanTool.vision)) {
-      plan.select(marked);
+    if (!lens.bounds.contains(_origin)) return;
+    _editing = plan.begin(
+      lens.world(_origin),
+      unit: lens.unit,
+      radius: lens.radius,
+    );
+    if (!_editing &&
+        plan.tool == PlanTool.route &&
+        plan.current.lines.length >= 64) {
+      notifyUser(context, context.l10n.fieldRouteLimit);
     }
-    _editing = switch (plan.tool) {
-      PlanTool.position => marked != null,
-      PlanTool.vision => plan.current.find(plan.hero) != null,
-      PlanTool.route => lens.bounds.contains(_origin),
-      _ => false,
-    };
-    if (_editing) plan.drag(lens.world(_origin));
   }
 
   void _move(ScaleUpdateDetails d) {
@@ -202,9 +199,16 @@ class _FieldBoardState extends State<FieldBoard> {
     }
     setState(() {
       if (_editing) {
-        if (lens.bounds.contains(d.localFocalPoint)) {
-          widget.plan!.drag(lens.world(d.localFocalPoint));
-        }
+        final bounds = lens.bounds;
+        final p = d.localFocalPoint;
+        widget.plan!.drag(
+          lens.world(
+            Offset(
+              p.dx.clamp(bounds.left, bounds.right),
+              p.dy.clamp(bounds.top, bounds.bottom),
+            ),
+          ),
+        );
       } else {
         _zoom = (lens.zoom * d.scale).clamp(1, 6);
         _pan = lens.focus(_origin, d.localFocalPoint, _zoom);
@@ -342,7 +346,7 @@ class _FieldBoardState extends State<FieldBoard> {
                               key: ValueKey('plan-hero-${h.hero}'),
                               hero: h.hero,
                               team: h.team,
-                              focused: h.hero == plan.hero,
+                              focused: h.id == plan.selected,
                               center: lens.pixel(h.point),
                             ),
                         ],
