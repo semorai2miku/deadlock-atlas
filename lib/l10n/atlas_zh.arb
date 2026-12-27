@@ -1144,7 +1144,7 @@
   "changesSaved": "已保存修改",
   "savedToFavorites": "已保存到「我的收藏」",
   "discardTitle": "放弃未保存的修改？",
-  "unsavedBuild": "购买顺序和备注还没有保存。",
+  "unsavedBuild": "出装还有未保存的修改。",
   "discard": "放弃修改",
   "myBuilds": "我的出装",
   "deleteLocal": "删除本机副本",
@@ -1367,5 +1367,114 @@
     }
   },
   "wikiCredits": "资料与许可",
-  "wikiAttribution": "条目由 The Deadlock Wiki 贡献者编写，异锁图鉴节选、翻译并重新排版。游戏数据及中文名称由 Deadlock API 提供。"
+  "wikiAttribution": "条目由 The Deadlock Wiki 贡献者编写，异锁图鉴节选、翻译并重新排版。游戏数据及中文名称由 Deadlock API 提供。",
+  "newBuild": "新建出装",
+  "buildName": "方案名称",
+  "customBuild": "{hero} · 自定义出装",
+  "@customBuild": {
+    "placeholders": {
+      "hero": {
+        "type": "Object"
+      }
+    }
+  },
+  "create": "创建",
+  "earlyGame": "前期",
+  "midGame": "中期",
+  "lateGame": "后期",
+  "optionalGroup": "备选",
+  "addGroup": "添加分组",
+  "editGroup": "编辑分组",
+  "groupName": "分组名称",
+  "groupNote": "分组说明",
+  "deleteGroup": "删除分组",
+  "deleteGroupQuestion": "删除这个分组和其中的装备？",
+  "addItems": "添加装备",
+  "addSelection": "添加 {count} 件",
+  "@addSelection": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "removeItem": "移除装备",
+  "undo": "上一步",
+  "skillStep": "解锁 {name}",
+  "@skillStep": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "upgradeStep": "{name} · {cost} 点",
+  "@upgradeStep": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      },
+      "cost": {
+        "type": "Object"
+      }
+    }
+  },
+  "exportBuild": "写入游戏",
+  "confirmExport": "新增私人出装？",
+  "exportInfo": "Steam 好友代码  {account}\n{hero} · {name}\n{count} 件装备\n\n仅新增私人草稿，不发布。写入前会备份原文件。个人备注保留在本机。",
+  "@exportInfo": {
+    "placeholders": {
+      "account": {
+        "type": "Object"
+      },
+      "hero": {
+        "type": "Object"
+      },
+      "name": {
+        "type": "Object"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "exportSuccess": "已写入游戏，在该英雄的私人出装中查看",
+  "noSteamAccount": "请先在本机登录 Steam",
+  "gameCacheMissing": "请先在游戏中保存一份出装，退出游戏后再试",
+  "gameRunning": "请完全退出 Deadlock 后再试",
+  "gameCacheChanged": "出装文件已变化，请重新确认",
+  "steamChanged": "Steam 账号已切换，请重新确认",
+  "unknownCache": "无法识别当前出装文件，已取消写入",
+  "gameCacheAccess": "无法读写出装文件或保存备份，请检查文件占用和权限",
+  "duplicateBuild": "游戏中已有同名私人出装，请更换方案名称",
+  "gameCacheFull": "私人出装已满，请先在游戏里整理",
+  "buildTooLarge": "方案内容过长，请精简分组或说明",
+  "unknownItems": "方案包含当前商店不可用的装备，请先调整",
+  "unknownSkills": "加点记录与当前英雄不匹配，请调整加点",
+  "noBuildItems": "请至少添加一件商店装备",
+  "invalidBuildName": "名称需为 1–48 个 UTF-8 字节，不能含尖括号",
+  "nameRequired": "名称不能为空",
+  "changeGroup": "调整分组",
+  "orderStep": "{n} · {name}",
+  "@orderStep": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "resetOrder": "重置加点",
+  "resetOrderQuestion": "清除当前技能解锁和升级顺序？",
+  "legacyOrder": "保留旧版加点记录。写入游戏前请重新编排或重置加点。",
+  "shopCapacity": "{n} / 24",
+  "@shopCapacity": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  }
 }

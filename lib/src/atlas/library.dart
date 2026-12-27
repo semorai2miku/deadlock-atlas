@@ -17,18 +17,18 @@ final class SavedGuide {
     this.levels = const [],
     this.steps = const [],
   });
-  factory SavedGuide.draft(int hero, String heroName) => SavedGuide(
-    hero,
-    -DateTime.now().microsecondsSinceEpoch,
-    '$heroName · 自定义出装',
-    '',
-    const [
-      GuideSection('前期', [], ''),
-      GuideSection('中期', [], ''),
-      GuideSection('后期', [], ''),
-      GuideSection('备选', [], '', optional: true),
-    ],
-  );
+  factory SavedGuide.draft(int hero, String name, List<GuideSection> groups) =>
+      SavedGuide(
+        hero,
+        -DateTime.now().microsecondsSinceEpoch,
+        name,
+        '',
+        groups,
+      );
+
+  bool get hasLegacyOrder =>
+      steps.isEmpty && (unlocks.isNotEmpty || levels.isNotEmpty);
+
   factory SavedGuide.copy(Guide guide) => SavedGuide(
     guide.hero,
     guide.id,

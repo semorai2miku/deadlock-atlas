@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:luma/foundation.dart';
 import 'package:luma/src/app/appearance_controller.dart';
 import 'package:luma/src/appearance/appearance.dart';
+import 'package:luma/src/atlas/private_build.dart';
 import 'package:luma/src/atlas_storage/wiki_archive.dart';
 import 'package:luma/src/desk/catalog_page.dart';
 import 'package:luma/src/desk/hero_details.dart';
@@ -24,6 +25,12 @@ import '../test/support/wiki_data.dart';
 import 'preview_feeds.dart';
 import 'record_dashboard.dart';
 import 'render_previews.dart' show loadWindowsFonts;
+
+class _PreviewDrafts implements DraftGateway {
+  @override
+  Future<PendingDraft> prepare(PrivateBuild build) async =>
+      PendingDraft(42, () async => throw StateError('Preview is read only'));
+}
 
 void main() {
   testWidgets('Windows 版界面快照', (tester) async {
@@ -61,6 +68,7 @@ void main() {
       documents: documents,
       sample: samples,
       wiki: wiki,
+      drafts: _PreviewDrafts(),
     );
     samples.catalog = await tester.runAsync(
       () async => (await desk.api.items().open().last).value,
@@ -115,6 +123,29 @@ void main() {
       await shot('ranks-hero');
     }
 
+    if (const bool.fromEnvironment('ATLAS_PREVIEW_BUILDS')) {
+      await mode(AppearanceMode.dark);
+      desk.showBuilds(72);
+      await shot('community-list');
+      await tester.tap(find.text('灵活对线 · 灵力消耗').first);
+      await shot('community-detail');
+      await tester.tap(find.text('保存到本机'));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('编辑我的副本'));
+      await shot('community-editor');
+      await tester.tap(find.byKey(const Key('add-items-0')));
+      await shot('community-shop');
+      await tester.tap(find.text('取消'));
+      await tester.pumpAndSettle();
+      tester.view.physicalSize = const Size(426, 832);
+      await shot('community-small');
+      await mode(AppearanceMode.light);
+      await tester.tap(find.byKey(const Key('export-guide')));
+      await shot('community-confirm');
+      return;
+    }
     if (const bool.fromEnvironment('ATLAS_PREVIEW_DASHBOARD')) {
       await mode(AppearanceMode.dark);
       await desk.change((l) => l.link(42));

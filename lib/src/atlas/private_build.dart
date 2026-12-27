@@ -96,6 +96,9 @@ final class PrivateBuild {
       );
     }
     if (groups.isEmpty) throw const DraftFailure(DraftIssue.empty);
+    if (guide.hasLegacyOrder) {
+      throw const DraftFailure(DraftIssue.invalidSkills);
+    }
     final skills = {
       for (final key in hero.skills)
         if (catalog.byName[key] case final skill? when skill.isAbility)

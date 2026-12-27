@@ -1,10 +1,9 @@
-import 'dart:async';
-
 import 'package:luma/luma_ui.dart';
 import 'package:luma/src/atlas/catalog.dart';
 import 'package:luma/src/atlas/library.dart';
 import 'package:luma/src/desk/community_guides.dart';
-import 'package:luma/src/desk/item_details.dart';
+import 'package:luma/src/desk/guide_details.dart';
+import 'package:luma/src/desk/guide_editor.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/desk/widgets.dart';
 import 'package:luma/src/l10n/strings.dart';
@@ -22,17 +21,40 @@ class GuidesPage extends StatelessWidget {
       children: [
         PageHead(
           context.l10n.communityBuilds,
-          trailing: FilterChip(
-            key: const Key('saved-guides'),
-            showCheckmark: false,
-            avatar: Icon(
-              saved ? Icons.bookmark_rounded : Icons.bookmark_outline_rounded,
-              size: 18,
-            ),
-            label: Text(context.l10n.favorites),
-            selected: saved,
-            onSelected: (enabled) =>
-                enabled ? desk.showSavedGuides() : desk.showBuilds(active),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton.filledTonal(
+                key: const Key('new-guide'),
+                tooltip: context.l10n.newBuild,
+                onPressed: desk.heroes.isEmpty
+                    ? null
+                    : () async {
+                        final entry = await createGuide(context);
+                        if (entry == null || !context.mounted) return;
+                        pushPage(
+                          context,
+                          GuideDetails(entry, personal: true, newDraft: true),
+                        );
+                      },
+                icon: const Icon(Icons.add_rounded),
+              ),
+              const SizedBox(width: 8),
+              FilterChip(
+                key: const Key('saved-guides'),
+                showCheckmark: false,
+                avatar: Icon(
+                  saved
+                      ? Icons.bookmark_rounded
+                      : Icons.bookmark_outline_rounded,
+                  size: 18,
+                ),
+                label: Text(context.l10n.favorites),
+                selected: saved,
+                onSelected: (enabled) =>
+                    enabled ? desk.showSavedGuides() : desk.showBuilds(active),
+              ),
+            ],
           ),
         ),
         Expanded(
@@ -150,284 +172,4 @@ class _SavedGuides extends StatelessWidget {
       );
     },
   );
-}
-
-class GuideDetails extends StatefulWidget {
-  const GuideDetails(this.guide, {required this.personal, super.key});
-  final SavedGuide guide;
-  final bool personal;
-  @override
-  State<GuideDetails> createState() => _GuideDetailsState();
-}
-
-class _GuideDetailsState extends State<GuideDetails> {
-  late final _groups = widget.guide.sections
-      .map((s) => s.withItems([...s.items]))
-      .toList();
-  late final _note = TextEditingController(text: widget.guide.note);
-  bool _saving = false;
-  bool _modified = false;
-  @override
-  void dispose() {
-    _note.dispose();
-    super.dispose();
-  }
-
-  Future<void> _persist({bool remove = false}) async {
-    final desk = AtlasScope.of(context);
-    final entry = widget.guide;
-    if (remove &&
-        !await ask(
-          context,
-          context.l10n.deleteBuildTitle,
-          context.l10n.deleteBuildDetails,
-          context.l10n.delete,
-        )) {
-      return;
-    }
-    if (!mounted) return;
-    setState(() => _saving = true);
-    final snapshot = SavedGuide(
-      entry.hero,
-      entry.id,
-      entry.name,
-      _note.text,
-      [for (final g in _groups) g.withItems(List.unmodifiable(g.items))],
-      unlocks: entry.unlocks,
-      levels: entry.levels,
-      steps: entry.steps,
-    );
-    final ok = await desk.change((l) => l.put(snapshot, remove: remove));
-    if (!mounted) return;
-    setState(() {
-      _saving = false;
-      if (ok) _modified = false;
-    });
-    if (!ok) {
-      notifyUser(context, context.l10n.saveError);
-      return;
-    }
-    notifyUser(
-      context,
-      remove
-          ? context.l10n.localDeleted
-          : widget.personal
-          ? context.l10n.changesSaved
-          : context.l10n.savedToFavorites,
-    );
-    if (remove) Navigator.pop(context);
-  }
-
-  Future<void> _leave() async {
-    if (_saving) return;
-    if (_modified &&
-        !await ask(
-          context,
-          context.l10n.discardTitle,
-          context.l10n.unsavedBuild,
-          context.l10n.discard,
-        )) {
-      return;
-    }
-    if (mounted) Navigator.pop(context);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final desk = AtlasScope.of(context);
-    final entry = widget.guide;
-    final existing = desk.library.find(entry.hero, entry.id);
-    final editable = widget.personal;
-    return PopScope<void>(
-      canPop: !_modified && !_saving,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && !_saving) unawaited(_leave());
-      },
-      child: PageRouteFrame(
-        title:
-            '${desk.heroName(entry.hero)} · ${editable ? context.l10n.myBuilds : context.l10n.communityBuilds}',
-        onBack: _leave,
-        action: Wrap(
-          children: [
-            if (editable)
-              IconButton(
-                onPressed: _saving ? null : () => _persist(remove: true),
-                tooltip: context.l10n.deleteLocal,
-                icon: const Icon(Icons.delete_outline_rounded),
-              ),
-            if (!editable && existing != null)
-              FilledButton.tonal(
-                onPressed: () =>
-                    pushPage(context, GuideDetails(existing, personal: true)),
-                child: Text(context.l10n.editCopy),
-              )
-            else
-              FilledButton(
-                onPressed: _saving ? null : () => _persist(),
-                child: Text(
-                  editable ? context.l10n.saveChanges : context.l10n.saveHere,
-                ),
-              ),
-          ],
-        ),
-        body: ReadingPage(
-          children: [
-            LumaPanel(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SelectableText(entry.name, style: context.type.titleLarge),
-                  if (entry.id > 0) ...[
-                    const SizedBox(height: 6),
-                    GuideIdButton(entry.id, original: editable),
-                  ],
-                  if (editable) ...[
-                    const SizedBox(height: 16),
-                    TextField(
-                      controller: _note,
-                      maxLines: 5,
-                      minLines: 2,
-                      enabled: !_saving,
-                      onChanged: (_) {
-                        if (!_modified) setState(() => _modified = true);
-                      },
-                      decoration: InputDecoration(
-                        labelText: context.l10n.myNotes,
-                      ),
-                    ),
-                  ] else if (entry.note.isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    SelectableText(entry.note),
-                  ],
-                ],
-              ),
-            ),
-            SizedBox(height: context.luma.gap),
-            QueryView<ItemCatalog>(
-              query: desk.api.items(),
-              builder: (context, data, _) => _sections(context, data.value),
-              fallback: (context, error, retry) => Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (error == null)
-                    const LinearProgressIndicator()
-                  else
-                    TextButton(
-                      onPressed: retry,
-                      child: Text(context.l10n.itemsMissing),
-                    ),
-                  _sections(context, null),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _move(List<int> items, int index, int offset) {
-    setState(() {
-      final value = items.removeAt(index);
-      items.insert(index + offset, value);
-      _modified = true;
-    });
-  }
-
-  Widget _sections(BuildContext context, ItemCatalog? catalog) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      if (catalog != null &&
-          (widget.guide.unlocks.isNotEmpty || widget.guide.levels.isNotEmpty))
-        Padding(
-          padding: EdgeInsets.only(bottom: context.luma.gap),
-          child: GuideSkills(widget.guide, catalog),
-        ),
-      for (final group in _groups)
-        Padding(
-          padding: EdgeInsets.only(bottom: context.luma.gap),
-          child: LumaPanel(
-            title: group.name.isEmpty ? context.l10n.equipment : group.name,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (group.note.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: Text(group.note),
-                  ),
-                Wrap(
-                  spacing: 9,
-                  runSpacing: 10,
-                  children: [
-                    for (var i = 0; i < group.items.length; i++)
-                      _entry(context, catalog, group.items, i),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-    ],
-  );
-  Widget _entry(
-    BuildContext context,
-    ItemCatalog? catalog,
-    List<int> items,
-    int i,
-  ) {
-    final id = items[i];
-    final item = catalog?.byId[id];
-    final editable = widget.personal;
-    return Material(
-      color: context.luma.inset,
-      borderRadius: BorderRadius.circular(12),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (editable)
-            IconButton(
-              tooltip: context.l10n.buyEarlier,
-              icon: const Icon(Icons.chevron_left),
-              onPressed: _saving || i == 0 ? null : () => _move(items, i, -1),
-            ),
-          Flexible(
-            child: InkWell(
-              onTap: item == null
-                  ? null
-                  : () => showItem(context, item, catalog: catalog),
-              borderRadius: BorderRadius.circular(12),
-              child: Padding(
-                padding: const EdgeInsets.all(10),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text('${i + 1}', style: context.type.bodySmall),
-                    const SizedBox(width: 8),
-                    ItemIcon(item, size: 32),
-                    const SizedBox(width: 8),
-                    Flexible(
-                      child: Text(
-                        item?.name ?? '#$id',
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          if (editable)
-            IconButton(
-              tooltip: context.l10n.buyLater,
-              icon: const Icon(Icons.chevron_right),
-              onPressed: _saving || i + 1 == items.length
-                  ? null
-                  : () => _move(items, i, 1),
-            ),
-        ],
-      ),
-    );
-  }
 }

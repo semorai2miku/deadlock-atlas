@@ -233,7 +233,7 @@ void main() {
     await tap(tester, '编辑我的副本');
     await tester.tap(find.byTooltip('延后购买').first);
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), '新备注');
+    await tester.enterText(find.byKey(const Key('guide-note')), '新备注');
     await tap(tester, '保存修改');
     expect(desk.library.guides.single.sections.first.items, [3, 2]);
     expect(desk.library.guides.single.note, '新备注');

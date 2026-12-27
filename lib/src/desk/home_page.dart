@@ -6,7 +6,7 @@ import 'package:luma/src/atlas/reports.dart';
 import 'package:luma/src/atlas/statistics.dart';
 import 'package:luma/src/desk/dashboard_editor.dart';
 import 'package:luma/src/desk/game_labels.dart';
-import 'package:luma/src/desk/guides_page.dart';
+import 'package:luma/src/desk/guide_details.dart';
 import 'package:luma/src/desk/hero_results.dart';
 import 'package:luma/src/desk/matches_page.dart';
 import 'package:luma/src/desk/meta_filters.dart';

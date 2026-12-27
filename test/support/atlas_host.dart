@@ -4,6 +4,7 @@ import 'package:luma/foundation.dart';
 import 'package:luma/src/app/atlas_app.dart';
 import 'package:luma/src/app/providers.dart';
 import 'package:luma/src/atlas/library.dart';
+import 'package:luma/src/atlas/private_build.dart';
 import 'package:luma/src/atlas/wiki.dart';
 import 'package:luma/src/deadlock/api.dart';
 import 'package:luma/src/deadlock/update_feed.dart';
@@ -26,6 +27,7 @@ Future<AtlasState> openAtlas(
   TestAppearanceRepository? appearance,
   SampleFeeds? sample,
   WikiBook? wiki,
+  DraftGateway? drafts,
   Future<int?> Function()? detect,
 }) async {
   tester.view.devicePixelRatio = 1;
@@ -40,6 +42,7 @@ Future<AtlasState> openAtlas(
     ),
     updates: JournalController(archive ?? MemoryJournal(), UpdateFeed(service)),
     local: LocalLibrary(preferences ?? MemoryPreferences()),
+    drafts: drafts,
     detectAccount: detect ?? () async => 42,
   );
   addTearDown(desk.dispose);
