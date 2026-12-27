@@ -9,14 +9,16 @@ import 'package:luma/src/desk/field/terrain.dart';
 import 'package:material_ui/material_ui.dart';
 
 class SitePainter extends CustomPainter {
-  const SitePainter({
+  SitePainter({
     required this.sites,
     required this.lens,
     required this.second,
     this.clock,
     this.replay,
     this.selected,
-  });
+  }) : clockRevision = clock?.revision;
+
+  final int? clockRevision;
 
   final List<FieldSite> sites;
   final FieldLens lens;
@@ -216,7 +218,22 @@ class SitePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(SitePainter old) => true;
+  bool shouldRepaint(SitePainter old) {
+    if (old.sites != sites ||
+        old.lens != lens ||
+        old.selected != selected ||
+        old.clock != clock ||
+        old.clockRevision != clockRevision ||
+        old.replay != replay) {
+      return true;
+    }
+    if (old.second == second) return false;
+    if (clock?.markersChanged(old.second, second) == true) return true;
+    return replay?.destroyed.values.any(
+          (at) => (at <= old.second) != (at <= second),
+        ) ??
+        false;
+  }
 }
 
 void drawRoute(

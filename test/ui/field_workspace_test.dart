@@ -6,6 +6,8 @@ import 'package:luma/src/appearance/appearance.dart';
 import 'package:luma/src/atlas/field_map.dart';
 import 'package:luma/src/atlas_storage/wiki_archive.dart';
 import 'package:luma/src/desk/field/board.dart';
+import 'package:luma/src/desk/field/markers.dart';
+import 'package:luma/src/desk/field/overlays.dart';
 import 'package:luma/src/desk/field/projection.dart';
 import 'package:luma/src/desk/field/terrain.dart';
 import 'package:luma/src/desk/home_page.dart';
@@ -228,6 +230,44 @@ void main() {
     expect(find.text('无法访问剪贴板'), findsOneWidget);
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('绘制曲线时保留资源与已完成路线图层，取消指针不残留草稿', (tester) async {
+    await open(tester);
+    await tap(tester, 'field-plan');
+    await tap(tester, 'plan-route');
+    final plan = board(tester).plan!;
+    final center = tester.getCenter(key('field-surface'));
+    final gesture = await tester.startGesture(
+      center - const Offset(135, 30),
+      kind: PointerDeviceKind.mouse,
+    );
+    await gesture.moveBy(const Offset(60, 50));
+    await tester.pump();
+    Widget layer(bool sites) => tester.widget<CustomPaint>(
+      find.byWidgetPredicate(
+        (w) =>
+            w is CustomPaint &&
+            (sites
+                ? w.painter is SitePainter
+                : w.painter is PlanPainter &&
+                      !(w.painter! as PlanPainter).activeLayer),
+      ),
+    );
+    final fixed = layer(false);
+    final sites = layer(true);
+    for (var i = 0; i < 12; i++) {
+      await gesture.moveBy(Offset(8, i < 6 ? -7 : 8));
+      await tester.pump(const Duration(milliseconds: 8));
+    }
+    expect(plan.sketch.length, greaterThan(8));
+    expect(layer(false), same(fixed));
+    expect(layer(true), same(sites));
+    await gesture.cancel();
+    await tester.pumpAndSettle();
+    expect(plan.sketch, isEmpty);
+    expect(plan.current.lines, isEmpty);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('步骤与地图双向选择，退出工具后可以拖动整条路线和分别删除', (tester) async {

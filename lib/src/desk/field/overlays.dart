@@ -9,15 +9,22 @@ import 'package:luma/src/desk/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
 class PlanPainter extends CustomPainter {
-  PlanPainter(this.plan, this.lens, this.type);
+  PlanPainter(this.plan, this.lens, this.type, {Listenable? motion})
+    : activeLayer = motion != null,
+      snapshot = plan.current,
+      selected = plan.selected,
+      super(repaint: motion);
+
+  final bool activeLayer;
+  final PlanSnapshot snapshot;
+  final int? selected;
   final TextStyle type;
   final FieldPlan plan;
   final FieldLens lens;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final state = plan.current;
-    final selected = plan.selected;
+    final state = activeLayer ? plan.current : snapshot;
     void badge(
       Offset at,
       int number,
@@ -61,10 +68,13 @@ class PlanPainter extends CustomPainter {
       badge(pixels.first, number, color, active: active, line: true);
     }
 
-    for (final (i, step) in state.steps.indexed) {
-      if (step is PlanLine && step.id != selected) route(step, i + 1);
+    if (!activeLayer) {
+      for (final (i, step) in state.steps.indexed) {
+        if (step is PlanLine && step.id != selected) route(step, i + 1);
+      }
     }
     for (final (i, step) in state.steps.indexed) {
+      if (activeLayer != (step.id == selected)) continue;
       if (step is PlanPin) {
         badge(
           lens.pixel(step.point),
@@ -73,11 +83,11 @@ class PlanPainter extends CustomPainter {
           active: step.id == selected,
           line: false,
         );
-      } else if (step is PlanLine && step.id == selected) {
+      } else if (step is PlanLine && activeLayer) {
         route(step, i + 1);
       }
     }
-    if (plan.sketch.length > 1) {
+    if (activeLayer && plan.sketch.length > 1) {
       drawRoute(
         canvas,
         plan.sketch.map(lens.pixel).toList(growable: false),
@@ -87,7 +97,13 @@ class PlanPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(PlanPainter old) => true;
+  bool shouldRepaint(PlanPainter old) =>
+      activeLayer ||
+      old.activeLayer != activeLayer ||
+      old.lens != lens ||
+      old.type != type ||
+      old.selected != selected ||
+      old.snapshot != snapshot;
 }
 
 class TracksPainter extends CustomPainter {

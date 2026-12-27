@@ -61,6 +61,13 @@ class _FieldBoardState extends State<FieldBoard> {
   Offset _origin = Offset.zero;
   Offset? _press;
   bool _editing = false;
+  final _stroke = ValueNotifier<int>(0);
+
+  @override
+  void dispose() {
+    _stroke.dispose();
+    super.dispose();
+  }
 
   final _mapSurface = GlobalKey();
   bool _copying = false;
@@ -183,6 +190,7 @@ class _FieldBoardState extends State<FieldBoard> {
       unit: lens.unit,
       radius: lens.radius,
     );
+    if (_editing) setState(() {});
     if (!_editing &&
         plan.tool == PlanTool.route &&
         plan.current.lines.length >= 64) {
@@ -198,22 +206,29 @@ class _FieldBoardState extends State<FieldBoard> {
       widget.plan?.cancel();
     }
     if (widget.plan != null && !_editing && d.pointerCount < 2) return;
-    setState(() {
-      if (_editing) {
-        final bounds = lens.bounds;
-        final p = d.localFocalPoint;
-        widget.plan!.drag(
-          lens.world(
-            Offset(
-              p.dx.clamp(bounds.left, bounds.right),
-              p.dy.clamp(bounds.top, bounds.bottom),
-            ),
+    if (_editing) {
+      final bounds = lens.bounds;
+      final p = d.localFocalPoint;
+      final plan = widget.plan!;
+      plan.drag(
+        lens.world(
+          Offset(
+            p.dx.clamp(bounds.left, bounds.right),
+            p.dy.clamp(bounds.top, bounds.bottom),
           ),
-        );
+        ),
+      );
+      if (plan.current.byId(plan.selected) is PlanHero) {
+        // Portraits are positioned widgets. Only moving a hero needs layout.
+        setState(() {});
       } else {
-        _zoom = (lens.zoom * d.scale).clamp(1, 6);
-        _pan = lens.focus(_origin, d.localFocalPoint, _zoom);
+        _stroke.value++;
       }
+      return;
+    }
+    setState(() {
+      _zoom = (lens.zoom * d.scale).clamp(1, 6);
+      _pan = lens.focus(_origin, d.localFocalPoint, _zoom);
     });
   }
 
@@ -282,7 +297,12 @@ class _FieldBoardState extends State<FieldBoard> {
                   onPointerDown: (e) => _press = e.localPosition,
                   onPointerCancel: (_) {
                     _press = null;
-                    plan?.cancel();
+                    if (_editing) {
+                      _editing = false;
+                      _start = null;
+                      plan?.cancel();
+                      widget.onPlan?.call();
+                    }
                   },
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
@@ -324,24 +344,30 @@ class _FieldBoardState extends State<FieldBoard> {
                             ],
                           ),
                         ),
-                        CustomPaint(
-                          painter: SitePainter(
-                            sites: widget.sites,
-                            lens: lens,
-                            second: widget.second,
-                            selected: widget.selected,
-                            clock: widget.clock,
-                            replay: replay,
+                        RepaintBoundary(
+                          child: CustomPaint(
+                            painter: SitePainter(
+                              sites: widget.sites,
+                              lens: lens,
+                              second: widget.second,
+                              selected: widget.selected,
+                              clock: widget.clock,
+                              replay: replay,
+                            ),
                           ),
                         ),
                         if (plan != null) ...[
-                          CustomPaint(
-                            painter: PlanPainter(
-                              plan,
-                              lens,
-                              DefaultTextStyle.of(context).style,
+                          for (final active in [false, true])
+                            RepaintBoundary(
+                              child: CustomPaint(
+                                painter: PlanPainter(
+                                  plan,
+                                  lens,
+                                  DefaultTextStyle.of(context).style,
+                                  motion: active ? _stroke : null,
+                                ),
+                              ),
                             ),
-                          ),
                           for (final h in plan.current.heroes)
                             FieldPortrait(
                               key: ValueKey('plan-hero-${h.hero}'),

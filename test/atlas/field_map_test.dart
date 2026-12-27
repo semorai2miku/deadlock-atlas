@@ -73,6 +73,23 @@ void main() {
     expect(clock.next(FieldClock.duration), isNull);
   });
 
+  test('资源图层只在刷新、清理或撤销时改变，支持时间倒退', () {
+    final clock = FieldClock(map);
+    expect(clock.markersChanged(0, 119), isFalse);
+    expect(clock.markersChanged(119, 120), isTrue);
+    expect(clock.markersChanged(120, 119), isTrue);
+    final site = one(SiteKind.weak);
+    final revision = clock.revision;
+    expect(clock.clear(site, 130), isTrue);
+    expect(clock.revision, greaterThan(revision));
+    expect(clock.markersChanged(129, 130), isTrue);
+    expect(clock.markersChanged(170, 130), isFalse);
+    expect(clock.markersChanged(215, 214), isTrue);
+    clock.undo(site);
+    expect(clock.markersChanged(129, 130), isFalse);
+    expect(clock.markersChanged(215, 214), isFalse);
+  });
+
   test('每个营地独立计时，回退改写一处记录不会重置其余点位', () {
     final clock = FieldClock(map);
     final weak = one(SiteKind.weak);

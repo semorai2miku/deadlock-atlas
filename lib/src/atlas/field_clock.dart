@@ -17,10 +17,29 @@ final class FieldClock {
   List<FieldMoment>? _moments;
   static const duration = 90 * 60;
 
+  int _revision = 0;
+  int get revision => _revision;
   bool get modified => _clears.isNotEmpty;
   void reset() {
     _clears.clear();
+    _invalidate();
+  }
+
+  void _invalidate() {
     _moments = null;
+    _revision++;
+  }
+
+  // 计时文本逐秒更新，地图标记只有跨过刷新或清理时刻才会改变。
+  bool markersChanged(int from, int to) {
+    if (from == to) return false;
+    if (from > to) return markersChanged(to, from);
+    bool crossed(int time) => time > from && time <= to;
+    for (final event in moments) {
+      if (event.second > to) break;
+      if (crossed(event.second)) return true;
+    }
+    return _clears.values.any((history) => history.any(crossed));
   }
 
   List<FieldMoment> get moments => _moments ??= _schedule();
@@ -127,7 +146,7 @@ final class FieldClock {
     // 回到较早时间重新清理后，舍弃该点原先的后续操作。
     history.removeWhere((t) => t >= second);
     history.add(second);
-    _moments = null;
+    _invalidate();
     return true;
   }
 
@@ -135,7 +154,7 @@ final class FieldClock {
     final history = _clears[site];
     if (history == null) return;
     history.removeLast();
-    _moments = null;
+    _invalidate();
     if (history.isEmpty) _clears.remove(site);
   }
 }

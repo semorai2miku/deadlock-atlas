@@ -2,6 +2,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:ui' show FramePhase, FrameTiming;
 
 import 'package:flutter/services.dart';
@@ -21,6 +22,8 @@ import 'package:luma/src/deadlock/api.dart';
 import 'package:luma/src/deadlock/update_feed.dart';
 import 'package:luma/src/desk/battle_filters.dart';
 import 'package:luma/src/desk/battle_history.dart';
+import 'package:luma/src/desk/field/board.dart';
+import 'package:luma/src/desk/field/markers.dart';
 import 'package:luma/src/desk/guide_details.dart';
 import 'package:luma/src/desk/item_board.dart';
 import 'package:luma/src/desk/journal_controller.dart';
@@ -300,6 +303,85 @@ Future<void> _editorOpen(AtlasState state) async {
       Navigator.of(route).pop();
       await _wait(240);
     });
+  }
+}
+
+/// 在独立窗口内连续绘制多条往返曲线，检查绘制时的底图复用。
+Future<void> _tacticsDrag(AtlasState state) async {
+  state.select(Section.catalog);
+  await _wait(960);
+  final binding = WidgetsBinding.instance;
+  var pointer = 72;
+  RenderBox render(String key) =>
+      _element((w) => w.key == Key(key)).findRenderObject()! as RenderBox;
+  Future<void> tap(String key) async {
+    final box = render(key);
+    final point = box.localToGlobal(box.size.center(Offset.zero));
+    binding.handlePointerEvent(
+      PointerDownEvent(pointer: ++pointer, position: point),
+    );
+    binding.handlePointerEvent(
+      PointerUpEvent(pointer: pointer, position: point),
+    );
+    await _wait(460);
+  }
+
+  await tap('wiki-map');
+  await tap('field-plan');
+  await tap('plan-route');
+  final plan =
+      (_element((w) => w is FieldBoard && w.plan != null).widget as FieldBoard)
+          .plan!;
+  final surface = render('field-surface');
+  final center = surface.localToGlobal(surface.size.center(Offset.zero));
+  final side = surface.size.shortestSide;
+  Widget markers() => _element(
+    (w) =>
+        w is CustomPaint &&
+        w.painter is SitePainter &&
+        (w.painter! as SitePainter).clock == null,
+  ).widget;
+  var replaced = 0;
+  await _wait(1200);
+  await _sample('drawRoutes', () async {
+    for (var i = 0; i < 12; i++) {
+      final origin = center + Offset(-side * .32, (i - 5.5) * side * .045);
+      binding.handlePointerEvent(
+        PointerDownEvent(pointer: ++pointer, position: origin),
+      );
+      var previous = origin;
+      var layer = markers();
+      for (var j = 1; j <= 52; j++) {
+        final point =
+            origin +
+            Offset(
+              j * side * .64 / 52,
+              math.sin(j * math.pi / 13) * side * .073,
+            );
+        binding.handlePointerEvent(
+          PointerMoveEvent(
+            pointer: pointer,
+            position: point,
+            delta: point - previous,
+          ),
+        );
+        previous = point;
+        await _wait(8);
+        final current = markers();
+        if (!identical(layer, current)) replaced++;
+        layer = current;
+      }
+      binding.handlePointerEvent(
+        PointerUpEvent(pointer: pointer, position: previous),
+      );
+      await _wait(65);
+    }
+  });
+  _measurements['redrawnBoards'] = replaced;
+  _measurements['routes'] = plan.current.lines.length;
+  if (plan.current.lines.length != 12 ||
+      plan.current.lines.any((l) => l.points.length <= 2)) {
+    throw StateError('Route count or curvature changed');
   }
 }
 
@@ -600,6 +682,9 @@ Future<void> main() async {
     } else if (mode == 'editor') {
       keepProbeHidden();
       await _editorOpen(state);
+    } else if (mode == 'tactics') {
+      keepProbeHidden();
+      await _tacticsDrag(state);
     } else if (mode == 'calculator') {
       keepProbeHidden();
       await _calculatorDrag(state);
