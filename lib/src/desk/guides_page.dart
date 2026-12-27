@@ -26,24 +26,23 @@ class GuidesPage extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              PageHead(
-                context.l10n.communityBuilds,
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const _CreateButton(),
-                    const SizedBox(width: 8),
-                    OutlinedButton.icon(
-                      key: const Key('saved-guides'),
-                      icon: const Icon(Icons.star_outline_rounded, size: 19),
-                      label: Text(context.l10n.favorites),
-                      onPressed: () {
-                        FocusManager.instance.primaryFocus?.unfocus();
-                        Tooltip.dismissAllToolTips();
-                        desk.showSavedGuides();
-                      },
-                    ),
-                  ],
+              LumaResponsive(
+                select: (width) => (
+                  shortTitle: width < (context.isEnglish ? 395 : 280),
+                  iconOnly: width < (context.isEnglish ? 296 : 278),
+                ),
+                builder: (layout) => PageHead(
+                  layout.shortTitle
+                      ? context.l10n.builds
+                      : context.l10n.communityBuilds,
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const _CreateButton(),
+                      const SizedBox(width: 8),
+                      _CollectionButton(iconOnly: layout.iconOnly),
+                    ],
+                  ),
                 ),
               ),
               Expanded(
@@ -71,6 +70,37 @@ class GuidesPage extends StatelessWidget {
         ),
       ],
     );
+  }
+}
+
+class _CollectionButton extends StatelessWidget {
+  const _CollectionButton({required this.iconOnly});
+  final bool iconOnly;
+
+  @override
+  Widget build(BuildContext context) {
+    void open() {
+      FocusManager.instance.primaryFocus?.unfocus();
+      Tooltip.dismissAllToolTips();
+      AtlasScope.read(context).showSavedGuides();
+    }
+
+    const key = Key('saved-guides');
+    const star = Icon(Icons.star_outline_rounded, size: 19);
+    final title = context.l10n.favorites;
+    return iconOnly
+        ? IconButton.outlined(
+            key: key,
+            tooltip: title,
+            onPressed: open,
+            icon: star,
+          )
+        : OutlinedButton.icon(
+            key: key,
+            icon: star,
+            label: Text(title),
+            onPressed: open,
+          );
   }
 }
 
@@ -239,7 +269,9 @@ class _SavedGuidesState extends State<_SavedGuides> {
     return ListView.separated(
       key: PageStorageKey((personal, selected)),
       itemCount: rows.length,
-      padding: const EdgeInsets.only(bottom: 18),
+      padding: EdgeInsets.only(
+        bottom: 18 + MediaQuery.paddingOf(context).bottom,
+      ),
       separatorBuilder: (_, _) => const SizedBox(height: 10),
       itemBuilder: (context, i) {
         final row = rows[i];

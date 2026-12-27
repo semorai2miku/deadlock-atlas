@@ -443,8 +443,10 @@ class ReadingPage extends StatelessWidget {
   const ReadingPage({required this.children, super.key});
   final List<Widget> children;
   @override
-  Widget build(BuildContext context) =>
-      ListView(padding: const EdgeInsets.only(bottom: 26), children: children);
+  Widget build(BuildContext context) => ListView(
+    padding: EdgeInsets.only(bottom: 26 + MediaQuery.paddingOf(context).bottom),
+    children: children,
+  );
 }
 
 class PageRouteFrame extends StatelessWidget {

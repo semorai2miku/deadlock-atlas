@@ -94,7 +94,12 @@ class ItemBoard extends StatelessWidget {
     }
     return ListView.builder(
       key: scrollKey,
-      padding: const EdgeInsets.fromLTRB(12, 0, 12, 20),
+      padding: EdgeInsets.fromLTRB(
+        12,
+        0,
+        12,
+        20 + MediaQuery.paddingOf(context).bottom,
+      ),
       itemCount: rows.length,
       itemBuilder: (context, index) {
         final (:band, index: offset) = rows[index];

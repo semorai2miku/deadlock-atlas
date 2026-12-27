@@ -104,7 +104,9 @@ class _UpdatesPageState extends State<UpdatesPage> {
                   builder: (wide) {
                     final list = ListView.builder(
                       key: ValueKey(_keyword),
-                      padding: EdgeInsets.only(right: wide ? 9 : 0, bottom: 16),
+                      padding: EdgeInsets.only(
+                        bottom: 16 + MediaQuery.paddingOf(context).bottom,
+                      ),
                       itemCount: records.length,
                       itemBuilder: (context, index) {
                         final entry = records[index];

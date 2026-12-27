@@ -170,6 +170,44 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('社区出装只在翻页按钮区域拦截触摸，末张出装能滚到浮层上方', (tester) async {
+    final desk = await openAtlas(
+      tester,
+      sample: _Builds(),
+      size: const Size(360, 760),
+      supportsSteam: false,
+    );
+    desk.showBuilds(1);
+    await tester.pumpAndSettle();
+    final list = find
+        .ancestor(of: key('community-guide-1'), matching: find.byType(ListView))
+        .first;
+    final scroll = tester
+        .state<ScrollableState>(
+          find.descendant(of: list, matching: find.byType(Scrollable)).first,
+        )
+        .position;
+    final pager = tester.getRect(key('floating-pager'));
+    final nav = tester.getRect(key('bottom-navigation'));
+    expect(pager.width, lessThan(170));
+    expect(pager.bottom, lessThan(nav.top));
+    expect(tester.getBottomLeft(list).dy, greaterThan(nav.bottom));
+    await tester.dragFrom(Offset(45, pager.center.dy), const Offset(0, -145));
+    await tester.pumpAndSettle();
+    expect(scroll.pixels, greaterThan(50));
+    scroll.jumpTo(scroll.maxScrollExtent);
+    await tester.pumpAndSettle();
+    expect(key('community-guide-12').hitTestable(), findsOneWidget);
+    expect(
+      tester.getBottomLeft(key('community-guide-12')).dy,
+      lessThan(pager.top),
+    );
+    await tester.tap(find.byTooltip('下一页'));
+    await tester.pumpAndSettle();
+    expect(key('community-guide-13').hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
   testWidgets('第四页进入收藏再返回，保留页码、列表位置与搜索框，原列表不重新请求', (tester) async {
     final service = _Builds();
     final desk = await openAtlas(tester, sample: service);

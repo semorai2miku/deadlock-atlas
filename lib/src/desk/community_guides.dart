@@ -7,6 +7,7 @@ import 'package:luma/src/deadlock/community_feed.dart';
 import 'package:luma/src/deadlock/query.dart';
 import 'package:luma/src/desk/guide_authors.dart';
 import 'package:luma/src/desk/guide_marks.dart';
+import 'package:luma/src/desk/paged_viewport.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/desk/widgets.dart';
 import 'package:luma/src/l10n/strings.dart';
@@ -222,83 +223,87 @@ class _CommunityGuidesState extends State<CommunityGuides> {
         if (rows.value.fallback)
           Text(context.l10n.buildFallback, style: context.type.bodySmall),
         Expanded(
-          child: feed.isEmpty
-              ? Center(
-                  child: SingleChildScrollView(
-                    child: LumaStatus.empty(
-                      title: id == null
-                          ? context.l10n.emptyCommunity
-                          : context.l10n.buildMissing,
-                    ),
-                  ),
-                )
-              : LayoutBuilder(
-                  builder: (context, box) {
-                    final columns =
-                        box.maxWidth >=
-                            MediaQuery.textScalerOf(context).scale(870)
-                        ? 2
-                        : 1;
-                    return ListView.separated(
-                      key: ValueKey((widget.hero, _order, _term, _page)),
-                      padding: const EdgeInsets.only(bottom: 18),
-                      separatorBuilder: (_, _) =>
-                          SizedBox(height: context.luma.gap),
-                      itemCount: (feed.length / columns).ceil(),
-                      itemBuilder: (context, row) => Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          for (var col = 0; col < columns; col++) ...[
-                            if (col != 0) SizedBox(width: context.luma.gap),
-                            Expanded(
-                              child: switch (feed.elementAtOrNull(
-                                row * columns + col,
-                              )) {
-                                final guide? => _BuildTile(
-                                  guide,
-                                  items.value,
-                                  () => widget.onSelect(
-                                    guide,
-                                    credits[guide.author],
-                                  ),
-                                  credit: credits[guide.author],
-                                  usage: rows.value.usage[guide.id],
-                                  showHero: id != null,
-                                ),
-                                null => const SizedBox.shrink(),
-                              },
-                            ),
-                          ],
-                        ],
+          child: PagedViewport(
+            pager: _page > 0 || next != null
+                ? Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        tooltip: context.l10n.previousPage,
+                        icon: const Icon(Icons.chevron_left_rounded),
+                        onPressed: _page > 0
+                            ? () => setState(_starts.removeLast)
+                            : null,
                       ),
-                    );
-                  },
-                ),
-        ),
-        if (_page > 0 || next != null)
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              IconButton(
-                tooltip: context.l10n.previousPage,
-                icon: const Icon(Icons.chevron_left_rounded),
-                onPressed: _page > 0
-                    ? () => setState(_starts.removeLast)
-                    : null,
-              ),
-              Text('${_page + 1}'),
-              IconButton(
-                tooltip: context.l10n.nextPage,
-                icon: const Icon(Icons.chevron_right_rounded),
-                onPressed: next != null && !rows.refreshing
-                    ? () => setState(() {
-                        _browsingFallback = rows.value.fallback;
-                        _starts.add(next);
-                      })
-                    : null,
-              ),
-            ],
+                      Text('${_page + 1}'),
+                      IconButton(
+                        tooltip: context.l10n.nextPage,
+                        icon: const Icon(Icons.chevron_right_rounded),
+                        onPressed: next != null && !rows.refreshing
+                            ? () => setState(() {
+                                _browsingFallback = rows.value.fallback;
+                                _starts.add(next);
+                              })
+                            : null,
+                      ),
+                    ],
+                  )
+                : null,
+            builder: (inset) => feed.isEmpty
+                ? Center(
+                    child: SingleChildScrollView(
+                      padding: EdgeInsets.only(bottom: inset),
+                      child: LumaStatus.empty(
+                        title: id == null
+                            ? context.l10n.emptyCommunity
+                            : context.l10n.buildMissing,
+                      ),
+                    ),
+                  )
+                : LayoutBuilder(
+                    builder: (context, box) {
+                      final columns =
+                          box.maxWidth >=
+                              MediaQuery.textScalerOf(context).scale(870)
+                          ? 2
+                          : 1;
+                      return ListView.separated(
+                        key: ValueKey((widget.hero, _order, _term, _page)),
+                        padding: EdgeInsets.only(bottom: inset + 12),
+                        separatorBuilder: (_, _) =>
+                            SizedBox(height: context.luma.gap),
+                        itemCount: (feed.length / columns).ceil(),
+                        itemBuilder: (context, row) => Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            for (var col = 0; col < columns; col++) ...[
+                              if (col != 0) SizedBox(width: context.luma.gap),
+                              Expanded(
+                                child: switch (feed.elementAtOrNull(
+                                  row * columns + col,
+                                )) {
+                                  final guide? => _BuildTile(
+                                    guide,
+                                    items.value,
+                                    () => widget.onSelect(
+                                      guide,
+                                      credits[guide.author],
+                                    ),
+                                    credit: credits[guide.author],
+                                    usage: rows.value.usage[guide.id],
+                                    showHero: id != null,
+                                  ),
+                                  null => const SizedBox.shrink(),
+                                },
+                              ),
+                            ],
+                          ],
+                        ),
+                      );
+                    },
+                  ),
           ),
+        ),
       ],
     );
   }

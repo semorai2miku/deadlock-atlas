@@ -181,7 +181,9 @@ class _HeroIndexState extends State<_HeroIndex> {
         key: PageStorageKey(('hero-index', rail)),
         controller: rail ? _rail : null,
         primary: false,
-        padding: EdgeInsets.only(bottom: 24, right: rail ? 7 : 0),
+        padding: EdgeInsets.only(
+          bottom: 24 + MediaQuery.paddingOf(context).bottom,
+        ),
         gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: count,
           mainAxisExtent: height,

@@ -122,6 +122,8 @@ class AtlasShell extends StatelessWidget {
               }
             },
             child: Scaffold(
+              // 跨过宽窄断点时保留 Scaffold 的布局树，避免重建后台页面。
+              extendBody: true,
               bottomNavigationBar: bottom
                   ? BottomNavigation(
                       active: active,
@@ -129,6 +131,7 @@ class AtlasShell extends StatelessWidget {
                     )
                   : null,
               body: SafeArea(
+                bottom: !bottom,
                 child: Row(
                   children: [
                     if (!bottom)

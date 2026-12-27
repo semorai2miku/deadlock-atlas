@@ -139,12 +139,7 @@ class _PageJumpState extends State<PageJump> {
           key: Key('${widget.id}-go'),
           tooltip: context.l10n.goToPage,
           onPressed: _submit,
-          icon: Icon(
-            count == null
-                ? Icons.keyboard_return_rounded
-                : Icons.arrow_forward_rounded,
-            size: 18,
-          ),
+          icon: const Icon(Icons.keyboard_return_rounded, size: 18),
         ),
       ],
     );

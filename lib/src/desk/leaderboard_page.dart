@@ -7,6 +7,7 @@ import 'package:luma/src/desk/game_labels.dart';
 import 'package:luma/src/desk/leaderboard_rows.dart';
 import 'package:luma/src/desk/leaderboard_table.dart';
 import 'package:luma/src/desk/page_jump.dart';
+import 'package:luma/src/desk/paged_viewport.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/desk/widgets.dart';
 import 'package:luma/src/l10n/strings.dart';
@@ -162,7 +163,11 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
                 revision: _revision,
               );
         return Padding(
-          padding: EdgeInsets.only(bottom: context.luma.gap),
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.paddingOf(context).bottom == 0
+                ? context.luma.gap
+                : 0,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -170,6 +175,7 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
               if (fixed) controls,
               Expanded(
                 child: _table(
+                  hasNext: snapshot?.value.hasNext ?? false,
                   toolbar: fixed ? null : controls,
                   heading: columns.compact
                       ? null
@@ -227,25 +233,30 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
   );
 
   Widget _table({
+    required bool hasNext,
     required Widget? toolbar,
     required Widget? heading,
     required Widget content,
   }) {
-    final list = CustomScrollView(
-      key: const Key('ladder-list'),
-      controller: _scroll,
-      slivers: [
-        if (toolbar != null) ...[
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-              child: toolbar,
+    final list = PagedViewport(
+      pager: _pager(hasNext),
+      builder: (inset) => CustomScrollView(
+        key: const Key('ladder-list'),
+        controller: _scroll,
+        slivers: [
+          if (toolbar != null) ...[
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+                child: toolbar,
+              ),
             ),
-          ),
-          if (heading != null) SliverToBoxAdapter(child: heading),
+            if (heading != null) SliverToBoxAdapter(child: heading),
+          ],
+          content,
+          SliverToBoxAdapter(child: SizedBox(height: inset)),
         ],
-        content,
-      ],
+      ),
     );
     return LumaPanel(
       padding: EdgeInsets.zero,
@@ -337,7 +348,7 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
               key: const Key('ladder-period'),
               value: filter.period,
               options: seasons,
-              width: 132,
+              width: context.isEnglish ? 158 : 132,
               menuWidth: 190,
               label: context.l10n.seasonName,
               optionKey: (period) => ValueKey('ladder-period-${period.start}'),
@@ -403,7 +414,6 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
               )
             else if (data != null && (data.refreshing || data.failure != null))
               SyncLine(data),
-            _pager(data?.value.hasNext ?? false),
           ],
         ),
         SizedBox(height: context.luma.gap * .6),

@@ -112,7 +112,10 @@ class _BottomNavigationState extends State<BottomNavigation> {
       ),
       child: Material(
         color: colors.surfaceContainerHigh,
-        shape: const StadiumBorder(),
+        elevation: 6,
+        shadowColor: colors.shadow.withValues(alpha: .42),
+        surfaceTintColor: Colors.transparent,
+        shape: StadiumBorder(side: BorderSide(color: context.luma.line)),
         child: Padding(
           padding: const EdgeInsets.all(5),
           child: SizedBox(

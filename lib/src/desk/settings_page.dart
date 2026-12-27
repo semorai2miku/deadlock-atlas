@@ -77,7 +77,9 @@ class _SettingsPageState extends State<SettingsPage> {
             selection: _page,
             child: SingleChildScrollView(
               key: PageStorageKey(_page),
-              padding: EdgeInsets.only(bottom: gap),
+              padding: EdgeInsets.only(
+                bottom: gap + MediaQuery.paddingOf(context).bottom,
+              ),
               child: switch (_page) {
                 _Page.general => _general(context),
                 _Page.appearance => ThemeSettings(

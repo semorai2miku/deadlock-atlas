@@ -92,67 +92,72 @@ class BattlePager extends StatelessWidget {
     },
     builder: (layout) {
       final current = page.number;
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 9),
-        child: Row(
-          children: [
-            if (layout.count) ...[
-              Text(
-                context.l10n.gameCount(page.total),
-                style: context.type.bodySmall,
-              ),
-              const SizedBox(width: 14),
-            ],
-            if (layout.sizes)
-              LumaSelect<int>(
-                key: const Key('filter-size'),
-                value: page.size,
-                options: const [10, 20, 50],
-                width: 126,
-                label: (size) => context.l10n.pageSize(size),
-                onChanged: onSize,
-              ),
-            const Spacer(),
-            PageButton(
-              tooltip: context.l10n.previousPage,
-              onPressed: current > 1 ? () => onPage(current - 1) : null,
-              icon: const Icon(Icons.chevron_left_rounded),
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (layout.count) ...[
+            const SizedBox(width: 9),
+            Text(
+              context.l10n.gameCount(page.total),
+              style: context.type.bodySmall,
             ),
-            if (layout.full)
-              for (final n in page.links)
-                if (n == 0)
-                  const SizedBox(width: 24, child: Center(child: Text('…')))
-                else
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 2),
-                    child: Semantics(
-                      selected: n == current,
-                      label: context.l10n.pageLabel(n),
-                      child: Material(
-                        color: n == current
-                            ? context.luma.selection
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(9),
-                        child: InkWell(
-                          key: Key('page-$n'),
-                          onTap: () => onPage(n),
-                          borderRadius: BorderRadius.circular(9),
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(
-                              minWidth: 34,
-                              minHeight: 34,
-                            ),
-                            child: Center(
-                              child: Text(
-                                '$n',
-                                style: context.type.labelLarge?.copyWith(
-                                  color: n == current
-                                      ? context.colors.primary
-                                      : context.colors.onSurfaceVariant,
-                                  fontWeight: n == current
-                                      ? FontWeight.bold
-                                      : null,
-                                ),
+            const SizedBox(width: 14),
+          ],
+          if (layout.sizes)
+            LumaSelect<int>(
+              key: const Key('filter-size'),
+              value: page.size,
+              options: const [10, 20, 50],
+              width: 126,
+              label: (size) => context.l10n.pageSize(size),
+              onChanged: onSize,
+            ),
+          if (layout.sizes) const SizedBox(width: 10),
+          PageButton(
+            tooltip: context.l10n.previousPage,
+            onPressed: current > 1 ? () => onPage(current - 1) : null,
+            icon: const Icon(Icons.chevron_left_rounded),
+          ),
+          if (!layout.full)
+            PageJump(number: current, count: page.count, onPage: onPage),
+          if (layout.full)
+            for (final n in page.links)
+              if (n == 0)
+                const SizedBox(width: 24, child: Center(child: Text('…')))
+              else
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 2,
+                    vertical: 6,
+                  ),
+                  child: Semantics(
+                    selected: n == current,
+                    label: context.l10n.pageLabel(n),
+                    child: Material(
+                      color: n == current
+                          ? context.luma.selection
+                          : Colors.transparent,
+                      borderRadius: BorderRadius.circular(12),
+                      child: InkWell(
+                        key: Key('page-$n'),
+                        onTap: () => onPage(n),
+                        borderRadius: BorderRadius.circular(12),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(
+                            minWidth: 34,
+                            minHeight: 34,
+                          ),
+                          child: Center(
+                            heightFactor: 1,
+                            child: Text(
+                              '$n',
+                              style: context.type.labelLarge?.copyWith(
+                                color: n == current
+                                    ? context.colors.primary
+                                    : context.colors.onSurfaceVariant,
+                                fontWeight: n == current
+                                    ? FontWeight.bold
+                                    : null,
                               ),
                             ),
                           ),
@@ -160,17 +165,17 @@ class BattlePager extends StatelessWidget {
                       ),
                     ),
                   ),
-            PageButton(
-              tooltip: context.l10n.nextPage,
-              onPressed: current < page.count
-                  ? () => onPage(current + 1)
-                  : null,
-              icon: const Icon(Icons.chevron_right_rounded),
-            ),
+                ),
+          PageButton(
+            tooltip: context.l10n.nextPage,
+            onPressed: current < page.count ? () => onPage(current + 1) : null,
+            icon: const Icon(Icons.chevron_right_rounded),
+          ),
+          if (layout.full) ...[
             const SizedBox(width: 6),
-            PageJump(number: page.number, count: page.count, onPage: onPage),
+            PageJump(number: current, count: page.count, onPage: onPage),
           ],
-        ),
+        ],
       );
     },
   );

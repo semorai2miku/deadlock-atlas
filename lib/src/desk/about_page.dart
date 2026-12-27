@@ -20,7 +20,12 @@ class AboutPage extends StatelessWidget {
     final compact = MediaQuery.sizeOf(context).height < 610;
     return Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 22),
+        padding: EdgeInsets.fromLTRB(
+          16,
+          22,
+          16,
+          22 + MediaQuery.paddingOf(context).bottom,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [

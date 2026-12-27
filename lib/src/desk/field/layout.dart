@@ -36,7 +36,9 @@ class FieldSplit extends StatelessWidget {
             child: panel,
           ),
         );
-        if (box.maxWidth < width + 312 || box.maxHeight < 328) {
+        if (box.maxWidth < width + 312 ||
+            box.maxHeight < 328 ||
+            MediaQuery.paddingOf(context).bottom > 0) {
           final timeline = footer == null
               ? 0.0
               : box.maxWidth < 400 || scale > 1.28
@@ -48,7 +50,9 @@ class FieldSplit extends StatelessWidget {
           ).clamp(225.0, 600.0);
           return SingleChildScrollView(
             primary: false,
-            padding: const EdgeInsets.only(bottom: 24),
+            padding: EdgeInsets.only(
+              bottom: 24 + MediaQuery.paddingOf(context).bottom,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -76,7 +80,7 @@ class FieldSplit extends StatelessWidget {
               width: width,
               child: SingleChildScrollView(
                 primary: false,
-                padding: const EdgeInsets.only(right: 6, bottom: 12),
+                padding: const EdgeInsets.only(bottom: 12),
                 child: side,
               ),
             ),

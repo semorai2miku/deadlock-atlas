@@ -1,3 +1,5 @@
+import 'dart:ui' show PointerDeviceKind;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:luma/foundation.dart';
 import 'package:luma/luma_ui.dart';
@@ -144,7 +146,7 @@ void main() {
     expect(tester.takeException(), isNull);
   }, variant: TargetPlatformVariant(<TargetPlatform>{TargetPlatform.windows}));
 
-  testWidgets('个人页和临时战绩的滚动条均独占右侧留白，底部时间列可见', (tester) async {
+  testWidgets('个人页和临时战绩的滚动条覆盖原有边缘，不挤压表格或遮住时间列', (tester) async {
     final sample = SampleFeeds()..games = 55;
     await openHistory(tester, sample: sample, size: const Size(1340, 800));
     final viewport = find.byKey(const Key('history-scroll'));
@@ -152,7 +154,16 @@ void main() {
     Future<void> check() async {
       final box = tester.getRect(viewport);
       final track = tester.getRect(bar);
-      expect(track.right - box.right, greaterThanOrEqualTo(18));
+      expect(track, box);
+      final theme = ScrollbarTheme.of(tester.element(bar));
+      for (final states in [
+        <WidgetState>{},
+        {WidgetState.hovered},
+        {WidgetState.dragged},
+      ]) {
+        final width = theme.thickness!.resolve(states)!;
+        expect(width + theme.crossAxisMargin!, lessThan(14));
+      }
       expect(
         find.descendant(of: viewport, matching: find.byType(Scrollbar)),
         findsNothing,
@@ -162,7 +173,12 @@ void main() {
       scroll.jumpTo(scroll.position.maxScrollExtent);
       await settleStats(tester);
       final last = tester.getRect(find.byKey(const Key('match-100045')));
-      expect(last.right, lessThanOrEqualTo(box.right));
+      expect(last.right, box.right);
+      expect(tester.getRect(viewport), box);
+      expect(
+        last.bottom,
+        lessThan(tester.getTopLeft(find.byType(BattlePager)).dy),
+      );
       expect(last.bottom, lessThanOrEqualTo(box.bottom));
       expect(tester.takeException(), isNull);
     }
@@ -172,6 +188,53 @@ void main() {
     await settleStats(tester);
     await check();
   });
+
+  testWidgets('Windows 使用鼠标悬停、拖动和松开右侧滑块时，战绩表和分页位置保持不变', (tester) async {
+    await openHistory(
+      tester,
+      sample: SampleFeeds()..games = 155,
+      size: const Size(1250, 805),
+    );
+    await tester.tap(find.byKey(const Key('filter-size')));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const Key('luma-options')),
+        matching: find.text('50 场 / 页'),
+      ),
+    );
+    await settleStats(tester);
+    final viewport = find.byKey(const Key('history-scroll'));
+    final scroll = tester.widget<CustomScrollView>(viewport).controller!;
+    final view = tester.getRect(viewport);
+    final controls = find.byKey(const Key('floating-pager'));
+    final pager = tester.getRect(controls);
+    expect(scroll.position.maxScrollExtent, greaterThan(view.height));
+    scroll.jumpTo(1);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    final thumb = view.topRight + const Offset(-3, 45);
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer();
+    addTearDown(mouse.removePointer);
+    await mouse.moveTo(thumb);
+    await tester.pumpAndSettle();
+    expect(tester.getRect(viewport), view);
+    await mouse.down(thumb);
+    await mouse.moveBy(const Offset(0, 28));
+    await tester.pump();
+    await mouse.moveBy(const Offset(0, 125));
+    await tester.pump();
+    expect(scroll.offset, greaterThan(60));
+    expect(tester.getRect(viewport), view);
+    expect(tester.getRect(controls), pager);
+    await mouse.up();
+    await mouse.moveTo(view.center);
+    await tester.pumpAndSettle();
+    expect(tester.getRect(viewport), view);
+    expect(tester.getRect(controls), pager);
+    expect(tester.takeException(), isNull);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 
   testWidgets('小窗口只查基础信息，放宽后才加载战斗数据', (tester) async {
     final sample = SampleFeeds();

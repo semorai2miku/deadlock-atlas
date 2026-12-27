@@ -150,14 +150,27 @@ class _AtlasAppState extends ConsumerState<AtlasApp> {
       _themes.clear();
       _palette = (seed, variant);
     }
-    ThemeData theme(Brightness brightness) => _themes.putIfAbsent(
-      brightness,
-      () => LumaTheme.build(
-        seed: Color(seed),
-        variant: variant,
-        brightness: brightness,
-      ),
-    );
+    ThemeData theme(Brightness brightness) =>
+        _themes.putIfAbsent(brightness, () {
+          final theme = LumaTheme.build(
+            seed: Color(seed),
+            variant: variant,
+            brightness: brightness,
+          );
+          return theme.copyWith(
+            scrollbarTheme: theme.scrollbarTheme.copyWith(
+              trackVisibility: const WidgetStatePropertyAll(false),
+              crossAxisMargin: 1,
+              thickness: WidgetStateProperty.resolveWith(
+                (states) =>
+                    states.contains(WidgetState.hovered) ||
+                        states.contains(WidgetState.dragged)
+                    ? 7.0
+                    : 4.0,
+              ),
+            ),
+          );
+        });
     return MaterialApp(
       navigatorKey: _maintenance.navigator,
       onGenerateTitle: (context) => context.l10n.appName,

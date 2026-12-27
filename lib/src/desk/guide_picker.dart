@@ -103,7 +103,7 @@ class _GuidePickerState extends State<GuidePicker> {
                   ? Center(child: Text(t.noMatchingItems))
                   : GridView.builder(
                       controller: _scroll,
-                      padding: const EdgeInsets.only(right: 12, bottom: 8),
+                      padding: const EdgeInsets.only(bottom: 8),
                       gridDelegate:
                           const SliverGridDelegateWithMaxCrossAxisExtent(
                             maxCrossAxisExtent: 125,
@@ -168,7 +168,7 @@ class _GuidePickerState extends State<GuidePicker> {
                                   if (checked)
                                     Positioned(
                                       top: 5,
-                                      right: 5,
+                                      right: 10,
                                       child: CircleAvatar(
                                         radius: 11,
                                         backgroundColor: context.colors.primary,

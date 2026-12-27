@@ -5,6 +5,7 @@ import 'package:luma/src/deadlock/query.dart';
 import 'package:luma/src/desk/battle_filters.dart';
 import 'package:luma/src/desk/battle_table.dart';
 import 'package:luma/src/desk/hero_results.dart';
+import 'package:luma/src/desk/paged_viewport.dart';
 import 'package:luma/src/desk/player_header.dart';
 import 'package:luma/src/desk/player_widgets.dart';
 import 'package:luma/src/desk/state.dart';
@@ -99,7 +100,10 @@ class BattleHistory extends StatelessWidget {
           hasScrollBody: false,
           child: Center(
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 32),
+              padding: EdgeInsets.only(
+                top: 32,
+                bottom: 32 + MediaQuery.paddingOf(context).bottom,
+              ),
               child: loading
                   ? LumaStatus.loading(title: strings.loadingHistory)
                   : error != null
@@ -248,7 +252,7 @@ class _HistoryViewState extends State<_HistoryView> {
       onChanged: _setFilter,
       showReset: showReset,
     );
-    Widget list(BattleDensity density) {
+    Widget list(BattleDensity density, double inset) {
       final short =
           density == BattleDensity.short || density == BattleDensity.tight;
       final normal = density == BattleDensity.normal;
@@ -391,58 +395,54 @@ class _HistoryViewState extends State<_HistoryView> {
                 density: density,
                 refresh: refresh,
               ),
-            SliverToBoxAdapter(child: SizedBox(height: normal ? 10 : 4)),
+            SliverToBoxAdapter(
+              child: SizedBox(height: inset + (normal ? 10 : 4)),
+            ),
           ],
         ),
       );
     }
 
-    // 只在可用高度跨档时改变间距，不在拖动窗口时逐帧重建表格。
-    BattleDensity? previous;
-    Widget? content;
     final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
-    final historyList = LayoutBuilder(
-      builder: (_, box) {
-        final density =
-            _size != 10 || box.maxWidth < 748 * scale || box.maxHeight >= 756
-            ? BattleDensity.normal
-            : box.maxHeight >= 670
-            ? BattleDensity.compact
-            : box.maxHeight >= 610
-            ? BattleDensity.short
-            : BattleDensity.tight;
-        if (previous != density) {
-          content = list(density);
-          previous = density;
-        }
-        return content!;
-      },
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Expanded(
-          // 滚动条覆盖外层留白，表头、走势和对局行都用扣除留白后的宽度排版。
-          child: Scrollbar(
-            key: const Key('history-scrollbar'),
-            controller: _scroll,
-            child: ScrollConfiguration(
-              behavior: ScrollConfiguration.of(context)
-                  .copyWith(scrollbars: false),
-              child: Padding(
-                padding: const EdgeInsetsDirectional.only(end: 20),
-                child: historyList,
-              ),
+    return PagedViewport(
+      pager: _page.total == 0
+          ? null
+          : BattlePager(
+              page: _page,
+              onPage: _turn,
+              onSize: (n) => _turn(1, size: n),
+            ),
+      builder: (inset) {
+        // 仅在密度跨档时重建表格。滚动条叠在卡片原有内边距上。
+        BattleDensity? previous;
+        Widget? content;
+        return Scrollbar(
+          key: const Key('history-scrollbar'),
+          controller: _scroll,
+          child: ScrollConfiguration(
+            behavior: ScrollConfiguration.of(context)
+                .copyWith(scrollbars: false),
+            child: LayoutBuilder(
+              builder: (_, box) {
+                final height = box.maxHeight - inset;
+                final density =
+                    _size != 10 || box.maxWidth < 748 * scale || height >= 756
+                    ? BattleDensity.normal
+                    : height >= 670
+                    ? BattleDensity.compact
+                    : height >= 610
+                    ? BattleDensity.short
+                    : BattleDensity.tight;
+                if (previous != density) {
+                  content = list(density, inset);
+                  previous = density;
+                }
+                return content!;
+              },
             ),
           ),
-        ),
-        if (_page.total > 0)
-          BattlePager(
-            page: _page,
-            onPage: _turn,
-            onSize: (n) => _turn(1, size: n),
-          ),
-      ],
+        );
+      },
     );
   }
 }
@@ -514,7 +514,10 @@ class _Overview extends StatelessWidget {
     );
     final strip = history.games.isEmpty
         ? const SizedBox.shrink()
-        : FormStrip(history, account: account, stripOnly: true);
+        : Padding(
+            padding: const EdgeInsetsDirectional.only(end: 10),
+            child: FormStrip(history, account: account, stripOnly: true),
+          );
     if (!inline) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,

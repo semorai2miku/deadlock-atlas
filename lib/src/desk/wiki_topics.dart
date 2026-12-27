@@ -116,7 +116,9 @@ class _WikiTopicsState extends State<WikiTopics> {
                   Expanded(
                     child: ListView(
                       primary: false,
-                      padding: const EdgeInsets.only(right: 5, bottom: 20),
+                      padding: EdgeInsets.only(
+                        bottom: 20 + MediaQuery.paddingOf(context).bottom,
+                      ),
                       children: [
                         for (final item in topics)
                           _Entry(
@@ -203,9 +205,11 @@ class _Article extends StatelessWidget {
           child: SingleChildScrollView(
             key: PageStorageKey('wiki-read-${topic.id}'),
             primary: false,
-            padding: EdgeInsets.all(
-              MediaQuery.sizeOf(context).width < 710 ? 16 : 28,
-            ),
+            padding:
+                EdgeInsets.all(
+                  MediaQuery.sizeOf(context).width < 710 ? 16 : 28,
+                ) +
+                EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
