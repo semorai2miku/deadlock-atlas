@@ -4,10 +4,16 @@ import 'package:luma/src/atlas/catalog.dart';
 typedef ItemBand = ({int? cost, ItemKind? special, int? tier});
 
 final class ItemShelf {
-  ItemShelf(Iterable<ItemEntry> items, {String search = '', int tier = 0}) {
+  ItemShelf(
+    Iterable<ItemEntry> items, {
+    String search = '',
+    int tier = 0,
+    Set<String> wikiMatches = const {},
+  }) {
     for (final item in items) {
       _counts.putIfAbsent(item.category, () => 0);
-      if (tier != 0 && tier != item.tier || !item.matches(search)) continue;
+      if (tier != 0 && tier != item.tier) continue;
+      if (!wikiMatches.contains(item.key) && !item.matches(search)) continue;
       final cost = item.cost;
       final ItemBand band = (
         cost: cost,

@@ -98,6 +98,16 @@ void main() {
     expect(book.catalog('players/rank'), isNull);
   });
 
+  test('离线检索武器、技能、目标和机制，英文词不区分大小写', () {
+    expect(book.search('朋克摇滚羊'), contains('hero/72'));
+    expect(book.search('向下猛击'), contains('ability_punkgoat_ult'));
+    expect(book.search('  riCOchet '), contains('upgrade_ricochet'));
+    expect(book.search('额外暴击伤害'), contains('upgrade_ricochet'));
+    expect(book.search('免疫射速降低'), contains('upgrade_hand_warmers'));
+    expect(book.search('   '), isEmpty);
+    expect(book.search('__%'), isEmpty);
+  });
+
   test('图鉴只允许打开固定许可和具体历史版本', () {
     final link = book.page('hero/72')!.original;
     expect(WikiPage.allowed(WikiPage.license), isTrue);

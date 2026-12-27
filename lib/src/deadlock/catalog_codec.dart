@@ -245,6 +245,12 @@ ItemCatalog itemsFrom(Object? data) {
         : ItemKind.standard;
     final properties = <String, PropertyLine>{};
     final sections = _itemSections(row, properties);
+    // 0.7.0 已保存触发分组，但技能尚未保存辨别同名数值的属性名。
+    if (ability &&
+        properties.isEmpty &&
+        sections.any((s) => s.stats.isNotEmpty)) {
+      legacy = true;
+    }
     entries.add(
       ItemEntry(
         id: row['id'] as int,

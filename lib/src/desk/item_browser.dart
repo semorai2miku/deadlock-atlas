@@ -51,7 +51,7 @@ class _BrowserState extends State<_Browser> {
     autofocus: small,
     onChanged: (_) => setState(() {}),
     decoration: InputDecoration(
-      hintText: '物品、属性、效果',
+      hintText: '物品、属性、机制',
       hintStyle: context.type.bodySmall?.copyWith(
         color: context.colors.onSurfaceVariant,
         fontSize: 13,
@@ -175,7 +175,13 @@ class _BrowserState extends State<_Browser> {
     final items = catalog.ofKind(_kind);
     final tiers = items.map((v) => v.tier).whereType<int>().toSet().toList()
       ..sort();
-    final shelf = ItemShelf(items, search: _search, tier: _tier);
+    final shelf = ItemShelf(
+      items,
+      search: _search,
+      tier: _tier,
+      wikiMatches:
+          AtlasScope.read(context).api.wiki?.search(_search) ?? const {},
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

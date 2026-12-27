@@ -9,6 +9,8 @@ final class WikiArchive implements WikiBook {
   final Database _db;
   final DateTime updatedAt;
   final _pages = <String, WikiPage?>{};
+  String _term = '';
+  Set<String> _matches = const {};
 
   static WikiArchive? open(String path) {
     Database? db;
@@ -103,6 +105,30 @@ final class WikiArchive implements WikiBook {
       return body is String ? (body: body, updatedAt: updatedAt) : null;
     } on SqliteException {
       return null;
+    }
+  }
+
+  /// 仅在检索词变化时查询。instr 按字面匹配，百分号不会被当作通配符。
+  @override
+  Set<String> search(String term) {
+    final needle = term.trim().toLowerCase();
+    if (needle.isEmpty) return const {};
+    if (needle == _term) return _matches;
+    try {
+      final results = _db.select(
+        r'''
+        SELECT key FROM pages
+        WHERE instr(lower(name), ?1) OR instr(lower(source), ?1)
+           OR instr(json_extract(body, '$.summary', '$.notes', '$.tags', '$.traits',
+                                  '$.weapon.name', '$.weapon.note'), ?1)
+      ''',
+        [needle],
+      );
+      _matches = Set.unmodifiable(results.map((row) => row['key'] as String));
+      _term = needle;
+      return _matches;
+    } on SqliteException {
+      return const {};
     }
   }
 

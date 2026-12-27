@@ -2,6 +2,7 @@
 abstract interface class WikiBook {
   WikiPage? page(String key);
   WikiDocument? catalog(String route);
+  Set<String> search(String term);
 }
 
 typedef WikiDocument = ({String body, DateTime updatedAt});

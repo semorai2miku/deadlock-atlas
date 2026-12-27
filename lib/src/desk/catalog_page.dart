@@ -27,9 +27,17 @@ class _CatalogPageState extends State<CatalogPage> {
   @override
   Widget build(BuildContext context) {
     final desk = AtlasScope.of(context);
+    final matches = desk.api.wiki?.search(_filter) ?? const <String>{};
     final heroes = _items
         ? const <HeroEntry>[]
-        : desk.heroes.values.where((e) => e.matches(_filter)).toList();
+        : desk.heroes.values
+              .where(
+                (e) =>
+                    e.matches(_filter) ||
+                    matches.contains('hero/${e.id}') ||
+                    e.skills.any(matches.contains),
+              )
+              .toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -54,7 +62,7 @@ class _CatalogPageState extends State<CatalogPage> {
             controller: _text,
             onChanged: (value) => setState(() => _filter = value.trim()),
             decoration: InputDecoration(
-              hintText: '搜索英雄名称或拼音',
+              hintText: '英雄、拼音、技能或武器',
               prefixIcon: const Icon(Icons.search_rounded),
               suffixIcon: _text.text.isEmpty
                   ? null

@@ -103,6 +103,21 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('图鉴通过机制找到物品，通过技能名和武器名找到英雄', (tester) async {
+    await open(tester);
+    await tester.enterText(find.byKey(const Key('item-search')), '额外暴击伤害');
+    await tester.pumpAndSettle();
+    expect(find.text('跳弹射击'), findsOneWidget);
+    await tester.tap(find.text('英雄').hitTestable().first);
+    await tester.pumpAndSettle();
+    for (final term in ['向下猛击', '朋克摇滚羊', 'Billy']) {
+      await tester.enterText(find.byType(TextField).hitTestable().first, term);
+      await tester.pumpAndSettle();
+      expect(find.text('比利'), findsOneWidget, reason: term);
+      expect(find.text('炽焱'), findsNothing);
+    }
+  });
+
   testWidgets('物品标签、例外机制、变体与来源弹窗，空白说明由中文图鉴补齐', (tester) async {
     await open(tester);
     await tester.enterText(find.byKey(const Key('item-search')), '跳弹射击');
