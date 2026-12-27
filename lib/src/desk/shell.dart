@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:luma/luma_ui.dart';
 import 'package:luma/src/appearance/appearance.dart';
@@ -100,77 +101,97 @@ class AtlasShell extends StatelessWidget {
         autofocus: true,
         child: ValueListenableBuilder<Section>(
           valueListenable: desk.navigation,
-          builder: (context, active, _) => Scaffold(
-            bottomNavigationBar: bottom ? _CompactBar(active) : null,
-            body: SafeArea(
-              child: Row(
-                children: [
-                  if (!bottom)
-                    LumaDensityScope(
-                      compact: appearance.compact,
-                      animate: true,
-                      child: AtlasSidebar(
-                        expanded: expanded,
-                        section: active,
-                        select: desk.select,
-                        onToggle: toggle,
+          builder: (context, active, _) => PopScope<void>(
+            canPop:
+                defaultTargetPlatform != TargetPlatform.android ||
+                active == Section.home,
+            onPopInvokedWithResult: (didPop, _) {
+              if (didPop ||
+                  defaultTargetPlatform != TargetPlatform.android ||
+                  active == Section.home) {
+                return;
+              }
+              FocusManager.instance.primaryFocus?.unfocus();
+              if (active == Section.matches && desk.current != null) {
+                desk.viewPlayer(null);
+              } else if (active == Section.guides && desk.personalGuides) {
+                desk.showBuilds(desk.selectedHero);
+              } else {
+                desk.select(Section.home);
+              }
+            },
+            child: Scaffold(
+              bottomNavigationBar: bottom ? _CompactBar(active) : null,
+              body: SafeArea(
+                child: Row(
+                  children: [
+                    if (!bottom)
+                      LumaDensityScope(
+                        compact: appearance.compact,
+                        animate: true,
+                        child: AtlasSidebar(
+                          expanded: expanded,
+                          section: active,
+                          select: desk.select,
+                          onToggle: toggle,
+                        ),
                       ),
-                    ),
-                  Expanded(
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 1400),
-                        child: Padding(
-                          padding: EdgeInsets.fromLTRB(gap, gap, gap, 0),
-                          child: Column(
-                            children: [
-                              if (desk.libraryError)
-                                LumaTile(
-                                  icon: Icons.warning_amber_rounded,
-                                  title: context.l10n.saveUnavailable,
-                                  trailing: TextButton(
-                                    onPressed: () => unawaited(desk.start()),
-                                    child: Text(context.l10n.retry),
+                    Expanded(
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 1400),
+                          child: Padding(
+                            padding: EdgeInsets.fromLTRB(gap, gap, gap, 0),
+                            child: Column(
+                              children: [
+                                if (desk.libraryError)
+                                  LumaTile(
+                                    icon: Icons.warning_amber_rounded,
+                                    title: context.l10n.saveUnavailable,
+                                    trailing: TextButton(
+                                      onPressed: () => unawaited(desk.start()),
+                                      child: Text(context.l10n.retry),
+                                    ),
                                   ),
-                                ),
-                              Expanded(
-                                child: SectionTransition(
-                                  selection: active,
-                                  child: IndexedStack(
-                                    index: active.index,
-                                    sizing: StackFit.expand,
-                                    children: [
-                                      for (final id in Section.values)
-                                        if (desk.mountedPages.contains(id))
-                                          pageTheme(
-                                            key: ValueKey((
-                                              id,
-                                              id == Section.settings
-                                                  ? 0
-                                                  : desk.revision,
-                                            )),
-                                            active: id == active,
-                                            child: LumaRetainedPage(
+                                Expanded(
+                                  child: SectionTransition(
+                                    selection: active,
+                                    child: IndexedStack(
+                                      index: active.index,
+                                      sizing: StackFit.expand,
+                                      children: [
+                                        for (final id in Section.values)
+                                          if (desk.mountedPages.contains(id))
+                                            pageTheme(
+                                              key: ValueKey((
+                                                id,
+                                                id == Section.settings
+                                                    ? 0
+                                                    : desk.revision,
+                                              )),
                                               active: id == active,
-                                              compact: id == Section.settings
-                                                  ? null
-                                                  : appearance.compact,
-                                              child: views[id]!,
-                                            ),
-                                          )
-                                        else
-                                          const SizedBox.shrink(),
-                                    ],
+                                              child: LumaRetainedPage(
+                                                active: id == active,
+                                                compact: id == Section.settings
+                                                    ? null
+                                                    : appearance.compact,
+                                                child: views[id]!,
+                                              ),
+                                            )
+                                          else
+                                            const SizedBox.shrink(),
+                                      ],
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -187,6 +208,7 @@ class _CompactBar extends StatelessWidget {
 
   Future<void> _choose(BuildContext context, int index) async {
     final desk = AtlasScope.read(context);
+    FocusManager.instance.primaryFocus?.unfocus();
     if (index < visible) {
       desk.select(Section.values[index]);
       return;
@@ -217,7 +239,10 @@ class _CompactBar extends StatelessWidget {
     height: 64,
     selectedIndex: active.index.clamp(0, visible),
     animationDuration: context.reduceMotion ? Duration.zero : null,
-    labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
+    labelBehavior:
+        !context.isEnglish && MediaQuery.textScalerOf(context).scale(14) <= 17
+        ? NavigationDestinationLabelBehavior.alwaysShow
+        : NavigationDestinationLabelBehavior.onlyShowSelected,
     onDestinationSelected: (index) => _choose(context, index),
     destinations: [
       for (final section in Section.values.take(visible))

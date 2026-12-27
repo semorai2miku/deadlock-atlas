@@ -131,166 +131,176 @@ class _DashboardEditorState extends State<DashboardEditor>
     final editing = _draft != null;
     final blocks = layout.blocks;
     final options = HomeBlock.values.where((block) => !blocks.contains(block));
-    return CallbackShortcuts(
-      bindings: {
-        if (editing) ...{
-          const SingleActivator(LogicalKeyboardKey.escape): _cancel,
-          const SingleActivator(LogicalKeyboardKey.keyS, control: true): _save,
-        },
+    final activeEditor = editing && TickerMode.valuesOf(context).enabled;
+    return PopScope<void>(
+      canPop: !activeEditor,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && activeEditor && !_busy && desk.section == Section.home) {
+          _cancel();
+        }
       },
-      child: FocusScope(
-        node: _shortcuts,
-        child: AbsorbPointer(
-          absorbing: _busy,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              PageHead(
-                context.l10n.home,
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  spacing: 5,
-                  children: [
-                    if (!editing)
-                      IconButton(
-                        tooltip: context.l10n.searchShortcut,
-                        onPressed: desk.openSearch,
-                        icon: const Icon(Icons.search_rounded),
-                      )
-                    else ...[
-                      IconButton(
-                        tooltip: context.l10n.restoreDefault,
-                        onPressed: () {
-                          _highlight.value = HomeBlock.profile;
-                          setState(() => _draft = const Dashboard.defaults());
-                        },
-                        icon: const Icon(Icons.restart_alt_rounded),
-                      ),
-                      if (blocks.isNotEmpty && options.isNotEmpty)
-                        PopupMenuButton<HomeBlock>(
-                          key: const Key('add-home'),
-                          tooltip: context.l10n.addWidget,
-                          icon: const Icon(Icons.add_rounded),
-                          position: PopupMenuPosition.under,
-                          onSelected: _add,
-                          itemBuilder: (_) => [
-                            for (final block in options)
-                              PopupMenuItem(
-                                key: ValueKey('add-${block.name}'),
-                                value: block,
-                                child: Text(block.label(context)),
-                              ),
-                          ],
+      child: CallbackShortcuts(
+        bindings: {
+          if (editing) ...{
+            const SingleActivator(LogicalKeyboardKey.escape): _cancel,
+            const SingleActivator(LogicalKeyboardKey.keyS, control: true):
+                _save,
+          },
+        },
+        child: FocusScope(
+          node: _shortcuts,
+          child: AbsorbPointer(
+            absorbing: _busy,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                PageHead(
+                  context.l10n.home,
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: 5,
+                    children: [
+                      if (!editing)
+                        IconButton(
+                          tooltip: context.l10n.searchShortcut,
+                          onPressed: desk.openSearch,
+                          icon: const Icon(Icons.search_rounded),
+                        )
+                      else ...[
+                        IconButton(
+                          tooltip: context.l10n.restoreDefault,
+                          onPressed: () {
+                            _highlight.value = HomeBlock.profile;
+                            setState(() => _draft = const Dashboard.defaults());
+                          },
+                          icon: const Icon(Icons.restart_alt_rounded),
                         ),
-                      IconButton(
-                        tooltip: context.l10n.cancelEditing,
-                        onPressed: _cancel,
-                        icon: const Icon(Icons.close_rounded),
-                      ),
-                    ],
-                    IconButton.filledTonal(
-                      key: Key(editing ? 'save-home' : 'edit-home'),
-                      tooltip: editing
-                          ? context.l10n.saveLayout
-                          : context.l10n.editHome,
-                      onPressed: editing ? _save : _edit,
-                      style: editing
-                          ? IconButton.styleFrom(
-                              backgroundColor: const Color(0xff4dd994),
-                              foregroundColor: const Color(0xff062b1b),
-                            )
-                          : null,
-                      icon: Icon(
-                        editing ? Icons.check_rounded : Icons.edit_rounded,
-                        size: 20,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: ScrollConfiguration(
-                  behavior: editing
-                      ? ScrollConfiguration.of(context)
-                            .copyWith(dragDevices: const {})
-                      : ScrollConfiguration.of(context),
-                  child: SingleChildScrollView(
-                    controller: _scroll,
-                    key: const Key('dashboard-scroll'),
-                    primary: false,
-                    child: Column(
-                      children: [
-                        if (blocks.isEmpty)
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 40),
-                            child: editing
-                                ? Wrap(
-                                    alignment: WrapAlignment.center,
-                                    spacing: 8,
-                                    runSpacing: 8,
-                                    children: [
-                                      for (final block in options)
-                                        ActionChip(
-                                          key: ValueKey('add-${block.name}'),
-                                          avatar: const Icon(
-                                            Icons.add_rounded,
-                                            size: 16,
-                                          ),
-                                          label: Text(block.label(context)),
-                                          onPressed: () => _add(block),
-                                        ),
-                                    ],
-                                  )
-                                : FilledButton.icon(
-                                    onPressed: _edit,
-                                    icon: const Icon(Icons.add_rounded),
-                                    label: Text(context.l10n.addHomeWidget),
-                                  ),
+                        if (blocks.isNotEmpty && options.isNotEmpty)
+                          PopupMenuButton<HomeBlock>(
+                            key: const Key('add-home'),
+                            tooltip: context.l10n.addWidget,
+                            icon: const Icon(Icons.add_rounded),
+                            position: PopupMenuPosition.under,
+                            onSelected: _add,
+                            itemBuilder: (_) => [
+                              for (final block in options)
+                                PopupMenuItem(
+                                  key: ValueKey('add-${block.name}'),
+                                  value: block,
+                                  child: Text(block.label(context)),
+                                ),
+                            ],
                           ),
-                        LumaResponsive(
-                          select: (width) => width >= 790,
-                          builder: (wide) => LumaSnapGrid<HomeBlock>(
-                            scroll: _scroll,
-                            items: blocks,
-                            gap: context.luma.gap,
-                            editable: editing,
-                            rows: (order) => Dashboard(
-                              order,
-                              layout.wide,
-                            ).rows(twoColumns: wide),
-                            onReorder: _apply,
-                            builder: (block) => _EditorTile(
-                              key: ValueKey('enabled-${block.name}'),
-                              block: block,
-                              editing: editing,
-                              highlight: _highlight,
-                              wide: layout.wide.contains(block),
-                              up: blocks.first == block
-                                  ? null
-                                  : () => _nudge(block, -1),
-                              down: blocks.last == block
-                                  ? null
-                                  : () => _nudge(block, 1),
-                              remove: () =>
-                                  _apply(blocks.where((b) => b != block)),
-                              resize: () {
-                                final full = layout.wide.toSet();
-                                if (!full.add(block)) full.remove(block);
-                                _apply(blocks, full);
-                              },
-                              child: _tiles.putIfAbsent((
-                                block,
-                                editing,
-                              ), () => widget.tile(block, editing)),
-                            ),
-                          ),
+                        IconButton(
+                          tooltip: context.l10n.cancelEditing,
+                          onPressed: _cancel,
+                          icon: const Icon(Icons.close_rounded),
                         ),
                       ],
+                      IconButton.filledTonal(
+                        key: Key(editing ? 'save-home' : 'edit-home'),
+                        tooltip: editing
+                            ? context.l10n.saveLayout
+                            : context.l10n.editHome,
+                        onPressed: editing ? _save : _edit,
+                        style: editing
+                            ? IconButton.styleFrom(
+                                backgroundColor: const Color(0xff4dd994),
+                                foregroundColor: const Color(0xff062b1b),
+                              )
+                            : null,
+                        icon: Icon(
+                          editing ? Icons.check_rounded : Icons.edit_rounded,
+                          size: 20,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: ScrollConfiguration(
+                    behavior: editing
+                        ? ScrollConfiguration.of(context)
+                              .copyWith(dragDevices: const {})
+                        : ScrollConfiguration.of(context),
+                    child: SingleChildScrollView(
+                      controller: _scroll,
+                      key: const Key('dashboard-scroll'),
+                      primary: false,
+                      child: Column(
+                        children: [
+                          if (blocks.isEmpty)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 40),
+                              child: editing
+                                  ? Wrap(
+                                      alignment: WrapAlignment.center,
+                                      spacing: 8,
+                                      runSpacing: 8,
+                                      children: [
+                                        for (final block in options)
+                                          ActionChip(
+                                            key: ValueKey('add-${block.name}'),
+                                            avatar: const Icon(
+                                              Icons.add_rounded,
+                                              size: 16,
+                                            ),
+                                            label: Text(block.label(context)),
+                                            onPressed: () => _add(block),
+                                          ),
+                                      ],
+                                    )
+                                  : FilledButton.icon(
+                                      onPressed: _edit,
+                                      icon: const Icon(Icons.add_rounded),
+                                      label: Text(context.l10n.addHomeWidget),
+                                    ),
+                            ),
+                          LumaResponsive(
+                            select: (width) => width >= 790,
+                            builder: (wide) => LumaSnapGrid<HomeBlock>(
+                              scroll: _scroll,
+                              items: blocks,
+                              gap: context.luma.gap,
+                              editable: editing,
+                              rows: (order) => Dashboard(
+                                order,
+                                layout.wide,
+                              ).rows(twoColumns: wide),
+                              onReorder: _apply,
+                              builder: (block) => _EditorTile(
+                                key: ValueKey('enabled-${block.name}'),
+                                block: block,
+                                editing: editing,
+                                highlight: _highlight,
+                                wide: layout.wide.contains(block),
+                                up: blocks.first == block
+                                    ? null
+                                    : () => _nudge(block, -1),
+                                down: blocks.last == block
+                                    ? null
+                                    : () => _nudge(block, 1),
+                                remove: () =>
+                                    _apply(blocks.where((b) => b != block)),
+                                resize: () {
+                                  final full = layout.wide.toSet();
+                                  if (!full.add(block)) full.remove(block);
+                                  _apply(blocks, full);
+                                },
+                                child: _tiles.putIfAbsent((
+                                  block,
+                                  editing,
+                                ), () => widget.tile(block, editing)),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

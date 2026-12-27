@@ -242,10 +242,11 @@ class _HistoryViewState extends State<_HistoryView> {
     final history = widget.data.value;
     final refresh = desk.versionOf(account);
     final gap = context.luma.gap;
-    final filters = BattleFilters(
+    Widget filters({bool showReset = true}) => BattleFilters(
       history: history,
       value: _filter,
       onChanged: _setFilter,
+      showReset: showReset,
     );
     Widget list(BattleDensity density) {
       final short =
@@ -254,6 +255,7 @@ class _HistoryViewState extends State<_HistoryView> {
       return LumaResponsive(
         select: (width) => (
           columns: battleColumns(width),
+          narrow: width < 460,
           inline: width >= 748,
           roomy: width >= 880,
         ),
@@ -323,7 +325,7 @@ class _HistoryViewState extends State<_HistoryView> {
                   if (short)
                     Row(
                       children: [
-                        filters,
+                        filters(),
                         const SizedBox(width: 10),
                         Expanded(
                           flex: 1,
@@ -343,17 +345,23 @@ class _HistoryViewState extends State<_HistoryView> {
                             fontWeight: FontWeight.w700,
                           ),
                         ),
-                        const SizedBox(width: 16),
+                        const SizedBox(width: 12),
                         Expanded(
                           child: Align(
                             alignment: Alignment.centerRight,
-                            child: SyncLine(widget.data),
+                            child: layout.narrow && _filter != noFilters
+                                ? IconButton(
+                                    tooltip: context.l10n.resetFilters,
+                                    icon: const Icon(Icons.restart_alt_rounded),
+                                    onPressed: () => _setFilter(noFilters),
+                                  )
+                                : SyncLine(widget.data),
                           ),
                         ),
                       ],
                     ),
                     SizedBox(height: normal ? 10 : 6),
-                    filters,
+                    filters(showReset: !layout.narrow),
                   ],
                   SizedBox(height: short ? 6 : 12),
                 ],

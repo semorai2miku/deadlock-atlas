@@ -64,18 +64,33 @@ class PlayerHeader extends StatelessWidget {
             : null;
         final chart = !showRank || trend.length < 2 ? null : _RankGraph(trend);
         if (layout.narrow) {
+          // Keep the player name and friend code on a full row on phones.
+          final actionsByRank =
+              badge != null && !layout.chart && leading == null;
+          final inlineAction =
+              leading == null && !actionsByRank && (title == null || !showRank);
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (leading != null || action != null)
-                Row(children: [?leading, const Spacer(), ?action]),
-              identity,
+              if (inlineAction)
+                Row(
+                  children: [
+                    Expanded(child: identity),
+                    ?action,
+                  ],
+                )
+              else ...[
+                if (!actionsByRank && (leading != null || action != null))
+                  Row(children: [?leading, const Spacer(), ?action]),
+                identity,
+              ],
               if (badge != null) ...[
                 const SizedBox(height: 8),
                 Row(
                   children: [
                     Expanded(child: badge),
                     if (layout.chart && chart != null) chart,
+                    if (actionsByRank) ?action,
                   ],
                 ),
               ],

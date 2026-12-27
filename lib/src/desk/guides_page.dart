@@ -163,18 +163,29 @@ class _SavedGuidesState extends State<_SavedGuides> {
                 includeAll: true,
                 onChanged: (hero) => setState(() => _hero = hero),
               ),
-            for (final (isCopy, label, count, icon) in [
-              (false, t.bookmarks, originals.length, Icons.star_rounded),
-              (true, t.localCopies, copies.length, Icons.file_copy_outlined),
-            ])
-              ChoiceChip(
-                key: ValueKey(isCopy ? 'saved-copies' : 'saved-originals'),
-                avatar: Icon(icon, size: 17),
-                showCheckmark: false,
-                label: Text('$label  $count'),
-                selected: personal == isCopy,
-                onSelected: (_) => setState(() => _showSaved = isCopy),
-              ),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                for (final (isCopy, label, count, icon) in [
+                  (false, t.bookmarks, originals.length, Icons.star_rounded),
+                  (
+                    true,
+                    t.localCopies,
+                    copies.length,
+                    Icons.file_copy_outlined,
+                  ),
+                ])
+                  ChoiceChip(
+                    key: ValueKey(isCopy ? 'saved-copies' : 'saved-originals'),
+                    avatar: Icon(icon, size: 17),
+                    showCheckmark: false,
+                    label: Text('$label  $count'),
+                    selected: personal == isCopy,
+                    onSelected: (_) => setState(() => _showSaved = isCopy),
+                  ),
+              ],
+            ),
           ],
         ),
         SizedBox(height: context.luma.gap),

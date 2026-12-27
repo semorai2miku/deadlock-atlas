@@ -100,7 +100,9 @@ class _HomeTile extends StatelessWidget {
 
     switch (entry) {
       case HomeBlock.profile:
-        if (linked == null) return const _LinkBanner();
+        if (linked == null) {
+          return const SizedBox(width: double.infinity, child: _LinkBanner());
+        }
         Widget overview(Widget child, {bool showRank = false}) => LumaPanel(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

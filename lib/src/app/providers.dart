@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:ui' show PlatformDispatcher;
 
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:flutter/services.dart';
@@ -31,7 +32,11 @@ final databaseProvider = Provider<LumaDatabase>((ref) {
 final appearanceRepositoryProvider = Provider<AppearanceRepository>((ref) {
   return LocalAppearance(
     DriftPreferences(ref.watch(databaseProvider)),
-    initialLanguage: WindowsDesktop.installLanguage,
+    initialLanguage: Platform.isAndroid
+        ? () async => PlatformDispatcher.instance.locale.languageCode == 'zh'
+              ? AppLanguage.zh
+              : AppLanguage.en
+        : WindowsDesktop.installLanguage,
   );
 });
 

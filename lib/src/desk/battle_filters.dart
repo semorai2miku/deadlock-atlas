@@ -15,9 +15,11 @@ class BattleFilters extends StatelessWidget {
     required this.history,
     required this.value,
     required this.onChanged,
+    this.showReset = true,
     super.key,
   });
   final MatchHistory history;
+  final bool showReset;
   final BattleSelection value;
   final ValueChanged<BattleSelection> onChanged;
 
@@ -51,7 +53,7 @@ class BattleFilters extends StatelessWidget {
           onChanged: (kind) => onChanged((hero: hero, mode: kind)),
           accent: value.mode != null,
         ),
-        if (value != noFilters)
+        if (showReset && value != noFilters)
           TextButton.icon(
             onPressed: () => onChanged(noFilters),
             style: TextButton.styleFrom(
