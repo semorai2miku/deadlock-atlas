@@ -89,6 +89,24 @@ final class WikiArchive implements WikiBook {
             id: raw['id'] as String,
             title: content['title'] as String,
             lead: content['lead'] as String,
+            exercise: switch ((raw['answer'], content['exercise'])) {
+              (
+                final int index,
+                {
+                  'question': final String prompt,
+                  'choices': [final String first, final String second],
+                  'reason': final String detail,
+                },
+              )
+                  when index == 0 || index == 1 =>
+                (
+                  question: prompt,
+                  choices: [first, second],
+                  answer: index,
+                  reason: detail,
+                ),
+              _ => null,
+            },
             parts: [
               for (final part in content['parts'] as List<dynamic>)
                 (
