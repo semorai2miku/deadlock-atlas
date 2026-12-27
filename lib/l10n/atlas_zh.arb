@@ -1715,5 +1715,7 @@
   "wikiPointRule": "每胜 2 分，每负 1 分",
   "fieldNextMoment": "下一关键点",
   "fieldPreviousMoment": "上一关键点",
-  "fieldClearHint": "从当前时间开始计算此处的重生倒计时"
+  "fieldClearHint": "从当前时间开始计算此处的重生倒计时",
+  "fieldCopyMap": "复制地图",
+  "fieldMapCopied": "地图已复制"
 }

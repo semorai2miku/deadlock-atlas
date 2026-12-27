@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -16,7 +17,21 @@ final class WindowsDesktop extends ValueNotifier<int> {
   }
 
   static const _channel = OptionalMethodChannel('dev.semorai.luma/desktop');
-  final supported = !kIsWeb && defaultTargetPlatform == TargetPlatform.windows;
+  static bool get available =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.windows;
+  final supported = available;
+
+  static Future<bool> copyImage(ui.Image image) async {
+    final data = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+    if (data == null) return false;
+    return await _channel.invokeMethod<bool>('copyImage', [
+          image.width,
+          image.height,
+          data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+        ]) ??
+        false;
+  }
+
   Future<bool> Function(int)? onMaintenance;
   void Function(int)? onWithdraw;
   bool _closed = false;

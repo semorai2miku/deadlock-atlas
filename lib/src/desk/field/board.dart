@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:luma/src/atlas/field_clock.dart';
 import 'package:luma/src/atlas/field_map.dart';
 import 'package:luma/src/atlas/field_plan.dart';
@@ -11,6 +12,7 @@ import 'package:luma/src/desk/field/overlays.dart';
 import 'package:luma/src/desk/field/positions.dart';
 import 'package:luma/src/desk/field/projection.dart';
 import 'package:luma/src/desk/field/terrain.dart';
+import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/desk/widgets.dart';
 import 'package:luma/src/l10n/strings.dart';
 import 'package:material_ui/material_ui.dart';
@@ -59,6 +61,45 @@ class _FieldBoardState extends State<FieldBoard> {
   Offset _origin = Offset.zero;
   Offset? _press;
   bool _editing = false;
+
+  final _mapSurface = GlobalKey();
+  bool _copying = false;
+
+  Future<void> _copyMap() async {
+    if (_copying) return;
+    final copy = AtlasScope.read(context).copyImage;
+    final layer = _mapSurface.currentContext?.findRenderObject();
+    if (copy == null || layer is! RenderRepaintBoundary || layer.size.isEmpty) {
+      return;
+    }
+    // 只截取当前视口，工具条、浮层和右侧面板在此边界之外。
+    final ratio = min(
+      MediaQuery.devicePixelRatioOf(context),
+      min(
+        4096 / layer.size.longestSide,
+        sqrt(8388608 / layer.size.width / layer.size.height),
+      ),
+    );
+    _copying = true;
+    var copied = false;
+    try {
+      final image = await layer.toImage(pixelRatio: ratio);
+      try {
+        copied = await copy(image);
+      } finally {
+        image.dispose();
+      }
+    } on Exception {
+      copied = false;
+    } finally {
+      _copying = false;
+    }
+    if (!mounted) return;
+    notifyUser(
+      context,
+      copied ? context.l10n.fieldMapCopied : context.l10n.clipboardError,
+    );
+  }
 
   void _zoomTo(FieldLens current, double factor, [Offset? point]) {
     final focus = point ?? current.size.center(Offset.zero);
@@ -228,118 +269,121 @@ class _FieldBoardState extends State<FieldBoard> {
           return Stack(
             fit: StackFit.expand,
             children: [
-              Listener(
-                key: const Key('field-surface'),
-                onPointerSignal: (e) => _wheel(e, lens),
-                onPointerDown: (e) => _press = e.localPosition,
-                onPointerCancel: (_) {
-                  _press = null;
-                  plan?.cancel();
-                },
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  dragStartBehavior: DragStartBehavior.down,
-                  onTapUp: (d) => _tap(lens, d.localPosition, markers),
-                  onScaleStart: (d) => _begin(lens, d),
-                  onScaleUpdate: _move,
-                  onScaleEnd: _finish,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      RepaintBoundary(
-                        child: Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            CustomPaint(painter: TerrainPainter(map, lens)),
-                            if (_streets)
-                              Positioned.fromRect(
-                                rect: lens.bounds,
-                                child: IgnorePointer(
-                                  child: RotatedBox(
-                                    quarterTurns: _flip ? 2 : 0,
-                                    child: Opacity(
-                                      opacity: .58,
-                                      child: AtlasImage(
-                                        DeadlockApi.streetMap,
-                                        size: lens.side,
-                                        decodeSize: 1024,
-                                        maxPixels: 1536,
-                                        radius: 0,
-                                        fit: BoxFit.fill,
-                                        fallback: const SizedBox.shrink(),
+              RepaintBoundary(
+                key: plan != null ? _mapSurface : null,
+                child: Listener(
+                  key: const Key('field-surface'),
+                  onPointerSignal: (e) => _wheel(e, lens),
+                  onPointerDown: (e) => _press = e.localPosition,
+                  onPointerCancel: (_) {
+                    _press = null;
+                    plan?.cancel();
+                  },
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    dragStartBehavior: DragStartBehavior.down,
+                    onTapUp: (d) => _tap(lens, d.localPosition, markers),
+                    onScaleStart: (d) => _begin(lens, d),
+                    onScaleUpdate: _move,
+                    onScaleEnd: _finish,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        RepaintBoundary(
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              CustomPaint(painter: TerrainPainter(map, lens)),
+                              if (_streets)
+                                Positioned.fromRect(
+                                  rect: lens.bounds,
+                                  child: IgnorePointer(
+                                    child: RotatedBox(
+                                      quarterTurns: _flip ? 2 : 0,
+                                      child: Opacity(
+                                        opacity: .58,
+                                        child: AtlasImage(
+                                          DeadlockApi.streetMap,
+                                          size: lens.side,
+                                          decodeSize: 1024,
+                                          maxPixels: 1536,
+                                          radius: 0,
+                                          fit: BoxFit.fill,
+                                          fallback: const SizedBox.shrink(),
+                                        ),
                                       ),
                                     ),
                                   ),
                                 ),
-                              ),
-                            CustomPaint(painter: LanePainter(map, lens)),
-                          ],
+                              CustomPaint(painter: LanePainter(map, lens)),
+                            ],
+                          ),
                         ),
-                      ),
-                      CustomPaint(
-                        painter: SitePainter(
-                          sites: widget.sites,
-                          lens: lens,
-                          second: widget.second,
-                          selected: widget.selected,
-                          clock: widget.clock,
-                          replay: replay,
-                        ),
-                      ),
-                      if (plan != null) ...[
                         CustomPaint(
-                          painter: PlanPainter(
-                            plan,
-                            lens,
-                            DefaultTextStyle.of(context).style,
+                          painter: SitePainter(
+                            sites: widget.sites,
+                            lens: lens,
+                            second: widget.second,
+                            selected: widget.selected,
+                            clock: widget.clock,
+                            replay: replay,
                           ),
                         ),
-                        for (final h in plan.current.heroes)
-                          FieldPortrait(
-                            key: ValueKey('plan-hero-${h.hero}'),
-                            hero: h.hero,
-                            team: h.team,
-                            focused: h.hero == plan.hero,
-                            center: lens.pixel(h.point),
-                          ),
-                      ],
-                      if (replay != null) ...[
-                        CustomPaint(
-                          painter: TracksPainter(
-                            replay,
-                            lens,
-                            widget.second,
-                            widget.slot,
-                            widget.trails,
-                            false,
-                          ),
-                        ),
-                        CustomPaint(painter: MarkerLinks(markers)),
-                        for (final marker in markers)
-                          FieldPortrait(
-                            key: ValueKey('track-${marker.track.slot}'),
-                            hero: marker.track.hero,
-                            team: marker.track.team,
-                            center: marker.center,
-                            focused: marker.track.slot == widget.slot,
-                            health: marker.health,
-                            size: marker.size,
-                          ),
-                        if (widget.deaths)
-                          IgnorePointer(
-                            child: CustomPaint(
-                              painter: TracksPainter(
-                                replay,
-                                lens,
-                                widget.second,
-                                widget.slot,
-                                false,
-                                true,
-                              ),
+                        if (plan != null) ...[
+                          CustomPaint(
+                            painter: PlanPainter(
+                              plan,
+                              lens,
+                              DefaultTextStyle.of(context).style,
                             ),
                           ),
+                          for (final h in plan.current.heroes)
+                            FieldPortrait(
+                              key: ValueKey('plan-hero-${h.hero}'),
+                              hero: h.hero,
+                              team: h.team,
+                              focused: h.hero == plan.hero,
+                              center: lens.pixel(h.point),
+                            ),
+                        ],
+                        if (replay != null) ...[
+                          CustomPaint(
+                            painter: TracksPainter(
+                              replay,
+                              lens,
+                              widget.second,
+                              widget.slot,
+                              widget.trails,
+                              false,
+                            ),
+                          ),
+                          CustomPaint(painter: MarkerLinks(markers)),
+                          for (final marker in markers)
+                            FieldPortrait(
+                              key: ValueKey('track-${marker.track.slot}'),
+                              hero: marker.track.hero,
+                              team: marker.track.team,
+                              center: marker.center,
+                              focused: marker.track.slot == widget.slot,
+                              health: marker.health,
+                              size: marker.size,
+                            ),
+                          if (widget.deaths)
+                            IgnorePointer(
+                              child: CustomPaint(
+                                painter: TracksPainter(
+                                  replay,
+                                  lens,
+                                  widget.second,
+                                  widget.slot,
+                                  false,
+                                  true,
+                                ),
+                              ),
+                            ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                 ),
               ),
@@ -367,6 +411,13 @@ class _FieldBoardState extends State<FieldBoard> {
                         }),
                         active: _flip,
                       ),
+                      if (plan != null &&
+                          AtlasScope.read(context).copyImage != null)
+                        button(
+                          labels.fieldCopyMap,
+                          Icons.copy_all_rounded,
+                          _copyMap,
+                        ),
                     ],
                   ),
                 ),

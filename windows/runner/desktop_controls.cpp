@@ -7,6 +7,7 @@
 #include <wrl.h>
 #include <wrl/wrappers/corewrappers.h>
 
+#include "image_clipboard.h"
 #include "resource.h"
 
 namespace {
@@ -69,6 +70,17 @@ DesktopControls::DesktopControls(HWND window, HWND view,
         if (call.method_name() == "accent") {
           accent_ = ReadAccent();
           result->Success(Value(accent_));
+        } else if (call.method_name() == "copyImage") {
+          const auto* data = std::get_if<flutter::EncodableList>(call.arguments());
+          if (!data || data->size() != 3) {
+            result->Success(Value(false));
+            return;
+          }
+          const auto* width = std::get_if<int32_t>(&data->at(0));
+          const auto* height = std::get_if<int32_t>(&data->at(1));
+          const auto* pixels = std::get_if<std::vector<uint8_t>>(&data->at(2));
+          result->Success(Value(width && height && pixels &&
+              image_clipboard::Copy(window_, *width, *height, *pixels)));
         } else if (call.method_name() == "enableCaption") {
           result->Success();
           caption_.Enable();

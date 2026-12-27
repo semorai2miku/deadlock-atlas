@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:luma/foundation.dart';
@@ -34,6 +36,7 @@ Future<AtlasState> openAtlas(
   String? installed,
   Future<WikiCheck> Function()? checkWiki,
   Future<bool> Function(Uri)? launch,
+  Future<bool> Function(ui.Image)? copyImage,
 }) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = size;
@@ -52,6 +55,7 @@ Future<AtlasState> openAtlas(
     checkRelease: checkRelease,
     checkWiki: checkWiki,
     openArticle: launch,
+    copyImage: copyImage,
   );
   addTearDown(desk.dispose);
   await desk.start();

@@ -55,6 +55,7 @@ final atlasProvider = Provider<AtlasState>((ref) {
     local: LocalLibrary(preferences),
     checkWiki: () => wiki.check(manual: true),
     detectAccount: detectSteamAccount,
+    copyImage: WindowsDesktop.available ? WindowsDesktop.copyImage : null,
     drafts: SteamDraftGateway.current,
     checkRelease: ReleaseFeed(web, redirect: web.redirect).check,
     openArticle: (uri) async =>

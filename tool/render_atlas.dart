@@ -85,6 +85,7 @@ void main() {
       wiki: wiki,
       checkWiki: () async => WikiCheck.current,
       drafts: _PreviewDrafts(),
+      copyImage: (_) async => true,
     );
     samples.catalog = await tester.runAsync(
       () async => (await desk.api.items().open().last).value,

@@ -1,5 +1,9 @@
+import 'dart:typed_data';
+
 import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:luma/src/app/windows_desktop.dart';
 import 'package:luma/src/appearance/appearance.dart';
 import 'package:luma/src/atlas/field_map.dart';
 import 'package:luma/src/atlas_storage/wiki_archive.dart';
@@ -42,6 +46,7 @@ void main() {
     WidgetTester tester, {
     bool report = false,
     bool english = false,
+    bool clipboard = false,
   }) async {
     final docs = MemoryDocuments();
     final feeds = SampleFeeds();
@@ -50,6 +55,7 @@ void main() {
     final desk = await openAtlas(
       tester,
       documents: docs,
+      copyImage: clipboard ? WindowsDesktop.copyImage : null,
       sample: feeds,
       wiki: wiki,
       appearance: TestAppearanceRepository(
@@ -165,6 +171,65 @@ void main() {
     await tap(tester, 'field-previous-moment');
     expect(board(tester).second, 205);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('复制战术地图仅截取当前视口，标记会出现在图片中', (tester) async {
+    const host = MethodChannel('dev.semorai.luma/desktop');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    List<Object?>? payload;
+    var accepts = true;
+    messenger.setMockMethodCallHandler(host, (call) async {
+      if (call.method != 'copyImage') return null;
+      payload = call.arguments as List<Object?>;
+      return accepts;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(host, null));
+    await open(tester, clipboard: true);
+    expect(find.byTooltip('复制地图'), findsNothing);
+    await tap(tester, 'field-plan');
+    final copy = find.byWidgetPredicate(
+      (w) => w is IconButton && w.tooltip == '复制地图',
+    );
+    final size = tester.getSize(key('field-surface'));
+    final width = size.width.ceil(), height = size.height.ceil();
+    Future<Uint8List> capture() async {
+      payload = null;
+      final button = tester.widget<IconButton>(copy);
+      await tester.runAsync(() async {
+        await (button.onPressed! as Future<void> Function())();
+      });
+      await tester.pumpAndSettle();
+      expect(payload!.take(2), [width, height]);
+      final data = payload![2] as Uint8List;
+      expect(data.length, width * height * 4);
+      return data;
+    }
+
+    final before = await capture();
+    expect(find.text('地图已复制'), findsOneWidget);
+    await tap(tester, 'plan-mark');
+    await tester.tapAt(tester.getCenter(key('field-surface')));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    final after = await capture();
+    var changed = 0;
+    for (var i = 0; i < before.length; i += 4) {
+      if (before[i] != after[i]) {
+        changed++;
+        final x = (i ~/ 4) % width, y = (i ~/ 4) ~/ width;
+        expect((x - width / 2).abs(), lessThan(50));
+        expect((y - height / 2).abs(), lessThan(50));
+      }
+    }
+    expect(changed, greaterThan(10));
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    accepts = false;
+    await capture();
+    expect(find.text('无法访问剪贴板'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
   });
 
   testWidgets('战术沙盘拖动英雄不平移，路线、标记、视野与撤销保留到切栏后', (tester) async {

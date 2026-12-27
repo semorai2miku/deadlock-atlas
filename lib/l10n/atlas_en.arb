@@ -858,5 +858,7 @@
   "wikiPointRule": "2 points per win, 1 per loss",
   "fieldNextMoment": "Next key time",
   "fieldPreviousMoment": "Previous key time",
-  "fieldClearHint": "Start the respawn timer here at the current map time."
+  "fieldClearHint": "Start the respawn timer here at the current map time.",
+  "fieldCopyMap": "Copy map",
+  "fieldMapCopied": "Map copied"
 }

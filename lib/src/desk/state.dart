@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' as ui;
 
 import 'package:flutter/widgets.dart';
 import 'package:luma/src/atlas/catalog.dart';
@@ -66,6 +67,7 @@ class AtlasState extends ChangeNotifier {
     required this.updates,
     required this.detectAccount,
     this.openArticle,
+    this.copyImage,
     this.checkRelease,
     this.checkWiki,
     this.drafts,
@@ -76,6 +78,7 @@ class AtlasState extends ChangeNotifier {
   final LocalLibrary local;
   final Future<int?> Function() detectAccount;
   final Future<bool> Function(Uri)? openArticle;
+  final Future<bool> Function(ui.Image)? copyImage;
   final Future<AppRelease?> Function()? checkRelease;
   late final releases = ReleaseController(local.store, checkRelease);
   final Future<WikiCheck> Function()? checkWiki;
