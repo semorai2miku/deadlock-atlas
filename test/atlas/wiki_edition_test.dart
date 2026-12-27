@@ -13,24 +13,6 @@ void main() {
   final document = File('wiki/atlas.json').readAsStringSync();
   final edition = WikiEdition.parse(document);
 
-  test('情境题可省略，发布时拒绝双语选项缺失或答案越界', () {
-    final json = jsonDecode(document) as WikiFields;
-    final topic =
-        ((json['topics'] as WikiFields)['combat'] as List<Object?>).first
-            as WikiFields;
-    final english = topic['en'] as WikiFields;
-    final chinese = topic['zh'] as WikiFields;
-    expect(english.containsKey('exercise'), isTrue);
-    topic['answer'] = 2;
-    expect(() => WikiEdition.parse(jsonEncode(json)), throwsFormatException);
-    topic['answer'] = 0;
-    english.remove('exercise');
-    expect(() => WikiEdition.parse(jsonEncode(json)), throwsFormatException);
-    chinese.remove('exercise');
-    topic.remove('answer');
-    expect(WikiEdition.parse(jsonEncode(json)).revision, edition.revision);
-  });
-
   test('仓库与离线库相同版次必须同一份资料，允许单独发布新版 WIKI', () {
     final directory = Directory.systemTemp.createTempSync('atlas-edition-');
     addTearDown(() => directory.deleteSync(recursive: true));
@@ -70,6 +52,16 @@ void main() {
     addTearDown(book.close);
     final english = book.localized(AppLanguage.en);
     for (final chapter in WikiChapter.values) {
+      final articles = edition.topics[chapter.name] as List<dynamic>;
+      for (final content in articles.cast<WikiFields>()) {
+        expect(content.keys, unorderedEquals(['id', 'sources', 'zh', 'en']));
+        for (final lang in AppLanguage.values) {
+          final article = content[lang.name] as WikiFields;
+          expect(article.keys, unorderedEquals(['title', 'lead', 'parts']));
+        }
+      }
+    }
+    for (final chapter in WikiChapter.values) {
       final chinese = book.topics(chapter);
       final translated = english.topics(chapter);
       expect(translated.map((t) => t.id), chinese.map((t) => t.id));
@@ -79,12 +71,6 @@ void main() {
           item.sources.map((s) => s.original),
           chinese[i].sources.map((s) => s.original),
         );
-        final exercise = item.exercise;
-        expect(chinese[i].exercise?.answer, exercise?.answer);
-        if (exercise != null) {
-          expect(exercise.choices, hasLength(2));
-          expect(item.matches(exercise.reason), isTrue);
-        }
         expect(item.sources.every((p) => WikiPage.allowed(p.original)), isTrue);
         expect(item.matches(item.parts.last.body.toUpperCase()), isTrue);
         expect(chinese[i].matches(chinese[i].parts.first.heading), isTrue);

@@ -63,7 +63,7 @@ void main() {
     expect([for (var i = 0; i <= 3; i++) WikiExamples.cost(i)], [0, 1, 3, 8]);
   });
 
-  testWidgets('文章试算、技能升档、装备差价和题目均在原页交互并能复位', (tester) async {
+  testWidgets('文章试算、技能升档和装备差价均在原页交互并能复位', (tester) async {
     await open(tester, AppLanguage.zh);
     await tap(tester, key('wiki-combat'));
     expect(key('hero-a'), findsOneWidget);
@@ -78,11 +78,6 @@ void main() {
     expect(result(), '0');
     await tap(tester, key('example-reset'));
     expect(result(), '60');
-    expect(key('exercise-reason'), findsNothing);
-    await tap(tester, key('exercise-0'));
-    expect(key('exercise-reason'), findsOneWidget);
-    await tap(tester, find.text('重新选择'));
-    expect(key('exercise-reason'), findsNothing);
     await tap(tester, key('wiki-topic-skills'));
     await tap(tester, key('ap-tier-2'));
     expect(find.text('8 / 32'), findsOneWidget);
@@ -125,10 +120,6 @@ void main() {
               tester.platformDispatcher.textScaleFactorTestValue =
                   screen.width < 400 ? 1.5 : 1;
               await tester.pumpAndSettle();
-              if (topic.exercise != null) {
-                await tap(tester, key('exercise-${topic.exercise!.answer}'));
-                expect(key('exercise-reason'), findsOneWidget);
-              }
               expect(
                 tester.takeException(),
                 isNull,

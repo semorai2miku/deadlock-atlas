@@ -127,21 +127,6 @@ final class WikiEdition {
           final article = _object(topic[language.name]);
           _text(article['title'], limit: 100);
           _text(article['lead']);
-          if (topic.containsKey('answer') || article.containsKey('exercise')) {
-            if (topic['answer'] is! int ||
-                !const {0, 1}.contains(topic['answer'])) {
-              _invalid('exercise answer');
-            }
-            final exercise = _object(article['exercise']);
-            _text(exercise['question'], limit: 256);
-            _text(exercise['reason'], limit: 512);
-            final choices = _list(exercise['choices']);
-            if (choices.length != 2 ||
-                _text(choices.first, limit: 130) ==
-                    _text(choices.last, limit: 130)) {
-              _invalid('exercise choices');
-            }
-          }
           final parts = _list(article['parts'], min: 1);
           count ??= parts.length;
           if (count != parts.length) _invalid('paragraphs');

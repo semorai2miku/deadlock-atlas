@@ -1,6 +1,5 @@
 import 'package:luma/luma_ui.dart';
 import 'package:luma/src/atlas/wiki.dart';
-import 'package:luma/src/desk/lesson/elements.dart';
 import 'package:luma/src/desk/lesson/lesson.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/desk/wiki_reference.dart';
@@ -228,7 +227,6 @@ class _Article extends StatelessWidget {
                           ? {
                               'Melee Attack': context.l10n.wikiMeleeAttack,
                               'Melee Damage': context.l10n.wikiMeleeDamage,
-                              'Billy': context.l10n.wikiMeleeBilly,
                             }
                           : const {},
                     ),
@@ -307,10 +305,6 @@ class _Article extends StatelessWidget {
                     );
                   },
                 ),
-                if (topic.exercise case final exercise?) ...[
-                  Divider(height: 40, color: context.luma.line),
-                  WikiExerciseCard(exercise),
-                ],
               ],
             ),
           ),

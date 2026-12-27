@@ -23,13 +23,6 @@ enum WikiChapter { combat, map, match }
 
 typedef WikiParagraph = ({String heading, String body});
 
-typedef WikiExercise = ({
-  String question,
-  List<String> choices,
-  int answer,
-  String reason,
-});
-
 final class WikiTopic {
   WikiTopic({
     required this.id,
@@ -37,7 +30,6 @@ final class WikiTopic {
     required this.lead,
     required this.parts,
     required this.sources,
-    this.exercise,
   });
 
   final String id;
@@ -45,17 +37,11 @@ final class WikiTopic {
   final String lead;
   final List<WikiParagraph> parts;
   final List<WikiPage> sources;
-  final WikiExercise? exercise;
 
   late final String _index = [
     title,
     lead,
     for (final source in sources) source.title,
-    if (exercise case final entry?) ...[
-      entry.question,
-      ...entry.choices,
-      entry.reason,
-    ],
     for (final p in parts) ...[p.heading, p.body],
   ].join('\n').toLowerCase();
 

@@ -60,7 +60,7 @@
 
 [物品资料](previews/atlas-wiki-item.png)列出触发条件、例外和适用对象。可以检索机制说明。进入「英雄」后可输入英雄名、拼音、技能名或主武器名。[英雄详情](previews/atlas-wiki-billy.png)按顺序展示四个技能的时机、数值和升级效果。点「初始属性」「主武器」或「属性成长」展开资料，点同一个选项收起。窄窗下说明跟在数值之后，整页一起滚动。
 
-[战斗](previews/atlas-wiki-combat.png)、[地图](previews/atlas-wiki-map.png)和[对局](previews/atlas-wiki-modes-en.png)共有 25 篇文章。选择目录直接阅读，支持中英文查找。正文旁可以[对比两位英雄](previews/atlas-wiki-comparison.png)、[调整抗性和屏障](previews/atlas-wiki-resists.png)、[分配技能点](previews/atlas-wiki-skills.png)或[勾选已持有的组件](previews/atlas-wiki-recipe.png)试算升级差价。每篇末尾有一道情境题，选择后显示解释。文字与基础数值随包提供，图片按需缓存。启动时自动检查资料更新，成功检查后的 6 小时内跳过自动请求。右上角可随时手动刷新，断网时沿用本地版。来源和修订号见[资料库说明](wiki.md)。
+[战斗](previews/atlas-wiki-combat.png)、[地图](previews/atlas-wiki-map.png)和[对局](previews/atlas-wiki-modes-en.png)共有 25 篇文章。选择目录直接阅读，支持中英文查找。正文旁可以[对比两位英雄](previews/atlas-wiki-comparison.png)、[调整抗性和屏障](previews/atlas-wiki-resists.png)、[分配技能点](previews/atlas-wiki-skills.png)或[勾选已持有的组件](previews/atlas-wiki-recipe.png)试算升级差价。文字与基础数值随包提供，图片按需缓存。启动时自动检查资料更新，成功检查后的 6 小时内跳过自动请求。右上角可随时手动刷新，断网时沿用本地版。来源和修订号见[资料库说明](wiki.md)。
 
 物品按普通、传说、圣诞特供、异化、增强查看。异化和增强可以是同一件物品的两个状态，各类数量不能相加作为不同物品总数。只在旧版、开发或临时状态中使用的条目不进常规商店。部分节日条目缺少本地化名称，界面标出暂译。英雄武器数值、成长与技能按当前语言的素材展示。
 

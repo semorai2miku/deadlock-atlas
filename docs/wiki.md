@@ -34,7 +34,7 @@ flutter test --no-pub test/atlas/field_map_test.dart test/atlas/wiki_edition_tes
 
 ## 机制文章与赛后数据
 
-[图文栏目](../lib/src/desk/lesson/lesson.dart)按文章的固定 `id` 匹配交互示例。英雄的 `values` 以 `key: reloadDps` 标注含换弹秒伤，单位与名称可本地化，两种语言共用同一个数值。题目和答案在资料文件里维护。更改文章后，运行 `flutter test --no-pub --dart-define=ATLAS_VERIFY_CATALOG=true test/ui/wiki_lessons_test.dart` 检查两种语言的桌面和窄窗排版。
+[图文栏目](../lib/src/desk/lesson/lesson.dart)按文章的固定 `id` 匹配交互示例。英雄的 `values` 以 `key: reloadDps` 标注含换弹秒伤，单位与名称可本地化，两种语言共用同一个数值。更改文章后，运行 `flutter test --no-pub --dart-define=ATLAS_VERIFY_CATALOG=true test/ui/wiki_lessons_test.dart` 检查两种语言的桌面和窄窗排版。
 
 回放按比赛单独请求 [Deadlock API 的赛后元数据](https://api.deadlock-api.com/docs/)，仅保留复盘所需的轨迹和事件。回放与本地资源计时、战术推演独立。没有公开轨迹时保留记分板和装备信息。
 

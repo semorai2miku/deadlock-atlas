@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "revision": 2026122704,
+  "revision": 2026122705,
   "topics": {
     "combat": [
       {
@@ -26,15 +26,7 @@
               "heading": "弹速与射速",
               "body": "弹速影响子弹抵达目标的时间，射速决定两次射击的间隔。横向移动的敌人越远，低弹速武器越需要提前量。"
             }
-          ],
-          "exercise": {
-            "question": "同一把霰弹枪，拉远后准星还对着人，为什么总伤害会变少？",
-            "choices": [
-              "命中的弹丸变少",
-              "射速随距离降低"
-            ],
-            "reason": "射速决定两次射击的间隔。散射使远处的目标只能接到一部分弹丸。"
-          }
+          ]
         },
         "en": {
           "title": "Weapons and projectiles",
@@ -52,24 +44,14 @@
               "heading": "Travel time",
               "body": "Projectile speed determines how far to lead a moving target. Fire rate determines how soon you can fire again. Increasing one does not automatically increase the other."
             }
-          ],
-          "exercise": {
-            "question": "Why can a centered shotgun blast deal less damage at a distance?",
-            "choices": [
-              "Fewer pellets connect",
-              "The gun fires more slowly"
-            ],
-            "reason": "Spread reduces pellet hits. Fire rate only affects the interval between shots."
-          }
-        },
-        "answer": 0
+          ]
+        }
       },
       {
         "id": "melee",
         "sources": [
           "Melee Attack",
-          "Melee Damage",
-          "Billy"
+          "Melee Damage"
         ],
         "zh": {
           "title": "近战与招架",
@@ -84,18 +66,10 @@
               "body": "默认按 F 招架。有效时段接住近战会挡下这次伤害并击晕攻击者。招架动作结束前，判定窗口就可能已经关闭。"
             },
             {
-              "heading": "收兵与装填",
-              "body": "近战补掉小兵能直接收下原本会飘出的灵魂球。多数英雄近战时会暂停换弹，比利的轻击可以一边挥棒一边继续装填。"
+              "heading": "近战收兵",
+              "body": "用近战完成最后一击时，灵魂球的收益会直接结算。要留意附近的敌方英雄，靠近补兵时也可能被招架。"
             }
-          ],
-          "exercise": {
-            "question": "比利正在装填，眼前的小兵只差一下。怎样收兵还能继续装填？",
-            "choices": [
-              "蓄力重击",
-              "点按轻击"
-            ],
-            "reason": "比利的轻击不会打断装填，还能直接收下这只小兵的魂球。"
-          }
+          ]
         },
         "en": {
           "title": "Melee and parry",
@@ -110,20 +84,11 @@
               "body": "Press F just before a melee strike lands. A successful parry blocks that hit and stuns the attacker. The active window ends before the animation does."
             },
             {
-              "heading": "Last hits and reloads",
-              "body": "A melee last hit secures the Trooper’s orb immediately. Most melee swings pause a reload. Billy keeps reloading through a light swing."
+              "heading": "Melee last hits",
+              "body": "A melee last hit on a trooper secures the orb immediately. Watch for enemy heroes who can parry as you move in."
             }
-          ],
-          "exercise": {
-            "question": "Billy is reloading next to a low-health trooper. How can he secure it without pausing the reload?",
-            "choices": [
-              "Charge a heavy melee",
-              "Tap light melee"
-            ],
-            "reason": "Billy can keep reloading during light melee and secure the orb with that last hit."
-          }
-        },
-        "answer": 1
+          ]
+        }
       },
       {
         "id": "spirit",
@@ -147,15 +112,7 @@
               "heading": "实际伤害",
               "body": "技能面板显示的是结算前数值。判断能否击杀时，还要看目标的对应抗性、屏障以及当时生效的增伤或减伤。"
             }
-          ],
-          "exercise": {
-            "question": "初次命中有元灵倍率，后续灼烧也会按同一倍率增加吗？",
-            "choices": [
-              "要看灼烧自己的倍率",
-              "整个技能共用一个倍率"
-            ],
-            "reason": "伤害、减速和持续时间可以分别成长。看倍率标在哪一行。"
-          }
+          ]
         },
         "en": {
           "title": "Spirit scaling",
@@ -173,17 +130,8 @@
               "heading": "Damage on impact",
               "body": "A tooltip gives you a starting value. To judge whether a hit will finish a target, also account for resistances, barriers and active modifiers."
             }
-          ],
-          "exercise": {
-            "question": "Does a burn inherit the initial hit’s Spirit scaling?",
-            "choices": [
-              "Check the burn’s own scaling",
-              "The skill shares a multiplier"
-            ],
-            "reason": "Different parts of a skill can scale separately. Look at the line that lists the burn."
-          }
-        },
-        "answer": 0
+          ]
+        }
       },
       {
         "id": "resists",
@@ -208,15 +156,7 @@
               "heading": "屏障结算",
               "body": "屏障是覆盖在生命值上方的临时防护。减伤结算后先耗屏障，超出的部分才会扣除生命值。"
             }
-          ],
-          "exercise": {
-            "question": "结算抗性后还剩 60 点伤害，身上有 40 点适用的屏障，生命会掉多少？",
-            "choices": [
-              "60 点",
-              "20 点"
-            ],
-            "reason": "屏障先吸收 40 点，剩下 20 点扣除生命。"
-          }
+          ]
         },
         "en": {
           "title": "Resistances and barriers",
@@ -234,17 +174,8 @@
               "heading": "Barrier damage",
               "body": "A barrier is a temporary layer above your health. After mitigation, a hit depletes that layer first. Any excess reaches your health."
             }
-          ],
-          "exercise": {
-            "question": "You have 40 barrier against a hit worth 60 after resistance. How much health do you lose?",
-            "choices": [
-              "60 HP",
-              "20 HP"
-            ],
-            "reason": "The barrier absorbs 40 first. The remaining 20 comes out of health."
-          }
-        },
-        "answer": 1
+          ]
+        }
       },
       {
         "id": "healing",
@@ -269,15 +200,7 @@
               "heading": "多件装备",
               "body": "同类吸血按剩余比例叠加，第二件带来的实际提升通常比面板标注值小。受控或无法命中时，主动治疗和屏障仍有价值。"
             }
-          ],
-          "exercise": {
-            "question": "主要伤害来自技能的元灵伤害，应该优先比较哪一类吸血？",
-            "choices": [
-              "元灵吸血",
-              "子弹吸血"
-            ],
-            "reason": "先对照伤害来源。再看自己能否在需要治疗的时段持续打出这种伤害。"
-          }
+          ]
         },
         "en": {
           "title": "Healing and lifesteal",
@@ -295,17 +218,8 @@
               "heading": "Combining items",
               "body": "Each extra lifesteal source applies to the remaining fraction. A second item usually adds less than its listed percentage. Direct heals and barriers can still help when you cannot deal damage."
             }
-          ],
-          "exercise": {
-            "question": "Which lifesteal should you compare first if most of your damage is Spirit?",
-            "choices": [
-              "Spirit lifesteal",
-              "Bullet lifesteal"
-            ],
-            "reason": "Match the source first, then check whether you can deal that damage when you need healing."
-          }
-        },
-        "answer": 0
+          ]
+        }
       },
       {
         "id": "control",
@@ -330,15 +244,7 @@
               "heading": "负面效果抗性",
               "body": "能被缩短的负面效果会按抗性缩短时长。持续 5 秒的效果遇到 20% 抗性会变成 4 秒。短时间内连续命中的部分控制还会出现时长递减。"
             }
-          ],
-          "exercise": {
-            "question": "一个敌人刚被沉默，还能按主动装备自救吗？",
-            "choices": [
-              "所有操作都会被封住",
-              "单独的沉默不封主动装备"
-            ],
-            "reason": "沉默主要限制施放技能。眩晕才会同时限制移动、开火和使用物品。"
-          }
+          ]
         },
         "en": {
           "title": "Crowd control",
@@ -356,17 +262,8 @@
               "heading": "Debuff Resist",
               "body": "With 20% Debuff Resist, an affected five-second debuff lasts four seconds. Some control effects also have diminishing returns when chained in quick succession."
             }
-          ],
-          "exercise": {
-            "question": "Can a silenced enemy still use an active item?",
-            "choices": [
-              "Silence blocks every action",
-              "Silence alone allows items"
-            ],
-            "reason": "Silence prevents casting. A stun also blocks movement, fire and items."
-          }
-        },
-        "answer": 1
+          ]
+        }
       },
       {
         "id": "movement",
@@ -391,15 +288,7 @@
               "heading": "空中变向",
               "body": "空中冲刺会受到起跳前速度的影响。向前跳后再向侧面冲刺，落点会偏向斜前方。通常落地前只有一次空中冲刺机会。"
             }
-          ],
-          "exercise": {
-            "question": "只剩一格耐力，能完成一次标准的冲刺跳吗？",
-            "choices": [
-              "不能，还差一格",
-              "能，起跳不消耗耐力"
-            ],
-            "reason": "冲刺先消耗一格，在冲刺窗口内起跳还要额外消耗一格。"
-          }
+          ]
         },
         "en": {
           "title": "Stamina and movement",
@@ -417,17 +306,8 @@
               "heading": "Air control",
               "body": "An air dash keeps some earlier momentum. A sideways dash after a forward jump takes you diagonally ahead. You normally get one air dash before landing."
             }
-          ],
-          "exercise": {
-            "question": "Is one stamina enough for a standard dash jump?",
-            "choices": [
-              "No, it takes two",
-              "Yes, the jump is free"
-            ],
-            "reason": "The dash takes one pip and the timed jump takes another."
-          }
-        },
-        "answer": 0
+          ]
+        }
       },
       {
         "id": "skills",
@@ -452,15 +332,7 @@
               "heading": "充能与间隔",
               "body": "充能冷却决定什么时候补回一层次数。连续使用间隔决定刚用完一层后，多久才能消耗下一层。"
             }
-          ],
-          "exercise": {
-            "question": "一个技能已经强化两次，手上还剩 4 点，够升最后一档吗？",
-            "choices": [
-              "够，最后一档要 4 点",
-              "还差 1 点"
-            ],
-            "reason": "三档分别花费 1、2、5 点，最后一档需要一次付清 5 点。"
-          }
+          ]
         },
         "en": {
           "title": "Abilities and upgrades",
@@ -478,17 +350,8 @@
               "heading": "Charge timing",
               "body": "The recharge timer tells you when a spent charge returns. The interval between casts tells you how soon you can spend another charge you already hold."
             }
-          ],
-          "exercise": {
-            "question": "With two upgrades bought and 4 AP left, can you buy the last tier?",
-            "choices": [
-              "Yes, it costs 4",
-              "No, one more AP is needed"
-            ],
-            "reason": "The tiers cost 1, 2 and 5 AP. You need all 5 AP for the last tier."
-          }
-        },
-        "answer": 1
+          ]
+        }
       }
     ],
     "map": [
@@ -514,15 +377,7 @@
               "heading": "暴露位置",
               "body": "在兵线开枪或靠近敌方防御建筑时，你也可能出现在对方地图上。换线前看一眼对方最后所在的位置。"
             }
-          ],
-          "exercise": {
-            "question": "小地图刚刚失去敌人视野，标记还在，能按那个位置直接交技能吗？",
-            "choices": [
-              "可以，图标代表精确位置",
-              "先确认，标记可能滞后"
-            ],
-            "reason": "图标会短暂保留。可以据此判断大致方向，但敌人可能已离开。"
-          }
+          ]
         },
         "en": {
           "title": "Lanes and minimap",
@@ -540,17 +395,8 @@
               "heading": "Giving away a rotation",
               "body": "Shooting at troopers or moving into range of a defense can reveal you. Check the last sighting of nearby opponents before changing lanes."
             }
-          ],
-          "exercise": {
-            "question": "An enemy just left vision but their marker remains. Is it safe to aim at the icon?",
-            "choices": [
-              "Yes, it is exact",
-              "Check first, it can lag"
-            ],
-            "reason": "The last known marker lingers briefly. The player may already have moved."
-          }
-        },
-        "answer": 1
+          ]
+        }
       },
       {
         "id": "defenses",
@@ -576,15 +422,7 @@
               "heading": "进入基地",
               "body": "行者后方是两名基地守卫。进攻前先看另外两路，防止当前兵线被清掉后失去掩护。"
             }
-          ],
-          "exercise": {
-            "question": "背包快满了，推进哪种建筑能为全队解锁额外栏位？",
-            "choices": [
-              "行者",
-              "守卫"
-            ],
-            "reason": "每摧毁一座敌方行者可以多开一格，三路合计最多三格。"
-          }
+          ]
         },
         "en": {
           "title": "Lane defenses and slots",
@@ -602,17 +440,8 @@
               "heading": "Base entrance",
               "body": "A pair of Base Guardians blocks the lane behind each Walker. Check the other waves before committing in case defenders clear your cover."
             }
-          ],
-          "exercise": {
-            "question": "Which target unlocks an extra item slot for your team?",
-            "choices": [
-              "Walker",
-              "Guardian"
-            ],
-            "reason": "Each enemy Walker frees one slot, up to three across the lanes."
-          }
-        },
-        "answer": 0
+          ]
+        }
       },
       {
         "id": "patron",
@@ -636,15 +465,7 @@
               "heading": "转阶段",
               "body": "守护神倒下后有一段无敌时间，随后在坑内变成球体。此时守方阵亡英雄可能提前复活，进坑前先看复活计时。"
             }
-          ],
-          "exercise": {
-            "question": "守护神刚倒下，队伍要立刻跳进坑内吗？",
-            "choices": [
-              "先确认无敌时间和守方复活",
-              "立刻进坑输出"
-            ],
-            "reason": "转阶段期间暂时打不动目标，守方还可能提前复活。先留人看入口。"
-          }
+          ]
         },
         "en": {
           "title": "Shrines and Patron",
@@ -662,17 +483,8 @@
               "heading": "The pit",
               "body": "The Patron briefly becomes invulnerable and reforms as an orb. Defenders may respawn sooner during the transition. Check their timers before dropping in."
             }
-          ],
-          "exercise": {
-            "question": "The Patron just fell. Should everyone drop into the pit now?",
-            "choices": [
-              "Check the phase and respawns",
-              "Dive in and start firing"
-            ],
-            "reason": "The target is briefly invulnerable and defenders may return early. Watch the entrances."
-          }
-        },
-        "answer": 0
+          ]
+        }
       },
       {
         "id": "transit",
@@ -697,15 +509,7 @@
               "heading": "垂直移动",
               "body": "靠近绳索按跳跃抓住，继续按住向上爬，按蹲滑下。跳板上方的气流指向弹射方向。"
             }
-          ],
-          "exercise": {
-            "question": "从滑索去屋顶，要保留一段前冲惯性，怎么脱离？",
-            "choices": [
-              "等滑索自然走完",
-              "按下蹲键脱离"
-            ],
-            "reason": "先对好落点，下蹲脱离后利用短暂的惯性越过空隙。"
-          }
+          ]
         },
         "en": {
           "title": "Ziplines and rotations",
@@ -723,17 +527,8 @@
               "heading": "Vertical routes",
               "body": "Jump near a rope to grab it. Hold jump to climb or crouch to slide down. The wind above a pad shows its launch direction."
             }
-          ],
-          "exercise": {
-            "question": "How can you carry some zipline momentum onto a roof?",
-            "choices": [
-              "Ride to the very end",
-              "Crouch to detach"
-            ],
-            "reason": "Line up the landing and crouch off the line to carry momentum across the gap."
-          }
-        },
-        "answer": 1
+          ]
+        }
       },
       {
         "id": "camps",
@@ -757,15 +552,7 @@
               "heading": "收尾",
               "body": "进入大奖环节后，轻击和重击对机器的伤害相同。血量偏低时，先确认附近有没有敌人。"
             }
-          ],
-          "exercise": {
-            "question": "献祭机还在普通阶段，如何减少反伤次数？",
-            "choices": [
-              "尽量使用重击",
-              "连续轻击"
-            ],
-            "reason": "普通阶段一记重击抵两次轻击。进入大奖阶段后，两种攻击对机器伤害相同。"
-          }
+          ]
         },
         "en": {
           "title": "Camps and Sinner’s Sacrifice",
@@ -783,17 +570,8 @@
               "heading": "Jackpot",
               "body": "During the jackpot, light and heavy hits do the same damage to the machine. Look for opponents before finishing the site at low health."
             }
-          ],
-          "exercise": {
-            "question": "How do you take fewer retaliation hits from a Sinner’s Sacrifice before the jackpot?",
-            "choices": [
-              "Use heavy melee",
-              "Spam light melee"
-            ],
-            "reason": "One heavy hit replaces two light hits before the jackpot. In the jackpot phase both hits deal the same damage."
-          }
-        },
-        "answer": 0
+          ]
+        }
       },
       {
         "id": "pickups",
@@ -818,15 +596,7 @@
               "heading": "桥上增益",
               "body": "从第 5 分钟起，每隔 5 分钟留意两侧桥梁。地图图标会提示强化类型，重击即可领取。"
             }
-          ],
-          "exercise": {
-            "question": "换线时发现一个带金属包边的青色箱子，怎么打开？",
-            "choices": [
-              "直接射击",
-              "蓄力重击"
-            ],
-            "reason": "这种加固箱需要重击。普通木箱可以用枪打碎。"
-          }
+          ]
         },
         "en": {
           "title": "Crates, statues and bridge buffs",
@@ -844,17 +614,8 @@
               "heading": "Bridge powerups",
               "body": "Check the side bridges at five minutes and every five minutes after that. The minimap icon identifies the buff. Claim it with a heavy melee."
             }
-          ],
-          "exercise": {
-            "question": "You find a large blue-green crate with metal edges. What opens it?",
-            "choices": [
-              "Gunfire",
-              "Heavy melee"
-            ],
-            "reason": "Reinforced crates need a heavy melee. Ordinary wooden crates can be shot."
-          }
-        },
-        "answer": 1
+          ]
+        }
       },
       {
         "id": "urn",
@@ -877,15 +638,7 @@
               "heading": "交付",
               "body": "价值在刷新时锁定，拿起后拖延过久还会衰减。交付后产生的魂球能被反补，送达后继续保护魂球。"
             }
-          ],
-          "exercise": {
-            "question": "队友刚把灵魂罐送到，附近还有敌人，现在先做什么？",
-            "choices": [
-              "守住交付后飞出的魂球",
-              "立即离开交付区"
-            ],
-            "reason": "交付后还有魂球可被反补，护送队员可以留下来确认。"
-          }
+          ]
         },
         "en": {
           "title": "Soul Urn",
@@ -903,17 +656,8 @@
               "heading": "Delivery",
               "body": "The value is set at spawn and eventually decays if you take too long. Opponents can deny the soul orbs released on delivery, so cover them as well."
             }
-          ],
-          "exercise": {
-            "question": "The urn lands near enemies. What should the escorts do first?",
-            "choices": [
-              "Secure the dropped orbs",
-              "Leave the area"
-            ],
-            "reason": "The opposing team can still deny the orbs after delivery."
-          }
-        },
-        "answer": 0
+          ]
+        }
       },
       {
         "id": "rift",
@@ -936,15 +680,7 @@
               "heading": "最后一刻",
               "body": "双方同时在圈内都能积累进度，但无人能完成占领。圈内玩家会在小地图上暴露。"
             }
-          ],
-          "exercise": {
-            "question": "裂隙快要占领时敌人冲进圈内，增加己方站圈人数能直接完成吗？",
-            "choices": [
-              "能，多人占领更快",
-              "不能，要先把对手赶出去"
-            ],
-            "reason": "人数不会加速占领。双方同时在圈内时可以积累进度，但不能结算。"
-          }
+          ]
         },
         "en": {
           "title": "Unstable Rift",
@@ -962,17 +698,8 @@
               "heading": "Contesting",
               "body": "Both sides can build progress at the same time, but neither can finish while contested. Anyone inside is revealed on the minimap."
             }
-          ],
-          "exercise": {
-            "question": "Can you finish a Rift faster by stacking allies while an enemy is in it?",
-            "choices": [
-              "Yes, bring everyone in",
-              "No, clear the enemy first"
-            ],
-            "reason": "Extra players do not speed it up. Both sides can build progress while contested, but neither can finish."
-          }
-        },
-        "answer": 1
+          ]
+        }
       },
       {
         "id": "midboss",
@@ -996,15 +723,7 @@
               "heading": "复活规则",
               "body": "次数由队伍共享，每名英雄只能消耗其中一次。复活发生在阵亡处，三分钟内没用完的次数也会到期。"
             }
-          ],
-          "exercise": {
-            "question": "队里还有两次水晶复活机会。刚用过一次的英雄再次阵亡还能用吗？",
-            "choices": [
-              "每位英雄只能用一次",
-              "只要队伍有次数就能用"
-            ],
-            "reason": "剩余次数可以留给没用过水晶的队友，效果也会随时间到期。"
-          }
+          ]
         },
         "en": {
           "title": "Midboss and Rejuvenator",
@@ -1022,17 +741,8 @@
               "heading": "Shared revives",
               "body": "Revives are shared. Each hero can use one credit to return where they fell. Unused credits expire after three minutes."
             }
-          ],
-          "exercise": {
-            "question": "Your team has two charges left. Can a teammate who already revived consume another?",
-            "choices": [
-              "No, each hero gets one",
-              "Yes, while charges remain"
-            ],
-            "reason": "The remaining charges are for teammates who have not revived yet. They also expire."
-          }
-        },
-        "answer": 0
+          ]
+        }
       }
     ],
     "match": [
@@ -1058,15 +768,7 @@
               "heading": "阵亡风险",
               "body": "未稳固的魂会随时间转为稳固。转化前阵亡会掉落魂袋，其他人可以拾取。"
             }
-          ],
-          "exercise": {
-            "question": "身上有 1,000 魂，其中 100 未稳固。立刻买一件 800 的装备后还剩多少未稳固的魂？",
-            "choices": [
-              "0 魂",
-              "100 魂"
-            ],
-            "reason": "先消耗 800 稳固的魂。剩下的 200 里，两种魂各占 100。"
-          }
+          ]
         },
         "en": {
           "title": "Souls and haunted souls",
@@ -1084,17 +786,8 @@
               "heading": "Risk on death",
               "body": "Haunted souls become secure over time. Die before they settle and the remainder drops in a bag that other heroes can collect."
             }
-          ],
-          "exercise": {
-            "question": "You have 1,000 souls, including 100 unsecured. Spend 800 now. How many remain unsecured?",
-            "choices": [
-              "0",
-              "100"
-            ],
-            "reason": "Secure souls are spent first. Of the remaining 200, 100 are still unsecured."
-          }
-        },
-        "answer": 1
+          ]
+        }
       },
       {
         "id": "orbs",
@@ -1118,15 +811,7 @@
               "heading": "近战收尾",
               "body": "用近战补掉小兵会直接拿到完整收益，不留魂球给对手争抢。靠近之前要防对方招架。"
             }
-          ],
-          "exercise": {
-            "question": "对方在盯着你补刀，哪种收尾可以不留下可反补的魂球？",
-            "choices": [
-              "近战击杀小兵",
-              "远距离开枪补刀"
-            ],
-            "reason": "近战收尾直接结算魂球。贴近前先确认对方是否有机会招架。"
-          }
+          ]
         },
         "en": {
           "title": "Last hits and denies",
@@ -1144,17 +829,8 @@
               "heading": "Melee finish",
               "body": "A melee last hit on a trooper secures the full reward without a floating orb. Watch for a parry when stepping up."
             }
-          ],
-          "exercise": {
-            "question": "How can you last-hit a trooper without offering a soul orb to the enemy?",
-            "choices": [
-              "Finish it with melee",
-              "Shoot from range"
-            ],
-            "reason": "Melee secures the orb immediately. Watch for a parry as you move in."
-          }
-        },
-        "answer": 0
+          ]
+        }
       },
       {
         "id": "boons",
@@ -1178,15 +854,7 @@
               "heading": "解锁与升级",
               "body": "最初三次解锁用于普通技能。解锁决定能否使用技能，技能点则用来逐级强化已经学会的技能。"
             }
-          ],
-          "exercise": {
-            "question": "刚获得一个技能解锁机会，等于能给已有技能加一档吗？",
-            "choices": [
-              "可以，两者通用",
-              "不行，强化需要技能点"
-            ],
-            "reason": "解锁让技能可以施放，强化则需要另付技能点。"
-          }
+          ]
         },
         "en": {
           "title": "Boons and unlocks",
@@ -1204,17 +872,8 @@
               "heading": "Unlocks and upgrades",
               "body": "The first three unlocks go to basic abilities. Unlocking makes an ability available. Ability points then improve its tiers."
             }
-          ],
-          "exercise": {
-            "question": "Can a new ability unlock pay for an upgrade to an existing ability?",
-            "choices": [
-              "Yes, they are shared",
-              "No, upgrades cost AP"
-            ],
-            "reason": "An unlock lets you use an ability. Upgrades have separate Ability Point costs."
-          }
-        },
-        "answer": 1
+          ]
+        }
       },
       {
         "id": "shop",
@@ -1238,15 +897,7 @@
               "heading": "退换与栏位",
               "body": "买错后还没离开商店范围可以全额退款，之后通常只能半价卖回。主动装备最多携带四件。"
             }
-          ],
-          "exercise": {
-            "question": "已有价值 800 魂的合成组件，升级到总价 3,200 的装备还差多少？",
-            "choices": [
-              "2,400 魂",
-              "3,200 魂"
-            ],
-            "reason": "已有组件会抵扣对应花费，不用先按半价卖掉。"
-          }
+          ]
         },
         "en": {
           "title": "Shop and upgrades",
@@ -1264,17 +915,8 @@
               "heading": "Refunds and slots",
               "body": "You can get a full refund before leaving the shop area. Later sales normally return half. You can hold up to four active items."
             }
-          ],
-          "exercise": {
-            "question": "You own an 800-soul component for a 3,200-soul upgrade. How much more do you pay?",
-            "choices": [
-              "2,400",
-              "3,200"
-            ],
-            "reason": "The component counts toward the price. There is no need to sell it first."
-          }
-        },
-        "answer": 0
+          ]
+        }
       },
       {
         "id": "death",
@@ -1299,15 +941,7 @@
               "heading": "基地防守",
               "body": "己方守护神第一阶段被击破时，阵亡队友的剩余复活时间会缩短。准备接下一轮团战时重新看一次计时。"
             }
-          ],
-          "exercise": {
-            "question": "己方守护神第一阶段刚被击破，队友还要等原来的倒计时吗？",
-            "choices": [
-              "剩余时间一定不变",
-              "重新看一次复活时间"
-            ],
-            "reason": "守护神转阶段时，守方阵亡英雄的剩余等待时间可能缩短。"
-          }
+          ]
         },
         "en": {
           "title": "Death and respawn",
@@ -1325,17 +959,8 @@
               "heading": "Last stand",
               "body": "When your Patron loses its first phase, remaining timers for dead defenders can shorten. Recheck them before the next fight."
             }
-          ],
-          "exercise": {
-            "question": "Your Patron changes phase. Should you still use the old respawn estimate?",
-            "choices": [
-              "Yes, it never changes",
-              "Check the timer again"
-            ],
-            "reason": "The remaining wait for dead defenders can be shortened at the phase change."
-          }
-        },
-        "answer": 1
+          ]
+        }
       },
       {
         "id": "ranked",
@@ -1358,15 +983,7 @@
               "heading": "积分变化",
               "body": "对局匹配情况和连胜都会影响积分。段位进度下方的盾牌代表降段保护，高段位的保护规则不同。"
             }
-          ],
-          "exercise": {
-            "question": "常规英雄已有 12 胜 5 负，按 30 分的资格要求，还差多少分？",
-            "choices": [
-              "1 分",
-              "已经满足"
-            ],
-            "reason": "12 胜是 24 分，5 负是 5 分，总计 29 分。还要留意符合条件的英雄总数。"
-          }
+          ]
         },
         "en": {
           "title": "Ranked and placements",
@@ -1384,17 +1001,8 @@
               "heading": "Point changes",
               "body": "Match balance and win streaks affect points. Shields below rank progress mark demotion protection. Higher ranks use different protection rules."
             }
-          ],
-          "exercise": {
-            "question": "A regular hero has 12 wins and 5 losses. How many more points are needed for 30?",
-            "choices": [
-              "1",
-              "Already qualified"
-            ],
-            "reason": "12 wins give 24 points. Five losses bring the total to 29. Check the number of eligible heroes too."
-          }
-        },
-        "answer": 0
+          ]
+        }
       },
       {
         "id": "brawl",
@@ -1417,15 +1025,7 @@
               "heading": "获胜目标",
               "body": "击破对方守卫赢下回合。拿下两轮后，下一次要摧毁对方行者才能赢下整场比赛。"
             }
-          ],
-          "exercise": {
-            "question": "已经拿下两轮，下一轮要推掉什么才能获胜？",
-            "choices": [
-              "守卫",
-              "行者"
-            ],
-            "reason": "取得两轮胜利后，最后的获胜目标会换成行者。"
-          }
+          ]
         },
         "en": {
           "title": "Street Brawl",
@@ -1443,17 +1043,8 @@
               "heading": "Winning a round",
               "body": "Destroy the opposing Guardian to take a round. Once your team has two rounds, bring down the enemy Walker to win the match."
             }
-          ],
-          "exercise": {
-            "question": "You have won two rounds. What do you destroy to finish the match?",
-            "choices": [
-              "Guardian",
-              "Walker"
-            ],
-            "reason": "After two round wins the final target changes to the Walker."
-          }
-        },
-        "answer": 1
+          ]
+        }
       },
       {
         "id": "signals",
@@ -1478,15 +1069,7 @@
               "heading": "阵亡后",
               "body": "观战时仍能发信号和打字。可以帮队友留意复活计时和另一侧兵线。"
             }
-          ],
-          "exercise": {
-            "question": "阵亡后想提醒队友另一侧有人换线，还能发地图信号吗？",
-            "choices": [
-              "能，观战时也能发信号",
-              "只能等复活"
-            ],
-            "reason": "可以在观战时使用地图信号。需要补充方向时可以用队伍聊天。"
-          }
+          ]
         },
         "en": {
           "title": "Pings and team calls",
@@ -1504,17 +1087,8 @@
               "heading": "While spectating",
               "body": "You can still ping and type after death. Track respawns and the far lane for teammates who are fighting."
             }
-          ],
-          "exercise": {
-            "question": "Can you ping a rotation while waiting to respawn?",
-            "choices": [
-              "Yes, while spectating",
-              "Only after respawning"
-            ],
-            "reason": "Map pings still work. Add the direction in team chat if needed."
-          }
-        },
-        "answer": 0
+          ]
+        }
       }
     ]
   },

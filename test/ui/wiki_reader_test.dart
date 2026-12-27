@@ -94,7 +94,8 @@ void main() {
     expect(tester.widget<Text>(title).data, '近战与招架');
     await tester.tap(find.byTooltip('资料与许可'));
     await ready(tester);
-    expect(find.text('比利 · 轻击与装填'), findsOneWidget);
+    expect(find.text('轻击、重击与招架'), findsOneWidget);
+    expect(find.text('近战伤害'), findsOneWidget);
     expect(find.text('Billy'), findsNothing);
     await tester.tap(find.text('关闭'));
     await ready(tester);
