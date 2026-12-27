@@ -18,8 +18,6 @@ class WindowCaption extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!desktop.supported) return child;
-    final media = MediaQuery.of(context);
-    final size = media.size;
     return Column(
       children: [
         ValueListenableBuilder<CaptionState>(
@@ -83,11 +81,17 @@ class WindowCaption extends StatelessWidget {
           ),
         ),
         Expanded(
-          child: MediaQuery(
-            data: media.copyWith(
-              size: Size(size.width, math.max(0, size.height - height)),
-            ),
-            child: child,
+          child: Builder(
+            builder: (context) {
+              final media = MediaQuery.of(context);
+              final size = media.size;
+              return MediaQuery(
+                data: media.copyWith(
+                  size: Size(size.width, math.max(0, size.height - height)),
+                ),
+                child: child,
+              );
+            },
           ),
         ),
       ],

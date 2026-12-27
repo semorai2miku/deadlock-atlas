@@ -159,10 +159,31 @@ class _PageThemeState extends State<PageTheme> {
           data: data,
           child: DefaultTextStyle(
             style: data.textTheme.bodyMedium!,
-            child: widget.child,
+            child: _PageMetrics(active: widget.active, child: widget.child),
           ),
         ),
       ),
     );
+  }
+}
+
+/// An offstage page already retains its layout constraints. Keep size-dependent
+/// widgets on that same viewport until the page becomes visible again.
+class _PageMetrics extends StatefulWidget {
+  const _PageMetrics({required this.active, required this.child});
+  final bool active;
+  final Widget child;
+
+  @override
+  State<_PageMetrics> createState() => _PageMetricsState();
+}
+
+class _PageMetricsState extends State<_PageMetrics> {
+  MediaQueryData? _last;
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.active || _last == null) _last = MediaQuery.of(context);
+    return MediaQuery(data: _last!, child: widget.child);
   }
 }

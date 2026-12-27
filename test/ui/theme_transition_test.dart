@@ -56,6 +56,33 @@ void main() {
     expect(frames, [Brightness.light]);
   });
 
+  testWidgets('窗口缩放不更新后台页的尺寸，切回后使用最新窗口尺寸', (tester) async {
+    final sizes = <Size>[];
+    final body = Builder(
+      builder: (context) {
+        sizes.add(MediaQuery.sizeOf(context));
+        return const SizedBox.expand();
+      },
+    );
+    Future<void> show(bool active, double width) => tester.pumpWidget(
+      MaterialApp(
+        home: MediaQuery(
+          data: MediaQueryData(size: Size(width, 640)),
+          child: PageTheme(active: active, child: body),
+        ),
+      ),
+    );
+    await show(true, 840);
+    await show(false, 840);
+    sizes.clear();
+    for (var i = 0; i < 12; i++) {
+      await show(false, 1000 + i * 5);
+    }
+    expect(sizes, isEmpty);
+    await show(true, 1100);
+    expect(sizes, [const Size(1100, 640)]);
+  });
+
   testWidgets('主题只切换一次，快速往返时仅保留一帧过渡图，结束后释放', (tester) async {
     final desk = await openAtlas(tester);
     desk.select(Section.settings);
