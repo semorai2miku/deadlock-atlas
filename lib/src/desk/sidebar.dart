@@ -1,19 +1,20 @@
 import 'package:luma/luma_ui.dart';
 import 'package:luma/src/desk/state.dart';
+import 'package:luma/src/l10n/strings.dart';
 import 'package:material_ui/material_ui.dart';
 
 extension SectionLabel on Section {
-  String get nameZh => switch (this) {
-    Section.home => '首页',
-    Section.profile => '我的',
-    Section.matches => '搜索',
-    Section.stats => '数据',
-    Section.leaderboard => '排行',
-    Section.catalog => '图鉴',
-    Section.guides => '出装',
-    Section.updates => '更新',
-    Section.settings => '设置',
-    Section.about => '关于',
+  String label(AtlasStrings l10n) => switch (this) {
+    Section.home => l10n.home,
+    Section.profile => l10n.account,
+    Section.matches => l10n.search,
+    Section.stats => l10n.statistics,
+    Section.leaderboard => l10n.rankings,
+    Section.catalog => l10n.wiki,
+    Section.guides => l10n.builds,
+    Section.updates => l10n.updates,
+    Section.settings => l10n.settings,
+    Section.about => l10n.about,
   };
   IconData get icon => switch (this) {
     Section.home => Icons.dashboard_rounded,
@@ -61,7 +62,7 @@ class AtlasSidebar extends StatelessWidget {
           ? context.colors.onSurface
           : context.colors.onSurfaceVariant;
       return _RailRow(
-        label: s.nameZh,
+        label: s.label(context.l10n),
         expanded: expanded,
         color: tint,
         icon: s.icon,
@@ -86,7 +87,9 @@ class AtlasSidebar extends StatelessWidget {
                   child: Center(
                     child: IconButton(
                       key: const Key('sidebar-toggle'),
-                      tooltip: expanded ? '收起侧边栏' : '展开侧边栏',
+                      tooltip: expanded
+                          ? context.l10n.collapseSidebar
+                          : context.l10n.expandSidebar,
                       onPressed: onToggle,
                       icon: _DockIcon(
                         expanded: expanded,
@@ -119,13 +122,36 @@ class AtlasSidebar extends StatelessWidget {
                         minWidth: 144,
                         maxWidth: 144,
 
-                        child: Image.asset(
-                          'assets/brand/atlas-logo-${dark ? 'dark' : 'light'}.png',
-                          key: const Key('sidebar-logo'),
-                          width: 144,
-                          height: 40,
-                          semanticLabel: '异锁图鉴 Deadlock Atlas',
-                        ),
+                        child: context.isEnglish
+                            ? Row(
+                                key: const Key('sidebar-logo'),
+                                children: [
+                                  Image.asset(
+                                    'assets/brand/atlas-icon.png',
+                                    width: 40,
+                                    height: 40,
+                                    excludeFromSemantics: true,
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Text(
+                                      'Deadlock\nAtlas',
+                                      semanticsLabel: context.l10n.brand,
+                                      style: context.type.labelLarge?.copyWith(
+                                        fontWeight: FontWeight.w700,
+                                        height: 1.06,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              )
+                            : Image.asset(
+                                'assets/brand/atlas-logo-${dark ? 'dark' : 'light'}.png',
+                                key: const Key('sidebar-logo'),
+                                width: 144,
+                                height: 40,
+                                semanticLabel: context.l10n.brand,
+                              ),
                       ),
                     ),
                   ),

@@ -30,6 +30,8 @@ class DesktopControls {
   const UINT taskbar_created_;
   flutter::MethodChannel<flutter::EncodableValue> channel_;
   WindowCaption caption_;
+  const wchar_t* Title() const;
+  bool english_ = false;
   bool keep_in_tray_ = false;
   bool has_icon_ = false;
   bool quitting_ = false;

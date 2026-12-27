@@ -6,6 +6,7 @@ import 'package:luma/src/appearance/appearance.dart';
 import 'package:luma/src/atlas/library.dart';
 import 'package:luma/src/desk/sidebar.dart';
 import 'package:luma/src/desk/state.dart';
+import 'package:luma/src/l10n/generated/atlas_strings_zh.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/atlas_host.dart';
@@ -52,14 +53,14 @@ void main() {
     final desk = await openAtlas(tester, appearance: preferences);
     Map<String, Offset> positions() => {
       for (final item in Section.values)
-        item.nameZh: tester.getCenter(
-          find.byKey(ValueKey('nav-${item.nameZh}')),
+        item.label(AtlasStringsZh()): tester.getCenter(
+          find.byKey(ValueKey('nav-${item.label(AtlasStringsZh())}')),
         ),
       '品牌': tester.getTopLeft(find.byKey(const Key('sidebar-logo'))),
     };
     final before = positions();
     for (final section in Section.values) {
-      expect(before[section.nameZh]!.dx, 34);
+      expect(before[section.label(AtlasStringsZh())]!.dx, 34);
     }
     expect(tester.getSize(sidebar).width, 222);
     await tester.tap(toggle);
@@ -72,11 +73,16 @@ void main() {
     expect(positions(), before);
     for (final item in Section.values) {
       expect(
-        find.descendant(of: sidebar, matching: find.text(item.nameZh)),
+        find.descendant(
+          of: sidebar,
+          matching: find.text(item.label(AtlasStringsZh())),
+        ),
         findsNothing,
       );
       expect(
-        find.byKey(ValueKey('nav-${item.nameZh}')).hitTestable(),
+        find
+            .byKey(ValueKey('nav-${item.label(AtlasStringsZh())}'))
+            .hitTestable(),
         findsOneWidget,
       );
     }

@@ -82,6 +82,21 @@ DesktopControls::DesktopControls(HWND window, HWND view,
         } else if (call.method_name() == "closeWindow") {
           PostMessageW(window_, WM_CLOSE, 0, 0);
           result->Success();
+        } else if (call.method_name() == "language") {
+          const auto language = std::get_if<std::string>(call.arguments());
+          if (!language || (*language != "en" && *language != "zh")) {
+            result->Error("invalid", "Unknown language");
+            return;
+          }
+          english_ = *language == "en";
+          SetWindowTextW(window_, Title());
+          if (has_icon_) {
+            auto icon = TrayIcon(window_);
+            icon.uFlags = NIF_TIP | NIF_SHOWTIP;
+            wcscpy_s(icon.szTip, Title());
+            Shell_NotifyIconW(NIM_MODIFY, &icon);
+          }
+          result->Success();
         } else if (call.method_name() == "closeAction") {
           const auto action = std::get_if<std::string>(call.arguments());
           if (!action || (*action != "exit" && *action != "tray")) {
@@ -118,13 +133,18 @@ void DesktopControls::NotifyAccent() {
   channel_.InvokeMethod("accentChanged", std::make_unique<Value>(accent_));
 }
 
+const wchar_t* DesktopControls::Title() const {
+  return english_ ? L"Deadlock Atlas"
+                  : L"\u5F02\u9501\u56FE\u9274 \u00B7 Deadlock Atlas";
+}
+
 bool DesktopControls::AddIcon() {
   if (has_icon_) return true;
   auto icon = TrayIcon(window_);
   icon.uFlags = NIF_ICON | NIF_MESSAGE | NIF_TIP | NIF_SHOWTIP;
   icon.uCallbackMessage = kTrayEvent;
   icon.hIcon = LoadIconW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(IDI_APP_ICON));
-  wcscpy_s(icon.szTip, L"\u5F02\u9501\u56FE\u9274 \u00B7 Deadlock Atlas");
+  wcscpy_s(icon.szTip, Title());
   if (!icon.hIcon || !Shell_NotifyIconW(NIM_ADD, &icon)) return false;
   icon.uVersion = NOTIFYICON_VERSION_4;
   if (!Shell_NotifyIconW(NIM_SETVERSION, &icon)) {
@@ -150,9 +170,9 @@ void DesktopControls::Restore() {
 void DesktopControls::ShowMenu(POINT point) {
   HMENU menu = CreatePopupMenu();
   if (!menu) return;
-  AppendMenuW(menu, MF_STRING, kShow, L"\u6253\u5F00\u5F02\u9501\u56FE\u9274");
+  AppendMenuW(menu, MF_STRING, kShow, english_ ? L"Open Deadlock Atlas" : L"\u6253\u5F00\u5F02\u9501\u56FE\u9274");
   AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
-  AppendMenuW(menu, MF_STRING, kQuit, L"\u9000\u51FA\u5E94\u7528");
+  AppendMenuW(menu, MF_STRING, kQuit, english_ ? L"Quit" : L"\u9000\u51FA\u5E94\u7528");
   SetForegroundWindow(window_);
   const int command = TrackPopupMenu(
       menu, TPM_RETURNCMD | TPM_RIGHTBUTTON | TPM_NONOTIFY, point.x, point.y,

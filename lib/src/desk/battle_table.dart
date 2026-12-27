@@ -139,7 +139,7 @@ class _BattleTableState extends State<BattleTable> {
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Text(
-                  '部分战斗数据未更新 · ${messageFor(_failure)}',
+                  '部分战斗数据未更新 · ${messageFor(context, _failure)}',
                   style: context.type.bodySmall,
                 ),
                 TextButton(

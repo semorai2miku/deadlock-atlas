@@ -19,6 +19,7 @@ import 'package:luma/src/desk/journal_controller.dart';
 import 'package:luma/src/desk/motion.dart';
 import 'package:luma/src/desk/shell.dart';
 import 'package:luma/src/desk/state.dart';
+import 'package:luma/src/l10n/strings.dart';
 import 'package:luma/storage.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -64,6 +65,13 @@ class _AtlasAppState extends ConsumerState<AtlasApp> {
     super.initState();
     _desktop.addListener(_accentChanged);
     ref.listenManual(
+      appearanceProvider.select((state) => state.value?.value.language),
+      (_, language) {
+        if (language != null) _desktop.setLanguage(language);
+      },
+      fireImmediately: true,
+    );
+    ref.listenManual(
       appearanceProvider.select((state) => state.value?.value.minimizeOnClose),
       (_, enabled) {
         if (enabled != null) _desktop.configure(enabled);
@@ -105,11 +113,11 @@ class _AtlasAppState extends ConsumerState<AtlasApp> {
       ),
     );
     return MaterialApp(
-      title: '异锁图鉴 · Deadlock Atlas',
+      onGenerateTitle: (context) => context.l10n.appName,
       debugShowCheckedModeBanner: false,
-      locale: const Locale('zh', 'CN'),
-      supportedLocales: const [Locale('zh', 'CN'), Locale('en')],
-      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      locale: Locale(appearance.language.name),
+      supportedLocales: AtlasStrings.supportedLocales,
+      localizationsDelegates: AtlasStrings.localizationsDelegates,
       theme: theme(Brightness.light),
       darkTheme: theme(Brightness.dark),
       themeAnimationDuration: animate ? LumaTheme.transition : Duration.zero,

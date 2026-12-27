@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:luma/luma_ui.dart';
 import 'package:luma/src/app/windows_desktop.dart';
+import 'package:luma/src/l10n/strings.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Windows 仍用原生标题栏命中测试处理拖动、双击、贴靠和边框缩放。
@@ -32,7 +33,7 @@ class WindowCaption extends StatelessWidget {
                   const SizedBox(width: 11),
                   Expanded(
                     child: Text(
-                      '异锁图鉴 · Deadlock Atlas',
+                      context.l10n.appName,
                       style: context.type.labelMedium?.copyWith(
                         color: context.colors.onSurfaceVariant,
                       ),
@@ -42,7 +43,7 @@ class WindowCaption extends StatelessWidget {
                     ),
                   ),
                   _Action(
-                    name: state.pinned ? '取消置顶' : '窗口置顶',
+                    name: state.pinned ? context.l10n.unpin : context.l10n.pin,
                     invoke: desktop.togglePin,
                     active: state.pinned,
                     icon: Transform.rotate(
@@ -56,12 +57,14 @@ class WindowCaption extends StatelessWidget {
                     ),
                   ),
                   _Action(
-                    name: '最小化',
+                    name: context.l10n.minimize,
                     invoke: desktop.minimize,
                     icon: const _Glyph(_Symbol.minimize),
                   ),
                   _Action(
-                    name: state.maximized ? '还原' : '最大化',
+                    name: state.maximized
+                        ? context.l10n.restore
+                        : context.l10n.maximize,
                     invoke: desktop.toggleMaximize,
                     hovered: state.hoverMax,
                     icon: _Glyph(
@@ -69,7 +72,7 @@ class WindowCaption extends StatelessWidget {
                     ),
                   ),
                   _Action(
-                    name: '关闭窗口',
+                    name: context.l10n.closeWindow,
                     invoke: desktop.closeWindow,
                     destructive: true,
                     icon: const _Glyph(_Symbol.close),

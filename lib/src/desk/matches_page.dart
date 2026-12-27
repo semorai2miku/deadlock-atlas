@@ -324,7 +324,10 @@ class _SearchPageState extends State<_SearchPage> {
             title: '近期公开对局',
             child: error == null
                 ? const LinearProgressIndicator()
-                : LumaStatus.failure(title: messageFor(error), retry: reload),
+                : LumaStatus.failure(
+                    title: messageFor(context, error),
+                    retry: reload,
+                  ),
           ),
         ),
       ],

@@ -57,7 +57,7 @@ class ReportEquipment extends StatelessWidget {
                 else
                   TextButton(
                     onPressed: retry,
-                    child: Text('${messageFor(error)}，重试图鉴'),
+                    child: Text('${messageFor(context, error)}，重试图鉴'),
                   ),
                 for (final change in player.items)
                   Text('${durationText(change.time)}    资源 #${change.id}'),

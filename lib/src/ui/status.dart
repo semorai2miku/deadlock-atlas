@@ -1,25 +1,26 @@
+import 'package:luma/src/l10n/strings.dart';
 import 'package:luma/src/ui/theme.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// 在页面或面板里展示当前状态，不主动发起请求或安排重试。
 class LumaStatus extends StatelessWidget {
-  const LumaStatus.loading({this.title = '正在加载', this.message, super.key})
+  const LumaStatus.loading({this.title, this.message, super.key})
     : onRetry = null,
       _loading = true;
 
-  const LumaStatus.empty({this.title = '暂无内容', this.message, super.key})
+  const LumaStatus.empty({this.title, this.message, super.key})
     : onRetry = null,
       _loading = false;
 
   const LumaStatus.failure({
     required VoidCallback retry,
-    this.title = '加载失败',
+    this.title,
     this.message,
     super.key,
   }) : onRetry = retry,
        _loading = false;
 
-  final String title;
+  final String? title;
   final String? message;
   final VoidCallback? onRetry;
   final bool _loading;
@@ -50,7 +51,12 @@ class LumaStatus extends StatelessWidget {
             ),
             SizedBox(height: context.luma.gap),
             Text(
-              title,
+              title ??
+                  (_loading
+                      ? context.l10n.loading
+                      : failed
+                      ? context.l10n.loadFailed
+                      : context.l10n.empty),
               textAlign: TextAlign.center,
               style: context.type.titleMedium,
             ),
@@ -67,7 +73,7 @@ class LumaStatus extends StatelessWidget {
               OutlinedButton.icon(
                 onPressed: onRetry,
                 icon: const Icon(Icons.refresh_rounded),
-                label: const Text('重试'),
+                label: Text(context.l10n.retry),
               ),
             ],
           ],

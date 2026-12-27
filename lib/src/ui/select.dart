@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
+import 'package:luma/src/l10n/strings.dart';
 import 'package:luma/src/ui/theme.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -17,7 +18,7 @@ class LumaSelect<T> extends StatefulWidget {
     this.menuWidth,
     this.accent = false,
     this.matches,
-    this.searchHint = '搜索',
+    this.searchHint,
     this.searchKey,
     this.optionKey,
     super.key,
@@ -32,7 +33,7 @@ class LumaSelect<T> extends StatefulWidget {
   final double? menuWidth;
   final bool accent;
   final bool Function(T, String)? matches;
-  final String searchHint;
+  final String? searchHint;
   final Key? searchKey;
   final Key Function(T)? optionKey;
 
@@ -377,7 +378,7 @@ class _ChoicesState<T> extends State<_Choices<T>> {
                     key: select.searchKey,
                     focusNode: widget.focusNode,
                     decoration: InputDecoration(
-                      hintText: select.searchHint,
+                      hintText: select.searchHint ?? context.l10n.search,
                       isDense: true,
                       contentPadding: const EdgeInsets.symmetric(
                         horizontal: 10,
@@ -398,7 +399,7 @@ class _ChoicesState<T> extends State<_Choices<T>> {
               ),
             Expanded(
               child: items.isEmpty
-                  ? const Center(child: Text('没有匹配项'))
+                  ? Center(child: Text(context.l10n.noMatches))
                   : ScrollbarTheme(
                       data: ScrollbarTheme.of(context)
                           .copyWith(mainAxisMargin: 6, crossAxisMargin: 1),

@@ -22,6 +22,8 @@ final class LocalAppearance implements AppearanceRepository {
           : null;
       final tint = ThemeTint.values.asNameMap()[data['tint']];
       return Appearance(
+        language:
+            AppLanguage.values.asNameMap()[data['language']] ?? AppLanguage.zh,
         accent: Accent.values.asNameMap()[data['accent']] ?? Accent.jade,
         mode:
             AppearanceMode.values.asNameMap()[data['mode']] ??
@@ -46,6 +48,7 @@ final class LocalAppearance implements AppearanceRepository {
   Future<void> save(Appearance value) => store.write(
     key,
     jsonEncode({
+      'language': value.language.name,
       'accent': value.accent.name,
       'mode': value.mode.name,
       'compact': value.compact,

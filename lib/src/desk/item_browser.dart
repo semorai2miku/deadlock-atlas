@@ -79,7 +79,7 @@ class _BrowserState extends State<_Browser> {
     final refresh = IconButton(
       tooltip: data.failure == null
           ? '刷新物品 · 上次同步 $sync'
-          : '${messageFor(data.failure)}，点击重试',
+          : '${messageFor(context, data.failure)}，点击重试',
       icon: Icon(
         data.failure == null ? Icons.refresh_rounded : Icons.cloud_off_outlined,
         size: 20,

@@ -16,6 +16,7 @@ import 'package:luma/src/desk/sidebar.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/desk/stats_page.dart';
 import 'package:luma/src/desk/updates_page.dart';
+import 'package:luma/src/l10n/strings.dart';
 import 'package:material_ui/material_ui.dart';
 
 class AtlasShell extends StatelessWidget {
@@ -119,10 +120,10 @@ class AtlasShell extends StatelessWidget {
                               if (desk.libraryError)
                                 LumaTile(
                                   icon: Icons.warning_amber_rounded,
-                                  title: '本机资料读取失败，暂时不能保存',
+                                  title: context.l10n.saveUnavailable,
                                   trailing: TextButton(
                                     onPressed: () => unawaited(desk.start()),
-                                    child: const Text('重试'),
+                                    child: Text(context.l10n.retry),
                                   ),
                                 ),
                               Expanded(
@@ -190,7 +191,7 @@ class _CompactBar extends StatelessWidget {
             for (final section in Section.values.skip(visible))
               ListTile(
                 leading: Icon(section.icon),
-                title: Text(section.nameZh),
+                title: Text(section.label(context.l10n)),
                 selected: section == active,
                 onTap: () => Navigator.pop(context, section),
               ),
@@ -210,12 +211,17 @@ class _CompactBar extends StatelessWidget {
     onDestinationSelected: (index) => _choose(context, index),
     destinations: [
       for (final section in Section.values.take(visible))
-        NavigationDestination(icon: Icon(section.icon), label: section.nameZh),
+        NavigationDestination(
+          icon: Icon(section.icon),
+          label: section.label(context.l10n),
+        ),
       NavigationDestination(
         key: const Key('more-pages'),
         icon: const Icon(Icons.more_horiz_rounded),
-        label: active.index >= visible ? active.nameZh : '更多',
-        tooltip: '更多页面',
+        label: active.index >= visible
+            ? active.label(context.l10n)
+            : context.l10n.more,
+        tooltip: context.l10n.morePages,
       ),
     ],
   );

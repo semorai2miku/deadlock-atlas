@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:luma/luma_ui.dart';
+import 'package:luma/src/l10n/strings.dart';
 import 'package:material_ui/material_ui.dart';
 
 class AboutPage extends StatelessWidget {
@@ -8,7 +9,9 @@ class AboutPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    const version = appBuildName == null ? '开发版' : 'v$appBuildName';
+    final version = appBuildName == null
+        ? context.l10n.devBuild
+        : 'v$appBuildName';
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 28),
@@ -25,18 +28,19 @@ class AboutPage extends StatelessWidget {
             Semantics(
               header: true,
               child: Text(
-                '异锁图鉴',
+                context.l10n.shortName,
                 style: context.type.headlineMedium?.copyWith(
                   fontWeight: FontWeight.w700,
                 ),
               ),
             ),
-            Text(
-              'Deadlock Atlas',
-              style: context.type.titleMedium?.copyWith(
-                color: colors.onSurfaceVariant,
+            if (!context.isEnglish)
+              Text(
+                'Deadlock Atlas',
+                style: context.type.titleMedium?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
               ),
-            ),
             const SizedBox(height: 14),
             DecoratedBox(
               decoration: ShapeDecoration(
@@ -60,7 +64,7 @@ class AboutPage extends StatelessWidget {
             ),
             const SizedBox(height: 22),
             Text(
-              '非官方玩家数据工具，数据来自 Deadlock API。',
+              context.l10n.aboutText,
               textAlign: TextAlign.center,
               style: context.type.bodyLarge?.copyWith(
                 color: colors.onSurfaceVariant,

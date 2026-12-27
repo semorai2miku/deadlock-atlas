@@ -1,5 +1,6 @@
 import 'package:luma/luma_ui.dart';
 import 'package:luma/src/appearance/appearance.dart';
+import 'package:luma/src/l10n/strings.dart';
 import 'package:material_ui/material_ui.dart';
 
 class ThemeSettings extends StatelessWidget {
@@ -23,16 +24,16 @@ class ThemeSettings extends StatelessWidget {
         LumaPanel(
           child: LumaTile(
             icon: Icons.contrast_rounded,
-            title: '主题模式',
+            title: context.l10n.themeMode,
             trailing: LumaSelect<AppearanceMode>(
               key: const Key('theme-mode'),
               value: appearance.mode,
               width: 128,
               options: AppearanceMode.values,
               label: (mode) => switch (mode) {
-                AppearanceMode.system => '跟随系统',
-                AppearanceMode.light => '浅色',
-                AppearanceMode.dark => '深色',
+                AppearanceMode.system => context.l10n.system,
+                AppearanceMode.light => context.l10n.light,
+                AppearanceMode.dark => context.l10n.dark,
               },
               optionKey: (mode) => ValueKey('theme-mode-${mode.name}'),
               onChanged: (mode) => onChange(appearance.copyWith(mode: mode)),
@@ -48,9 +49,14 @@ class ThemeSettings extends StatelessWidget {
               color: context.colors.onSurfaceVariant,
             ),
             const SizedBox(width: 12),
-            Expanded(child: Text('主题色彩', style: context.type.titleMedium)),
+            Expanded(
+              child: Text(
+                context.l10n.themeColor,
+                style: context.type.titleMedium,
+              ),
+            ),
             IconButton(
-              tooltip: '重置主题色彩',
+              tooltip: context.l10n.resetColor,
               color: context.colors.primary,
               onPressed: () =>
                   onChange(appearance.copyWith(tint: ThemeTint.automatic)),
@@ -79,7 +85,7 @@ class ThemeSettings extends StatelessWidget {
                     select: () => onChange(appearance.copyWith(tint: tint)),
                   ),
               IconButton.filledTonal(
-                tooltip: '自定义颜色',
+                tooltip: context.l10n.customColor,
                 onPressed: () async {
                   final initial =
                       appearance.customColor ??
@@ -118,17 +124,17 @@ class _ColorChoice extends StatelessWidget {
   final bool selected;
   final VoidCallback select;
 
-  String get _label => switch (tint) {
-    ThemeTint.automatic => '自动颜色 · 跟随系统强调色',
-    ThemeTint.red => '红色',
-    ThemeTint.blue => '蓝色',
-    ThemeTint.purple => '紫色',
-    ThemeTint.pink => '粉色',
-    ThemeTint.orange => '橙色',
-    ThemeTint.yellow => '黄色',
-    ThemeTint.green => '绿色',
-    ThemeTint.gray => '灰色',
-    ThemeTint.custom => '已保存的自定义颜色',
+  String _label(BuildContext context) => switch (tint) {
+    ThemeTint.automatic => context.l10n.systemAccent,
+    ThemeTint.red => context.l10n.red,
+    ThemeTint.blue => context.l10n.blue,
+    ThemeTint.purple => context.l10n.purple,
+    ThemeTint.pink => context.l10n.pink,
+    ThemeTint.orange => context.l10n.orange,
+    ThemeTint.yellow => context.l10n.yellow,
+    ThemeTint.green => context.l10n.green,
+    ThemeTint.gray => context.l10n.gray,
+    ThemeTint.custom => context.l10n.savedColor,
   };
 
   @override
@@ -139,7 +145,7 @@ class _ColorChoice extends StatelessWidget {
       selected: selected,
       button: true,
       child: Tooltip(
-        message: _label,
+        message: _label(context),
         child: InkWell(
           customBorder: const CircleBorder(),
           onTap: select,

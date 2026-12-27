@@ -49,6 +49,36 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
 }
 
 void main() {
+  testWidgets('切换语言即时更新当前页、导航、系统菜单和弹层，不重建工作区', (tester) async {
+    final calls = _windows(tester);
+    final prefs = TestAppearanceRepository();
+    final desk = await openAtlas(tester, appearance: prefs);
+    desk.select(Section.settings);
+    await tester.pumpAndSettle();
+    await _tap(tester, _key('app-language'));
+    await _tap(tester, _key('language-en'));
+    expect(prefs.value.language, AppLanguage.en);
+    expect(
+      calls.lastWhere((call) => call.method == 'language').arguments,
+      'en',
+    );
+    expect(desk.section, Section.settings);
+    expect(find.text('Language'), findsOneWidget);
+    expect(find.text('Minimize to tray on close'), findsOneWidget);
+    expect(find.bySemanticsLabel('Always on top'), findsOneWidget);
+    expect(_key('nav-Home'), findsOneWidget);
+    await _tap(tester, _key('settings-storage'));
+    await _tap(tester, find.text('Clear cache'));
+    expect(find.text('Clear cache?'), findsOneWidget);
+    await _tap(tester, find.text('Cancel'));
+    await _tap(tester, _key('settings-general'));
+    await _tap(tester, _key('app-language'));
+    await _tap(tester, _key('language-zh'));
+    expect(prefs.value.language, AppLanguage.zh);
+    expect(find.text('退出时最小化'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('标题栏置顶紧邻最小化，跟随系统实际状态切换，关闭走原生关闭请求', (tester) async {
     final calls = _windows(tester);
     await openAtlas(tester);

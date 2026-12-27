@@ -263,7 +263,10 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
   }) {
     final Widget status;
     if (error != null) {
-      status = LumaStatus.failure(title: messageFor(error), retry: retry);
+      status = LumaStatus.failure(
+        title: messageFor(context, error),
+        retry: retry,
+      );
     } else if (paused) {
       status = const LumaStatus.empty(title: '本页尚未查完');
     } else if (empty) {

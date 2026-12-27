@@ -45,7 +45,7 @@ class PlayerHeader extends StatelessWidget {
           builder: (context, data, _) =>
               _RankBadge(data.value, failure: data.failure),
           fallback: (_, problem, _) => Tooltip(
-            message: problem == null ? '正在查询' : messageFor(problem),
+            message: problem == null ? '正在查询' : messageFor(context, problem),
             child: Text(
               problem == null ? '查询段位中' : '段位暂不可用',
               style: context.type.bodySmall,
@@ -198,7 +198,7 @@ class _RankBadge extends StatelessWidget {
     final hint = [
       if (time != null) '最近天梯记录  ${dateText(time, withYear: true)}',
       if (rank.badge != null) '百分位按已收录的定级玩家计算，不含同段位玩家',
-      if (failure != null) messageFor(failure),
+      if (failure != null) messageFor(context, failure),
     ].join('\n');
     final secondary = context.type.bodySmall?.copyWith(
       color: context.colors.onSurfaceVariant,

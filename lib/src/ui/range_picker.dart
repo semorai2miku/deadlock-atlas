@@ -1,3 +1,4 @@
+import 'package:luma/src/l10n/strings.dart';
 import 'package:luma/src/ui/responsive.dart';
 import 'package:luma/src/ui/theme.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,8 +11,8 @@ class LumaRangePicker extends StatelessWidget {
     required this.end,
     required this.label,
     required this.onChanged,
-    this.startLabel = '下限',
-    this.endLabel = '上限',
+    this.startLabel,
+    this.endLabel,
     this.icon,
     super.key,
   }) : assert(count >= 2),
@@ -20,8 +21,8 @@ class LumaRangePicker extends StatelessWidget {
   final int count;
   final int start;
   final int end;
-  final String startLabel;
-  final String endLabel;
+  final String? startLabel;
+  final String? endLabel;
   final String Function(int index) label;
   final Widget Function(int index)? icon;
   final void Function(int start, int end) onChanged;
@@ -30,7 +31,9 @@ class LumaRangePicker extends StatelessWidget {
   Widget build(BuildContext context) {
     Widget endpoint(bool lower, bool compact) {
       final index = lower ? start : end;
-      final title = lower ? startLabel : endLabel;
+      final title = lower
+          ? startLabel ?? context.l10n.lowerBound
+          : endLabel ?? context.l10n.upperBound;
       final leading = icon?.call(index);
       final name = label(index);
       final value = Column(
@@ -56,7 +59,8 @@ class LumaRangePicker extends StatelessWidget {
             ? next >= 0 && next <= end
             : next >= start && next < count;
         return IconButton(
-          tooltip: '${delta > 0 ? '提高' : '降低'}$title',
+          tooltip:
+              '${delta > 0 ? context.l10n.raise : context.l10n.lower}$title',
           visualDensity: VisualDensity.compact,
           icon: Icon(
             delta > 0 ? Icons.add_rounded : Icons.remove_rounded,

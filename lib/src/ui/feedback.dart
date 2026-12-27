@@ -1,3 +1,4 @@
+import 'package:luma/src/l10n/strings.dart';
 import 'package:luma/src/ui/theme.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -31,8 +32,8 @@ Future<bool> confirmLumaAction(
   BuildContext context, {
   required String title,
   required String message,
-  String confirm = '确认',
-  String cancel = '取消',
+  String? confirm,
+  String? cancel,
   bool destructive = false,
 }) async {
   final result = await showDialog<bool>(
@@ -44,7 +45,7 @@ Future<bool> confirmLumaAction(
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(dialog, false),
-          child: Text(cancel),
+          child: Text(cancel ?? context.l10n.cancel),
         ),
         FilledButton(
           style: destructive
@@ -54,7 +55,7 @@ Future<bool> confirmLumaAction(
                 )
               : null,
           onPressed: () => Navigator.pop(dialog, true),
-          child: Text(confirm),
+          child: Text(confirm ?? context.l10n.confirm),
         ),
       ],
     ),

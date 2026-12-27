@@ -3,6 +3,8 @@ enum Accent { jade, blue, violet, rose, amber }
 
 enum AppearanceMode { system, light, dark }
 
+enum AppLanguage { zh, en }
+
 /// 使用不透明 ARGB 值，共享偏好层无需依赖 Flutter。
 enum ThemeTint {
   automatic,
@@ -22,6 +24,7 @@ enum ThemeTint {
 
 final class Appearance {
   const Appearance({
+    this.language = AppLanguage.zh,
     this.accent = Accent.jade,
     this.mode = AppearanceMode.system,
     this.compact = false,
@@ -32,6 +35,7 @@ final class Appearance {
     this.minimizeOnClose = true,
   });
 
+  final AppLanguage language;
   final Accent accent;
   final AppearanceMode mode;
   final bool compact;
@@ -51,6 +55,7 @@ final class Appearance {
   final bool? sidebarExpanded;
 
   Appearance copyWith({
+    AppLanguage? language,
     Accent? accent,
     AppearanceMode? mode,
     bool? compact,
@@ -60,6 +65,7 @@ final class Appearance {
     int? customColor,
     bool? minimizeOnClose,
   }) => Appearance(
+    language: language ?? this.language,
     accent: accent ?? this.accent,
     mode: mode ?? this.mode,
     compact: compact ?? this.compact,

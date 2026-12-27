@@ -4,15 +4,19 @@ import 'package:luma/src/desk/motion.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/desk/theme_settings.dart';
 import 'package:luma/src/desk/widgets.dart';
+import 'package:luma/src/l10n/strings.dart';
 import 'package:material_ui/material_ui.dart';
 
 enum _Page {
-  general('通用'),
-  appearance('外观'),
-  storage('本地数据');
+  general,
+  appearance,
+  storage;
 
-  const _Page(this.title);
-  final String title;
+  String label(BuildContext context) => switch (this) {
+    general => context.l10n.general,
+    appearance => context.l10n.appearance,
+    storage => context.l10n.localData,
+  };
 }
 
 class SettingsPage extends StatefulWidget {
@@ -44,7 +48,7 @@ class _SettingsPageState extends State<SettingsPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const PageHead('设置'),
+        PageHead(context.l10n.settings),
         Wrap(
           spacing: 8,
           runSpacing: 6,
@@ -54,14 +58,17 @@ class _SettingsPageState extends State<SettingsPage> {
                 key: ValueKey('settings-${page.name}'),
                 showCheckmark: false,
                 selected: _page == page,
-                label: Text(page.title),
+                label: Text(page.label(context)),
                 onSelected: (_) => setState(() => _page = page),
               ),
           ],
         ),
         SizedBox(height: gap),
         if (widget.issue)
-          Text('设置暂时无法保存', style: TextStyle(color: context.colors.error)),
+          Text(
+            context.l10n.settingsNotSaved,
+            style: TextStyle(color: context.colors.error),
+          ),
         Expanded(
           child: SectionTransition(
             selection: _page,
@@ -94,10 +101,10 @@ class _SettingsPageState extends State<SettingsPage> {
       children: [
         if (widget.supportsTray) ...[
           LumaPanel(
-            title: '窗口',
+            title: context.l10n.window,
             child: LumaSwitchTile(
               icon: Icons.south_east_rounded,
-              title: '退出时最小化',
+              title: context.l10n.minimizeOnClose,
               value: value.minimizeOnClose,
               onChanged: (enabled) =>
                   apply(value.copyWith(minimizeOnClose: enabled)),
@@ -106,18 +113,36 @@ class _SettingsPageState extends State<SettingsPage> {
           SizedBox(height: context.luma.gap),
         ],
         LumaPanel(
-          title: '界面',
+          title: context.l10n.interfaceTitle,
           child: LumaGroup(
             children: [
+              LumaTile(
+                icon: Icons.language_rounded,
+                title: context.l10n.language,
+                trailing: LumaSelect<AppLanguage>(
+                  key: const Key('app-language'),
+                  value: value.language,
+                  width: 144,
+                  options: AppLanguage.values,
+                  label: (language) => switch (language) {
+                    AppLanguage.zh => '简体中文',
+                    AppLanguage.en => 'English',
+                  },
+                  optionKey: (language) =>
+                      ValueKey('language-${language.name}'),
+                  onChanged: (language) =>
+                      apply(value.copyWith(language: language)),
+                ),
+              ),
               LumaSwitchTile(
                 icon: Icons.view_compact_outlined,
-                title: '紧凑布局',
+                title: context.l10n.compactLayout,
                 value: value.compact,
                 onChanged: (v) => apply(value.copyWith(compact: v)),
               ),
               LumaSwitchTile(
                 icon: Icons.animation_rounded,
-                title: '过渡动画',
+                title: context.l10n.transitions,
                 value: value.animate,
                 onChanged: (v) => apply(value.copyWith(animate: v)),
               ),
@@ -147,7 +172,12 @@ class _LocalDataState extends State<_LocalData> {
 
   Future<void> _clear() async {
     if (_clearing ||
-        !await ask(context, '清除缓存？', '同时清除最近查询。关联账号、收藏出装、公告和设置会保留。', '清除') ||
+        !await ask(
+          context,
+          context.l10n.clearCacheQuestion,
+          context.l10n.clearCacheWarning,
+          context.l10n.clear,
+        ) ||
         !mounted) {
       return;
     }
@@ -156,11 +186,11 @@ class _LocalDataState extends State<_LocalData> {
     setState(() => _clearing = true);
     try {
       await desk.clearCache();
-      if (host.mounted) {
-        host.showSnackBar(const SnackBar(content: Text('缓存已清除')));
+      if (host.mounted && mounted) {
+        host.showSnackBar(SnackBar(content: Text(context.l10n.cacheCleared)));
       }
     } on Exception {
-      if (mounted) notifyUser(context, '无法清除缓存');
+      if (mounted) notifyUser(context, context.l10n.cannotClearCache);
     } finally {
       if (mounted) setState(() => _clearing = false);
     }
@@ -170,10 +200,10 @@ class _LocalDataState extends State<_LocalData> {
   Widget build(BuildContext context) {
     final desk = AtlasScope.of(context);
     return LumaPanel(
-      title: '管理本机数据',
+      title: context.l10n.manageData,
       child: LumaTile(
         icon: Icons.cleaning_services_outlined,
-        title: '清除缓存',
+        title: context.l10n.clearCache,
         onTap: _clearing ? null : _clear,
         trailing: StreamBuilder<int>(
           stream: _usage,

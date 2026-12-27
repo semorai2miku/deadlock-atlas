@@ -212,7 +212,7 @@ class _ScoreHeader extends StatelessWidget {
             Flexible(child: SyncLine(snapshot))
           else if (snapshot.failure != null)
             Tooltip(
-              message: messageFor(snapshot.failure),
+              message: messageFor(context, snapshot.failure),
               child: const Icon(Icons.cloud_off_outlined, size: 18),
             ),
           IconButton(

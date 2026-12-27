@@ -69,6 +69,12 @@ final class WindowsDesktop extends ValueNotifier<int> {
     }
   }
 
+  void setLanguage(AppLanguage language) {
+    if (supported) {
+      unawaited(_channel.invokeMethod<void>('language', language.name));
+    }
+  }
+
   void configure(bool minimizeOnClose) {
     if (supported) {
       unawaited(

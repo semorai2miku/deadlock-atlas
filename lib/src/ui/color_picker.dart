@@ -1,3 +1,4 @@
+import 'package:luma/src/l10n/strings.dart';
 import 'package:luma/src/ui/theme.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -89,7 +90,7 @@ class _ColorDialogState extends State<_ColorDialog> {
 
     return AlertDialog(
       scrollable: true,
-      title: const Text('自定义颜色'),
+      title: Text(context.l10n.customColor),
       content: SizedBox(
         width: 340,
         child: Column(
@@ -115,10 +116,10 @@ class _ColorDialogState extends State<_ColorDialog> {
                     onChanged: _type,
                     onSubmitted: (_) => _confirm(),
                     decoration: InputDecoration(
-                      labelText: '颜色值',
+                      labelText: context.l10n.colorValue,
                       prefixText: '# ',
                       hintText: '1684EF',
-                      errorText: _valid ? null : '请输入六位十六进制色值',
+                      errorText: _valid ? null : context.l10n.invalidColor,
                       errorMaxLines: 2,
                     ),
                   ),
@@ -126,20 +127,24 @@ class _ColorDialogState extends State<_ColorDialog> {
               ],
             ),
             SizedBox(height: context.luma.gap),
-            slider('色相', _hsv.hue, _hsv.withHue, max: 360),
-            slider('饱和度', _hsv.saturation, _hsv.withSaturation),
-            slider('亮度', _hsv.value, _hsv.withValue),
+            slider(context.l10n.hue, _hsv.hue, _hsv.withHue, max: 360),
+            slider(
+              context.l10n.saturation,
+              _hsv.saturation,
+              _hsv.withSaturation,
+            ),
+            slider(context.l10n.brightness, _hsv.value, _hsv.withValue),
           ],
         ),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('取消'),
+          child: Text(context.l10n.cancel),
         ),
         FilledButton(
           onPressed: _valid ? _confirm : null,
-          child: const Text('应用'),
+          child: Text(context.l10n.apply),
         ),
       ],
     );

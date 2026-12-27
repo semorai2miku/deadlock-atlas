@@ -47,7 +47,7 @@ class BattleHistory extends StatelessWidget {
                 child: error == null
                     ? const LumaStatus.loading(title: '正在读取战绩')
                     : LumaStatus.failure(
-                        title: messageFor(error),
+                        title: messageFor(context, error),
                         retry: retry,
                       ),
               ),

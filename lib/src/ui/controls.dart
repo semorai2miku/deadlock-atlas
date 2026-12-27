@@ -1,3 +1,4 @@
+import 'package:luma/src/l10n/strings.dart';
 import 'package:luma/src/ui/theme.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -120,12 +121,12 @@ class LumaTaskButton extends StatefulWidget {
     required this.task,
     required this.onError,
     this.icon,
-    this.busyLabel = '处理中',
+    this.busyLabel,
     super.key,
   });
 
   final String label;
-  final String busyLabel;
+  final String? busyLabel;
   final IconData? icon;
   final Future<void> Function()? task;
   final void Function(Object error, StackTrace stackTrace) onError;
@@ -164,6 +165,8 @@ class _LumaTaskButtonState extends State<LumaTaskButton> {
         : widget.icon == null
         ? null
         : Icon(widget.icon, size: 19),
-    label: Text(_running ? widget.busyLabel : widget.label),
+    label: Text(
+      _running ? widget.busyLabel ?? context.l10n.working : widget.label,
+    ),
   );
 }

@@ -7,6 +7,7 @@ import 'package:luma/src/atlas/meta.dart';
 import 'package:luma/src/desk/rank_icon.dart';
 import 'package:luma/src/desk/sidebar.dart';
 import 'package:luma/src/desk/state.dart';
+import 'package:luma/src/l10n/generated/atlas_strings_zh.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/atlas_host.dart';
@@ -34,7 +35,7 @@ void main() {
   testWidgets('首页按八个入口排列，修改组件、调整顺序和宽度后保存，取消不覆盖布局', (tester) async {
     final prefs = MemoryPreferences();
     final desk = await openAtlas(tester, preferences: prefs);
-    expect(Section.values.take(8).map((s) => s.nameZh), [
+    expect(Section.values.take(8).map((s) => s.label(AtlasStringsZh())), [
       '首页',
       '我的',
       '搜索',

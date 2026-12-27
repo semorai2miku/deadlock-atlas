@@ -10,20 +10,21 @@ import 'package:luma/src/atlas/catalog.dart';
 import 'package:luma/src/deadlock/query.dart';
 import 'package:luma/src/desk/motion.dart';
 import 'package:luma/src/desk/state.dart';
+import 'package:luma/src/l10n/strings.dart';
 import 'package:material_ui/material_ui.dart';
 
-String messageFor(Object? problem) {
-  if (problem is! ResourceFailure) return '暂时无法读取本机数据，请稍后重试';
-  if (problem.status == 404) return '暂无公开记录，请检查编号或稍后再试';
+String messageFor(BuildContext context, Object? problem) {
+  if (problem is! ResourceFailure) return context.l10n.noLocalData;
+  if (problem.status == 404) return context.l10n.missingRecords;
   return switch (problem.kind) {
-    FailureKind.offline => '无法连接数据服务，请检查网络',
-    FailureKind.unavailable => '数据服务暂时不可用，请稍后重试',
-    FailureKind.restricted => '当前资料无法公开访问',
+    FailureKind.offline => context.l10n.offline,
+    FailureKind.unavailable => context.l10n.serviceBusy,
+    FailureKind.restricted => context.l10n.privateRecord,
     FailureKind.throttled =>
       problem.retryAfter == null
-          ? '查询频繁，请稍后再试'
+          ? context.l10n.rateLimited
           : '查询频繁，约 ${problem.retryAfter!.inSeconds + 1} 秒后可重试',
-    FailureKind.invalid => '数据暂时无法识别，请稍后再试',
+    FailureKind.invalid => context.l10n.invalidResponse,
   };
 }
 
@@ -174,11 +175,14 @@ class _QueryViewState<T> extends State<QueryView<T>> {
         return widget.fallback!(context, _error, _refresh);
       }
       final status = _error == null
-          ? const Padding(
+          ? Padding(
               padding: EdgeInsets.all(24),
-              child: LumaStatus.loading(title: '正在读取资料'),
+              child: LumaStatus.loading(title: context.l10n.loadingRecords),
             )
-          : LumaStatus.failure(title: messageFor(_error), retry: _refresh);
+          : LumaStatus.failure(
+              title: messageFor(context, _error),
+              retry: _refresh,
+            );
       return Center(child: SingleChildScrollView(child: status));
     }
     return widget.builder(
@@ -198,8 +202,8 @@ class SyncLine extends StatelessWidget {
     if (problem == null && !snapshot.refreshing) return const SizedBox.shrink();
     return Text(
       problem == null
-          ? '正在更新'
-          : '${messageFor(problem)} · 上次同步 ${dateText(snapshot.checkedAt)}',
+          ? context.l10n.updating
+          : '${messageFor(context, problem)} · 上次同步 ${dateText(snapshot.checkedAt)}',
       style: context.type.bodySmall?.copyWith(
         color: problem == null
             ? context.colors.onSurfaceVariant
@@ -228,7 +232,7 @@ class _AtlasImageProvider extends ImageProvider<_ImageKey> {
   Future<ui.Codec> _read(_ImageKey key, ImageDecoderCallback decode) async {
     final response = await key.cache.load(PublicResource(Uri.parse(key.uri)));
     final data = jsonDecode(response.document.body);
-    if (data is! String) throw const FormatException('图标数据无效');
+    if (data is! String) throw const FormatException('Invalid cached icon');
     final bytes = base64Decode(data);
     return decode(await ui.ImmutableBuffer.fromUint8List(bytes));
   }
@@ -364,7 +368,7 @@ class HeroChoice extends StatelessWidget {
       options: [if (includeAll) null, ...ids],
       width: includeAll ? 166 : 208,
       menuWidth: 248,
-      label: (id) => id == null ? '全部英雄' : desk.heroName(id),
+      label: (id) => id == null ? context.l10n.allHeroes : desk.heroName(id),
       leading: (id) => id == null
           ? const SizedBox.square(
               dimension: 26,
@@ -374,7 +378,7 @@ class HeroChoice extends StatelessWidget {
       accent: includeAll && value != null,
       optionKey: (id) => Key('hero-option-$id'),
       searchKey: Key(includeAll ? 'filter-hero-search' : 'guide-hero-search'),
-      searchHint: '搜索英雄或拼音',
+      searchHint: context.l10n.searchHero,
       matches: (id, text) =>
           id != null &&
           (desk.heroes[id]?.matches(text) ?? desk.heroName(id).contains(text)),
@@ -415,7 +419,7 @@ class PageHead extends StatelessWidget {
         if (back != null)
           IconButton(
             onPressed: back,
-            tooltip: '返回',
+            tooltip: context.l10n.back,
             icon: const Icon(Icons.arrow_back_rounded),
           ),
         Expanded(
@@ -496,7 +500,7 @@ Future<bool> ask(
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('取消'),
+            child: Text(context.l10n.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),

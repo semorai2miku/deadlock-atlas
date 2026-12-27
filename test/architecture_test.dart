@@ -5,7 +5,12 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// 每一项列出该目录允许直接使用的外部库。目录内部始终可以互相引用。
-const _widgets = ['dart:ui', 'package:flutter/', 'package:material_ui/'];
+const _widgets = [
+  'dart:ui',
+  'package:flutter/',
+  'package:material_ui/',
+  'package:luma/src/l10n/',
+];
 const _foundation = 'package:luma/foundation.dart';
 const _allowed = {
   'foundation': <String>[],
