@@ -42,18 +42,20 @@ class _MapDiagramState extends State<MapDiagram> {
     final t = context.l10n;
     final kinds = groups[widget.topic];
     final lanes = widget.topic == 'lanes';
-    final selection = _chosen ?? (widget.topic == 'pickups' ? 0 : null);
+    final selection = _chosen;
     final kind = selection == null ? null : kinds?.elementAtOrNull(selection);
     final lane = selection == null || !lanes ? null : Lane.values[selection];
 
-    Widget chip(int i, Color color, String label) {
+    Widget chip(int? i, Color? color, String label) {
       final active = i == selection;
-      return ChoiceChip(
-        key: ValueKey('diagram-$i'),
+      return FilterChip(
+        key: ValueKey('diagram-${i ?? 'all'}'),
         selected: active,
         showCheckmark: false,
         visualDensity: VisualDensity.compact,
-        avatar: Icon(Icons.circle, size: 13, color: color),
+        avatar: color == null
+            ? null
+            : Icon(Icons.circle, size: 13, color: color),
         label: Text(label),
         onSelected: (_) => setState(() => _chosen = active ? null : i),
       );
@@ -108,6 +110,8 @@ class _MapDiagramState extends State<MapDiagram> {
               spacing: 6,
               runSpacing: 4,
               children: [
+                if (lanes || (kinds?.length ?? 0) > 1)
+                  chip(null, null, t.sectionFilterAll),
                 if (lanes)
                   for (final route in Lane.values)
                     chip(

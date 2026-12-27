@@ -1,8 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:luma/src/appearance/appearance.dart';
+import 'package:luma/src/atlas/field_map.dart';
 import 'package:luma/src/atlas/wiki.dart';
 import 'package:luma/src/atlas/wiki_examples.dart';
 import 'package:luma/src/atlas_storage/wiki_archive.dart';
+import 'package:luma/src/desk/field/markers.dart';
+import 'package:luma/src/desk/field/terrain.dart';
 import 'package:luma/src/desk/lesson/elements.dart';
 import 'package:luma/src/desk/lesson/lesson.dart';
 import 'package:luma/src/desk/state.dart';
@@ -97,6 +100,46 @@ void main() {
       Navigator.of(tester.element(find.byType(WikiLesson))).canPop(),
       isFalse,
     );
+  });
+
+  testWidgets('兵线和资源图可重复点击取消筛选，也能直接切回全部', (tester) async {
+    await open(tester, AppLanguage.zh);
+    await tap(tester, key('wiki-map'));
+    await tap(tester, key('field-guide'));
+    await tap(tester, key('wiki-topic-lanes'));
+    T painted<T extends CustomPainter>() => tester
+        .widgetList<CustomPaint>(
+          find.descendant(
+            of: find.byType(WikiLesson),
+            matching: find.byType(CustomPaint),
+          ),
+        )
+        .map((p) => p.painter)
+        .whereType<T>()
+        .single;
+    expect(painted<LanePainter>().lane, isNull);
+    for (final lane in Lane.values) {
+      await tap(tester, key('diagram-${lane.index}'));
+      expect(painted<LanePainter>().lane, lane);
+      await tap(tester, key('diagram-${lane.index}'));
+      expect(painted<LanePainter>().lane, isNull);
+    }
+    for (final id in [
+      'pickups',
+      'camps',
+      'defenses',
+      'transit',
+      'urn',
+      'patron',
+    ]) {
+      await tap(tester, key('wiki-topic-$id'));
+      final all = painted<SitePainter>().sites.length;
+      await tap(tester, key('diagram-0'));
+      expect(painted<SitePainter>().sites.length, lessThan(all), reason: id);
+      await tap(tester, key('diagram-all'));
+      expect(painted<SitePainter>().sites.length, all, reason: id);
+      expect(tester.widget<FilterChip>(key('diagram-all')).selected, isTrue);
+    }
   });
 
   if (const bool.fromEnvironment('ATLAS_VERIFY_CATALOG')) {
