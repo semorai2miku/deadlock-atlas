@@ -2,8 +2,11 @@
 // starting msiexec, requesting elevation or touching any installed products.
 using System;
 using System.IO;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
@@ -18,9 +21,11 @@ internal static class VerifySetup {
         var size = root.DesiredSize;
         root.Arrange(new Rect(size));
         root.UpdateLayout();
-        Check(size.Width == 552 && size.Height > 290 && size.Height < 420, "Window layout");
-        Check(view.Primary.ActualWidth >= 100 && view.Primary.ActualHeight >= 34, "Action layout");
-        Check(view.Find<TextBlock>("Version").ActualWidth > 15, "Version layout");
+        Check(Math.Abs(size.Width - 530) < 1 && Math.Abs(size.Height - 380) < 1, "Wizard layout " + size);
+        Check(view.Primary.ActualWidth >= 67 && view.Primary.ActualHeight >= 23,
+            "Action layout " + view.Primary.RenderSize);
+        Check(view.Find<TextBlock>("Heading").ActualHeight > 10, "Heading layout");
+        Check(root.Background.ToString() == "#FFFFFFFF", "White background");
         var image = new RenderTargetBitmap((int)Math.Ceiling(size.Width * scale),
             (int)Math.Ceiling(size.Height * scale), 96*scale, 96*scale, PixelFormats.Pbgra32);
         image.Render(root);
@@ -30,7 +35,20 @@ internal static class VerifySetup {
     }
 
     [STAThread]
-    private static void Main(string[] args) {
+    private static int Main(string[] args) {
+        try {
+            Verify(args);
+            return 0;
+        } catch (Exception error) {
+            for (var cause = error; cause != null; cause = cause.InnerException) {
+                Console.Error.WriteLine(cause.GetType().FullName);
+                Console.Error.WriteLine(cause.Message);
+            }
+            return 1;
+        }
+    }
+
+    private static void Verify(string[] args) {
         string output = args[0];
         const string folder = @"D:\游戏 工具\异锁图鉴";
         Check(InstallPlan.DefaultFolder == Path.Combine(Environment.GetFolderPath(
@@ -56,31 +74,201 @@ internal static class VerifySetup {
             try { new InstallPlan(invalid, false, false); } catch (ArgumentException) { rejected = true; }
             Check(rejected, "Unexpected path: " + invalid);
         }
-        foreach (bool dark in new[] { false, true }) {
-            var view = new SetupView(dark, false);
-            view.Find<TextBox>("Directory").Text = InstallPlan.DefaultFolder;
-            view.Find<CheckBox>("Desktop").IsChecked = view.Find<CheckBox>("StartMenu").IsChecked = true;
-            string name = dark ? "dark" : "light";
-            Render(view, Path.Combine(output, "setup-" + name + ".png"), 1.5);
-            Render(view, Path.Combine(output, "setup-" + name + "-100.png"), 1);
-            view.Find<TextBox>("Directory").Text = folder;
-            view.Find<CheckBox>("Desktop").IsChecked = false;
-            view.Error("请先退出正在运行的异锁图鉴。");
-            Render(view, Path.Combine(output, "setup-" + name + "-error.png"), 2);
-            view.SetBusy(true);
-            Check(!view.Primary.IsEnabled && !view.Cancel.IsEnabled, "Double submit");
-            Render(view, Path.Combine(output, "setup-" + name + "-progress.png"), 1.25);
-            view.Complete(false);
-            Check(!view.Busy && view.Primary.IsEnabled, "Success action");
-            Render(view, Path.Combine(output, "setup-" + name + "-complete.png"), 1.5);
-            var remove = new SetupView(dark, true);
-            Check(remove.Cancel.IsDefault && !remove.Primary.IsDefault, "Unsafe uninstall default");
-            Render(remove, Path.Combine(output, "uninstall-" + name + ".png"), 1.5);
-            var removal = Uninstall.Removal(view.Version);
-            Check(removal.Arguments == "/x " + InstallPlan.ProductCode(view.Version) + " /qb! /norestart" &&
-                removal.FileName == Path.Combine(Environment.SystemDirectory, "msiexec.exe"), "Uninstall product");
-            Check(InstallPlan.ProductCode(view.Version) != InstallPlan.ProductCode("0.0.0"), "Product identity");
+        VerifyCloseEvents();
+        var setup = new Setup(new InstallPlan(InstallPlan.DefaultFolder, true, true));
+        var view = setup.View;
+        var path = view.Find<TextBox>("Directory");
+        var desktop = view.Find<CheckBox>("Desktop");
+        var start = view.Find<CheckBox>("StartMenu");
+        Check(view.Page == Step.Location && view.Previous.Visibility == Visibility.Collapsed, "Initial page");
+        Check(view.Window.Title.Contains(view.Version) && view.Window.WindowStyle == WindowStyle.SingleBorderWindow,
+            "Native title bar and version");
+        Check(!view.CanClose(() => false) && view.CanClose(() => true), "Exit confirmation");
+        Render(view, Path.Combine(output, "setup-location.png"), 1.5);
+        Render(view, Path.Combine(output, "setup-location-100.png"), 1);
+        path.Text = @"..\unknown";
+        Click(view.Primary);
+        Check(view.Page == Step.Location && view.Find<TextBlock>("Problem").Visibility == Visibility.Visible,
+            "Invalid path cannot continue");
+        Render(view, Path.Combine(output, "setup-error.png"), 2);
+        path.Text = folder;
+        Click(view.Primary);
+        Check(view.Page == Step.Shortcuts && desktop.IsChecked == true && start.IsChecked == true,
+            "Shortcut defaults");
+        Render(view, Path.Combine(output, "setup-tasks.png"), 1.5);
+        Render(view, Path.Combine(output, "setup-tasks-100.png"), 1);
+        desktop.IsChecked = false;
+        Click(view.Primary);
+        var summary = view.Find<TextBox>("Review").Text;
+        Check(view.Page == Step.Summary && summary.Contains(folder) && summary.Contains("开始菜单") &&
+            !summary.Contains("桌面"), "Review only selected choices");
+        Render(view, Path.Combine(output, "setup-review.png"), 1.5);
+        Click(view.Previous);
+        Check(!view.CanClose(() => false) && view.Page == Step.Shortcuts, "Stay in wizard");
+        Click(view.Previous);
+        Check(path.Text == folder && desktop.IsChecked == false && view.Page == Step.Location,
+            "Preserve settings on back");
+        view.Working();
+        Check(!view.CanClose(() => true) && !view.Primary.IsEnabled && !view.Cancel.IsEnabled,
+            "No interruption while committing");
+        Render(view, Path.Combine(output, "setup-progress.png"), 1.25);
+        view.Complete(false, "异锁图鉴已安装到您的电脑上。");
+        Check(view.CanClose(() => false) && view.Primary.IsEnabled &&
+            view.Find<CheckBox>("Launch").IsChecked == true, "Finish without exit confirmation");
+        Render(view, Path.Combine(output, "setup-complete.png"), 1.5);
+        view.Complete(true, "异锁图鉴已安装到您的电脑上。");
+        Check(view.Find<CheckBox>("Launch").Visibility == Visibility.Collapsed, "Reboot blocks launch");
+
+        var remove = new SetupView(true);
+        Check(remove.Cancel.IsDefault && !remove.Primary.IsDefault && remove.KeepData &&
+            remove.CanClose(() => false), "Safe uninstall default");
+        Render(remove, Path.Combine(output, "uninstall.png"), 1.5);
+        Render(remove, Path.Combine(output, "uninstall-100.png"), 1);
+        remove.Find<CheckBox>("KeepData").IsChecked = false;
+        Check(!remove.KeepData && remove.Find<TextBlock>("Scope").Text.Contains("免安装版"), "Data scope warning");
+        Render(remove, Path.Combine(output, "uninstall-delete.png"), 1.5);
+        remove.Working();
+        Check(!remove.CanClose(() => true) && !remove.Primary.IsEnabled, "No double uninstall");
+        Render(remove, Path.Combine(output, "uninstall-progress.png"), 1.25);
+        remove.Removal();
+        Check(remove.Cancel.IsDefault && !remove.KeepData, "Retry returns to confirmation");
+        remove.Complete(false, "异锁图鉴已卸载。个人数据已保留。");
+        Check(remove.Find<CheckBox>("Launch").Visibility == Visibility.Collapsed, "Never launch after uninstall");
+        Render(remove, Path.Combine(output, "uninstall-complete.png"), 1.5);
+        var removal = WindowsRemoval.Command(view.Version);
+        Check(removal.Arguments == "/x " + InstallPlan.ProductCode(view.Version) + " /qn /norestart" &&
+            removal.FileName == Path.Combine(Environment.SystemDirectory, "msiexec.exe"), "Uninstall product");
+        Check(InstallPlan.ProductCode(view.Version) != InstallPlan.ProductCode("0.0.0"), "Product identity");
+        VerifyUninstallActions();
+        VerifyData(output);
+        Console.WriteLine("Verified wizard navigation, exit decisions, data retention, four shortcuts and 13 renderings.");
+    }
+
+    private static void Click(Button button) {
+        button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, button));
+    }
+
+    private sealed class TestProduct : IRemovalService {
+        internal bool Registered = true, LeaveRegistered, FailCleanup;
+        internal int Code, Runs, Cleanups;
+        public bool Running { get; set; }
+        public bool Installed(string version) { return Registered; }
+        public Task<int> Remove(string version, IntPtr owner) {
+            Runs++;
+            if (Code == 1223) throw new System.ComponentModel.Win32Exception(Code);
+            if (!LeaveRegistered && (Code == 0 || Code == 3010)) Registered = false;
+            return Task.FromResult(Code);
         }
-        Console.WriteLine("Verified paths, four shortcut combinations, uninstall target and 12 off-screen renderings.");
+        public void ErasePersonalData() {
+            Cleanups++;
+            if (FailCleanup) throw new IOException();
+        }
+    }
+
+    private static void VerifyUninstallActions() {
+        bool permit = false;
+        int questions = 0;
+        var product = new TestProduct();
+        var view = new Uninstall(product, delegate { questions++; return permit; }).View;
+        Click(view.Primary);
+        Check(view.Page == Step.Finish && product.Runs == 1 && product.Cleanups == 0 && questions == 0,
+            "Default removal preserves the profile without asking to erase it");
+
+        product = new TestProduct();
+        view = new Uninstall(product, delegate { questions++; return permit; }).View;
+        view.Find<CheckBox>("KeepData").IsChecked = false;
+        Click(view.Primary);
+        Check(view.Page == Step.Removal && questions == 1 && product.Runs == 0, "Decline erasure");
+        product.Running = true;
+        permit = true;
+        Click(view.Primary);
+        Check(product.Runs == 0 && questions == 1, "No action while tray is running");
+        product.Running = false;
+        foreach (int code in new[] { 1223, 1602, 1603, 1618 }) {
+            product.Code = code;
+            Click(view.Primary);
+            Check(view.Page == Step.Removal && product.Cleanups == 0, "Cancelled or failed uninstall");
+        }
+        product.Code = 0;
+        product.LeaveRegistered = true;
+        Click(view.Primary);
+        Check(product.Cleanups == 0 && view.Page == Step.Removal, "Registration still present");
+        product.LeaveRegistered = false;
+        Click(view.Primary);
+        Check(view.Page == Step.Finish && product.Cleanups == 1 && questions == 7,
+            "Fresh consent and successful removal required for erasure");
+
+        product = new TestProduct { Code = 3010, FailCleanup = true };
+        view = new Uninstall(product, () => true).View;
+        view.Find<CheckBox>("KeepData").IsChecked = false;
+        Click(view.Primary);
+        string text = view.Find<TextBlock>("Outcome").Text;
+        Check(view.Page == Step.Finish && text.Contains("未能完全清除") && text.Contains("重新启动"),
+            "Report incomplete cleanup and pending restart");
+    }
+
+    private static void VerifyCloseEvents() {
+        bool exit = false, closed = false;
+        int questions = 0;
+        var view = new SetupView(false, delegate { questions++; return exit; });
+        view.Window.Closed += delegate { closed = true; };
+        // A hidden HWND supplies real key and close events, but the answer is
+        // injected so the test cannot show a modal prompt on the desktop.
+        IntPtr handle = new WindowInteropHelper(view.Window).EnsureHandle();
+        view.Shortcuts();
+        view.Find<CheckBox>("Desktop").IsChecked = false;
+        Click(view.Cancel);
+        Check(!closed && questions == 1 && view.Page == Step.Shortcuts, "Cancel / No");
+        view.Window.Close();
+        Check(!closed && questions == 2, "Title bar / No");
+        var escape = new KeyEventArgs(Keyboard.PrimaryDevice, HwndSource.FromHwnd(handle), 0, Key.Escape);
+        escape.RoutedEvent = Keyboard.PreviewKeyDownEvent;
+        view.Window.RaiseEvent(escape);
+        Check(!closed && questions == 3 && escape.Handled &&
+            view.Find<CheckBox>("Desktop").IsChecked == false, "Escape / No keeps selections");
+        view.Working();
+        view.Window.Close();
+        Check(!closed && questions == 3, "No interruption during installation");
+        view.Location();
+        exit = true;
+        Click(view.Cancel);
+        Check(closed && questions == 4, "Cancel / Yes");
+    }
+
+    private static void VerifyData(string output) {
+        foreach (var keep in new[] { true, false })
+            foreach (var confirmed in new[] { true, false })
+                foreach (int code in new[] { 0, 3010, 1223, 1602, 1603, 1618, 1 })
+                    Check(PersonalData.ShouldErase(keep, confirmed, code) ==
+                        (!keep && confirmed && (code == 0 || code == 3010)), "Data-retention decision");
+
+        // The fixtures live under a fresh build subdirectory, never Roaming.
+        var root = Path.Combine(output, "profile-" + Guid.NewGuid().ToString("N"));
+        var app = Path.Combine(root, "dev.semorai", "Deadlock Atlas");
+        Directory.CreateDirectory(app);
+        var db = Path.Combine(app, "luma.sqlite");
+        var sentry = Path.Combine(app, "unrelated.txt");
+        var sibling = Path.Combine(root, "dev.semorai", "luma.sqlite");
+        var files = new[] { db, db + "-wal", db + "-shm", db + "-journal" };
+        foreach (var file in files) File.WriteAllText(file, "test");
+        File.WriteAllText(sentry, "keep");
+        File.WriteAllText(sibling, "keep");
+        using (File.Open(db, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) {
+            bool rejected = false;
+            try { PersonalData.EraseIn(root); }
+            catch (IOException) { rejected = true; }
+            Check(rejected && Array.TrueForAll(files, File.Exists), "Never delete a busy database or its sidecars");
+        }
+        PersonalData.EraseIn(root);
+        Check(Array.TrueForAll(files, f => !File.Exists(f)), "Erase all known database files");
+        Check(File.ReadAllText(sentry) == "keep" && File.ReadAllText(sibling) == "keep",
+            "Keep other files and applications");
+        File.Delete(sentry);
+        PersonalData.EraseIn(root);
+        PersonalData.EraseIn(root);
+        Check(!Directory.Exists(app) && File.Exists(sibling), "Empty and missing profile");
+        File.Delete(sibling);
+        Directory.Delete(Path.Combine(root, "dev.semorai"), false);
+        Directory.Delete(root, false);
     }
 }

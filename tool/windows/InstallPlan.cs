@@ -11,6 +11,8 @@ using System.Text.RegularExpressions;
 internal sealed class InstallPlan {
     internal const string UpgradeCode = "{1C263746-35E3-4E1A-88F1-830A67DAFF70}";
     internal const string RegistryKey = @"Software\dev.semorai\Deadlock Atlas";
+    internal const string UninstallKey =
+        @"Software\Microsoft\Windows\CurrentVersion\Uninstall\dev.semorai.DeadlockAtlas";
     internal const string Product = "Deadlock Atlas";
     internal const string Executable = "DeadlockAtlas.exe";
     internal const string DesktopLink = "DesktopLink";

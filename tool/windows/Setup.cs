@@ -6,10 +6,13 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 
+#if !VERIFY_SETUP
 [assembly: AssemblyTitle("Deadlock Atlas Setup")]
+#endif
 
 internal sealed class Setup {
-    private readonly SetupView view = new SetupView(SetupView.DarkTheme, false);
+    private readonly SetupView view = new SetupView(false);
+    internal SetupView View { get { return view; } }
     private readonly TextBox directory;
     private readonly CheckBox desktop, startMenu;
     private int result = Installer.Cancelled;
@@ -17,16 +20,15 @@ internal sealed class Setup {
 
     [STAThread]
     private static int Main() {
-        var setup = new Setup();
+        var setup = new Setup(Installer.SavedOptions());
         setup.view.Window.ShowDialog();
         return setup.result;
     }
 
-    private Setup() {
+    internal Setup(InstallPlan previous) {
         directory = view.Find<TextBox>("Directory");
         desktop = view.Find<CheckBox>("Desktop");
         startMenu = view.Find<CheckBox>("StartMenu");
-        var previous = Installer.SavedOptions();
         directory.Text = previous.Folder;
         desktop.IsChecked = previous.Desktop;
         startMenu.IsChecked = previous.StartMenu;
@@ -42,10 +44,35 @@ internal sealed class Setup {
                 view.Error("无法打开文件夹选择器，请直接输入路径。");
             }
         };
-        view.Primary.Click += delegate {
-            if (installed == null) Install();
-            else Finish();
+        view.Previous.Click += delegate {
+            if (view.Page == Step.Summary) view.Shortcuts();
+            else if (view.Page == Step.Shortcuts) view.Location();
         };
+        view.Primary.Click += delegate { Advance(); };
+    }
+
+    private void Advance() {
+        try {
+            switch (view.Page) {
+                case Step.Location:
+                    directory.Text = Options().Folder;
+                    view.Shortcuts();
+                    break;
+                case Step.Shortcuts:
+                    view.Summary(Options());
+                    break;
+                case Step.Summary:
+                    Install();
+                    break;
+                case Step.Finish:
+                    Finish();
+                    break;
+            }
+        } catch (ArgumentException error) {
+            view.Location();
+            view.Error(error.Message);
+            directory.Focus();
+        }
     }
 
     private InstallPlan Options() {
@@ -60,12 +87,12 @@ internal sealed class Setup {
                 view.Error("请先在 Windows「已安装的应用」中卸载旧版异锁图鉴。");
                 return;
             }
-            view.SetBusy(true);
+            view.Working();
             var owner = view.Handle;
             result = await Task.Run(() => Installer.Run(plan, owner));
             if (result == 0 || result == Installer.RebootRequired) {
                 installed = plan.Folder;
-                view.Complete(result == Installer.RebootRequired);
+                view.Complete(result == Installer.RebootRequired, "异锁图鉴已安装到您的电脑上。");
                 return;
             }
             Retry(Installer.Failure(result));
@@ -81,18 +108,19 @@ internal sealed class Setup {
     }
 
     private void Retry(string message) {
-        view.SetBusy(false);
+        view.Location();
         view.Error(message);
     }
 
     private void Finish() {
-        if (result == 0) {
+        if (result == 0 && view.Find<CheckBox>("Launch").IsChecked == true) {
             try {
                 Process.Start(new ProcessStartInfo {
                     FileName = Path.Combine(installed, InstallPlan.Executable),
                     WorkingDirectory = installed, UseShellExecute = false
                 });
             } catch (Exception) {
+                view.Find<CheckBox>("Launch").IsChecked = false;
                 view.Error("启动失败，请从安装目录打开异锁图鉴。");
                 return;
             }

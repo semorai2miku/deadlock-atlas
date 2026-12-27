@@ -10,7 +10,6 @@ $ErrorActionPreference = 'Stop'
 $framework = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319'
 $project = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..')).Path
 $icon = Join-Path $project 'windows\runner\resources\app_icon.ico'
-$logo = Join-Path $project 'assets\brand\atlas-icon.png'
 $versionFile = Join-Path (Split-Path -Parent $Destination) 'version.cs'
 if ($Version -notmatch '^\d+\.\d+\.\d+$') { throw 'Expected a three-part MSI version.' }
 ('[assembly: System.Reflection.AssemblyVersion("{0}.0")]' -f $Version) |
@@ -19,19 +18,19 @@ $target = if ($Entry -eq 'VerifySetup') { '/target:exe' } else { '/target:winexe
 $arguments = @(
     '/nologo','/warnaserror+','/utf8output','/codepage:65001','/platform:x64','/optimize+',$target,
     "/out:$Destination","/main:$Entry","/win32icon:$icon","/win32manifest:$PSScriptRoot\Setup.manifest",
-    "/resource:$PSScriptRoot\Setup.xaml,AtlasView","/resource:$logo,AtlasIcon",
+    "/resource:$PSScriptRoot\Setup.xaml,AtlasView",
     '/r:System.Xaml.dll',"/r:$framework\WPF\WindowsBase.dll",
     "/r:$framework\WPF\PresentationCore.dll","/r:$framework\WPF\PresentationFramework.dll",
     "$PSScriptRoot\InstallPlan.cs","$PSScriptRoot\SetupView.cs",$versionFile
 )
 if ($Entry -eq 'VerifySetup') {
-    $arguments += "$PSScriptRoot\VerifySetup.cs"
+    $arguments += '/define:VERIFY_SETUP',"$PSScriptRoot\VerifySetup.cs","$PSScriptRoot\Setup.cs"
 }
 if ($Entry -eq 'Setup') {
     if (!(Test-Path -LiteralPath $Package -PathType Leaf)) { throw 'Missing MSI package.' }
     $arguments += "/resource:$Package,AtlasInstaller", "$PSScriptRoot\Setup.cs"
 } else {
-    $arguments += "$PSScriptRoot\Uninstall.cs"
+    $arguments += "$PSScriptRoot\Uninstall.cs","$PSScriptRoot\PersonalData.cs","$PSScriptRoot\WindowsRemoval.cs"
 }
 if ($Entry -ne 'Uninstall') {
     $arguments += "$PSScriptRoot\Installer.cs","$PSScriptRoot\FolderPicker.cs"

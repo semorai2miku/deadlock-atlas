@@ -49,8 +49,22 @@ $links = Read-InstallerColumns 'SELECT `Component_`,`Directory_` FROM `Shortcut`
 $steps = Read-InstallerColumns 'SELECT `Action`,`Sequence` FROM `InstallExecuteSequence`'
 $registry = Read-InstallerColumns 'SELECT `Registry`,`Root` FROM `Registry`'
 if ($properties.ALLUSERS -ne '1' -or $folders.ATLAS -ne 'ProgramFiles64Folder' -or
-    $properties.ProductVersion -ne $semver -or $properties.ARPNOREMOVE -or $properties.ARPSYSTEMCOMPONENT) {
+    $properties.ProductVersion -ne $semver -or $properties.ARPNOREMOVE -or $properties.ARPSYSTEMCOMPONENT -ne '1') {
     throw 'Invalid machine installation or uninstall registration.'
+}
+# Both Settings and Control Panel must offer a single visible launcher that
+# opens the retain-data choice. Check the MSI file references, not just names.
+$appKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\dev.semorai.DeadlockAtlas'
+$app = Read-InstallerColumns "SELECT ``Name``,``Value`` FROM ``Registry`` WHERE ``Key``='$appKey'"
+$filesByKey = Read-InstallerColumns 'SELECT `File`,`FileName` FROM `File`'
+$programFile = @($filesByKey.Keys | Where-Object { $filesByKey[$_] -like '*|DeadlockAtlas.exe' })
+$launcherFile = @($filesByKey.Keys | Where-Object { $filesByKey[$_] -like '*|Uninstall.exe' })
+if ($programFile.Count -ne 1 -or $launcherFile.Count -ne 1 -or
+    $app.DisplayName -ne 'Deadlock Atlas' -or $app.DisplayVersion -ne '[ProductVersion]' -or
+    $app.SystemComponent -or $app.WindowsInstaller -or $app.NoRemove -or $app.QuietUninstallString -or
+    $app.DisplayIcon -ne ('"[#{0}]",0' -f $programFile[0]) -or
+    $app.UninstallString -ne ('"[#{0}]"' -f $launcherFile[0])) {
+    throw 'Windows Apps must open the same visible uninstaller with personal data choices.'
 }
 if ($features.Main -ne '1' -or $features.DesktopLink -ne '2' -or $features.StartLink -ne '2' -or
     $links.DesktopLink -ne 'DesktopFolder' -or $links.StartLink -ne 'ProgramMenuFolder' -or
