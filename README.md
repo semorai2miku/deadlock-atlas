@@ -1,6 +1,6 @@
 # 异锁图鉴 · Deadlock Atlas
 
-**Windows x64 预览版 0.7.1**。用 Flutter 查看赛后战绩和玩家排行，按比赛时间复盘装备与技能，按补丁和段位统计英雄表现，离线查阅中文图鉴和武器资料。应用直接访问 [Deadlock API](https://api.deadlock-api.com/docs) 和 [Steam 官方公告](https://store.steampowered.com/news/app/1422450?l=schinese)，通过本机 SQLite 复用公开数据，无需自建服务器。
+**Windows x64 预览版 0.7.2**。用 Flutter 查看赛后战绩和玩家排行，按比赛时间复盘装备与技能，按补丁和段位统计英雄表现，离线查阅中文图鉴和武器资料。应用直接访问 [Deadlock API](https://api.deadlock-api.com/docs) 和 [Steam 官方公告](https://store.steampowered.com/news/app/1422450?l=schinese)，通过本机 SQLite 复用公开数据，无需自建服务器。
 
 ![异锁图鉴的个人战绩](docs/previews/atlas-dark.png)
 
@@ -10,9 +10,9 @@
 
 [物品图鉴](docs/previews/atlas-items.png) · [宽屏](docs/previews/atlas-items-wide.png) · [浅色](docs/previews/atlas-items-light.png) · [窄窗](docs/previews/atlas-items-narrow.png) · [被动效果](docs/previews/atlas-item-detail.png) · [主动效果](docs/previews/atlas-item-active.png) · [合成材料](docs/previews/atlas-item-components.png)
 
-[英雄技能与机制](docs/previews/atlas-wiki-billy.png) · [武器](docs/previews/atlas-wiki-weapon.png) · [物品机制](docs/previews/atlas-wiki-item.png) · [外观](docs/previews/atlas-appearance.png) · [关于](docs/previews/atlas-about.png) · [安装](docs/previews/atlas-setup-dark.png) · [卸载](docs/previews/atlas-uninstall-dark.png)
+[英雄技能与机制](docs/previews/atlas-wiki-billy.png) · [武器](docs/previews/atlas-wiki-weapon.png) · [物品机制](docs/previews/atlas-wiki-item.png) · [外观](docs/previews/atlas-appearance.png) · [关于](docs/previews/atlas-about.png) · [安装](docs/previews/atlas-setup-tasks.png) · [卸载](docs/previews/atlas-uninstall.png)
 
-以上截图由 Windows 上的 Flutter 界面渲染。玩家、比赛、统计和公告为示例，配合公开图鉴素材和 Steam 通用头像。发行包不预填账号。
+应用截图来自 Windows 上的 Flutter 界面，玩家、比赛、统计和公告使用示例数据与公开素材。安装和卸载截图来自 WPF 向导，系统标题栏由 Windows 绘制。发行包不预填账号。
 
 ## 第一次使用
 
@@ -91,7 +91,7 @@ flutter test --no-pub
 
 ## 本地构建
 
-每次交付递增一个补丁号和一个构建号，例如 `0.7.1+8` → `0.7.2+9`。准备下一版时执行一次 `pwsh -File tool/release_version.ps1 -Next`，加 `-WhatIf` 可预览。普通提交、重复编译和打包均不升版。版本以 [pubspec.yaml](pubspec.yaml) 为准。
+每次交付递增一个补丁号和一个构建号，例如 `0.7.2+9` → `0.7.3+10`。准备下一版时执行一次 `pwsh -File tool/release_version.ps1 -Next`，加 `-WhatIf` 可预览。普通提交、重复编译和打包均不升版。版本以 [pubspec.yaml](pubspec.yaml) 为准。
 
 ```sh
 flutter build windows --release
@@ -109,13 +109,13 @@ pwsh -File tool/package_windows.ps1
 pwsh -File tool/verify_windows_package.ps1
 ```
 
-在 `build/installer` 中生成 `Deadlock-Atlas-Setup-x64.exe`、内嵌 MSI、同版本卸载程序和免安装 ZIP。默认安装到 `%ProgramFiles%\Deadlock Atlas`，可更改目录并分别选择桌面和开始菜单快捷方式。安装阶段需要管理员确认。旧的按用户安装版请先卸载。
+在 `build/installer` 中生成 `Deadlock-Atlas-Setup-x64.exe`、内嵌 MSI、同版本卸载程序和免安装 ZIP。白色向导默认安装到 `%ProgramFiles%\Deadlock Atlas`，可修改[安装位置](docs/previews/atlas-setup-location.png)，分别选择[桌面和开始菜单快捷方式](docs/previews/atlas-setup-tasks.png)。点「安装」时请求管理员确认。旧的按用户安装版请先卸载。
 
-在 Windows 的「已安装的应用」中卸载，或运行安装目录中的 `Uninstall.exe`。卸载程序保留用户资料和缓存，免安装版没有卸载程序。脚本只在本机打包，正式发布前还需要签名及实际安装、升级、卸载验证。
+从 Windows「已安装的应用」或安装目录的 `Uninstall.exe` 打开同一个[卸载向导](docs/previews/atlas-uninstall.png)。默认保留数据。取消勾选、单独确认并成功卸载后，才清理当前 Windows 用户的应用数据库。**同一用户的免安装版也使用这份数据**。升级和直接用 MSI 移除程序都保留数据。详见[卸载范围](docs/windows.md#安装与卸载)。
 
-[校验脚本](tool/verify_windows_package.ps1)面向本地构建产物，使用 Windows Installer 的管理提取模式核对版本、内嵌 MSI、ZIP、Flutter Release 文件、图鉴数据库和运行库签名。解压目录与日志留在 `build/installer/verify-*`，不会安装或启动应用。
+[校验脚本](tool/verify_windows_package.ps1)执行向导导航与关闭事件测试，用临时文件验证卸载的数据保留选项。随后检查 Windows 卸载入口、管理提取的 MSI、ZIP、Flutter Release 文件、只读图鉴和运行库签名。验证不会安装应用或访问真实用户数据库。预览在 `build/installer/previews`，解压与日志在 `build/installer/verify-*`。正式发布前仍需要签名及实际安装、升级和卸载验证。
 
-显式传入 `-Compiler ISCC.exe` 可使用保留的 [Inno Setup 配置](tool/windows_setup.iss)。两种安装器的升级标识独立，请勿混用安装渠道。
+[Inno Setup 备用配置](tool/windows_setup.iss)使用另一套安装标识，不支持本向导的数据清理选项。默认构建无需 Inno Setup，两种渠道请勿混装。
 
 ## 开源与凭据
 

@@ -1,4 +1,4 @@
-# 异锁图鉴 · Windows 0.7.1
+# 异锁图鉴 · Windows 0.7.2
 
 ## 从首页到复盘
 
@@ -78,4 +78,12 @@
 
 ## 安装与卸载
 
-使用[安装程序](previews/atlas-setup-light.png)时可修改程序目录并选择快捷方式。退出应用后，可从 Windows 已安装的应用或安装目录的 [Uninstall.exe](previews/atlas-uninstall-dark.png) 卸载。卸载保留个人资料。旧的按用户安装版本需先卸载。免安装版请完整解压到单独的目录运行。更多信息见[构建说明](../README.md#windows-安装包)。
+1. 打开 [Setup](previews/atlas-setup-location.png)，选择安装目录。默认位置为 `C:\Program Files\Deadlock Atlas`。旧的按用户安装版本需先卸载。
+2. 选择[附加快捷方式](previews/atlas-setup-tasks.png)，检查[安装清单](previews/atlas-setup-review.png)，单击「安装」。执行前可以点上一步修改，点取消、关闭或按 Esc 会询问是否退出，默认选「否」。安装完成时可选择立即启动。
+3. 卸载前先退出应用，包括托盘中的程序。在 Windows「已安装的应用」中选择 Deadlock Atlas，或运行安装目录的 `Uninstall.exe`。两处都进入[白色卸载向导](previews/atlas-uninstall.png)。
+
+「保留个人数据」默认勾选，重新安装后可以继续使用原来的账号关联、首页布局、收藏出装、设置、公告与缓存。若[取消保留](previews/atlas-uninstall-delete.png)，还需单独确认删除。取消操作、拒绝授权和卸载失败都不会触发清理。
+
+安装版与免安装版共用一份用户数据。确认删除且卸载成功后，仅清理当前 Windows 用户 `%APPDATA%\dev.semorai\Deadlock Atlas` 中的 `luma.sqlite` 及配套的 `-wal`、`-shm`、`-journal` 文件。其他用户的资料、额外放入的文件和 Steam 账号不受影响。文件占用或目录为链接时停止清理并提示。升级保留数据。免安装版不注册卸载入口。
+
+更多信息见[构建说明](../README.md#windows-安装包)。
