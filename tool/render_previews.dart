@@ -29,6 +29,13 @@ Future<void> loadWindowsFonts() async {
   final icons = FontLoader('MaterialIcons')
     ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'));
   await icons.load();
+  final brands = FontLoader('packages/font_awesome_flutter/FontAwesomeBrands')
+    ..addFont(
+      rootBundle.load(
+        'packages/font_awesome_flutter/lib/fonts/Font-Awesome-7-Brands-Regular-400.otf',
+      ),
+    );
+  await brands.load();
 }
 
 void main() {

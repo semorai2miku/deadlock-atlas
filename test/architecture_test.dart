@@ -18,6 +18,7 @@ const _allowed = {
   'appearance': [_foundation, _language],
   'desk': [
     ..._widgets,
+    'package:font_awesome_flutter/font_awesome_flutter.dart',
     _foundation,
     'package:luma/luma_ui.dart',
     'package:luma/src/atlas/',

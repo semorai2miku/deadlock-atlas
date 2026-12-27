@@ -5,6 +5,7 @@ import 'package:luma/src/atlas/catalog.dart';
 import 'package:luma/src/atlas/library.dart';
 import 'package:luma/src/atlas/meta.dart';
 import 'package:luma/src/atlas/private_build.dart';
+import 'package:luma/src/atlas/release.dart';
 import 'package:luma/src/deadlock/api.dart';
 import 'package:luma/src/desk/journal_controller.dart';
 import 'package:luma/src/l10n/language.dart';
@@ -61,6 +62,7 @@ class AtlasState extends ChangeNotifier {
     required this.updates,
     required this.detectAccount,
     this.openArticle,
+    this.checkRelease,
     this.drafts,
   });
   final DeadlockApi api;
@@ -69,6 +71,7 @@ class AtlasState extends ChangeNotifier {
   final LocalLibrary local;
   final Future<int?> Function() detectAccount;
   final Future<bool> Function(Uri)? openArticle;
+  final Future<AppRelease?> Function()? checkRelease;
   Library library = const Library();
   Map<int, HeroEntry> heroes = const {};
   bool ready = false;

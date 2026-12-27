@@ -108,6 +108,14 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    if (const bool.fromEnvironment('ATLAS_PREVIEW_ABOUT')) {
+      await mode(AppearanceMode.dark);
+      desk.select(Section.about);
+      await shot('about');
+      await mode(AppearanceMode.light);
+      await shot('about-light');
+      return;
+    }
     Future<void> leaders() async {
       desk.select(Section.leaderboard);
       await shot('ranks-global');

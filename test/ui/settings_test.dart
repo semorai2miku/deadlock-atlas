@@ -129,7 +129,9 @@ void main() {
     expect(find.text('Deadlock Atlas'), findsOneWidget);
     expect(_key('about-version'), findsOneWidget);
     expect(find.text('非官方玩家数据工具，数据来自 Deadlock API。'), findsOneWidget);
-    expect(find.textContaining('检查更新'), findsNothing);
+    expect(find.text('检查更新'), findsOneWidget);
+    expect(find.text('GPL-3.0'), findsOneWidget);
+    expect(find.text('semorai2miku'), findsOneWidget);
     await _tap(tester, _key('nav-设置'));
     expect(find.text('过渡动画'), findsOneWidget);
     expect(find.text('非官方玩家数据工具，数据来自 Deadlock API。'), findsNothing);

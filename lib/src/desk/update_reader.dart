@@ -1,7 +1,7 @@
-import 'package:flutter/services.dart';
 import 'package:luma/luma_ui.dart';
 import 'package:luma/src/atlas/update_text.dart';
 import 'package:luma/src/atlas/updates.dart';
+import 'package:luma/src/desk/external_link.dart';
 import 'package:luma/src/desk/journal_controller.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/desk/widgets.dart';
@@ -26,36 +26,6 @@ class _UpdateReaderState extends State<UpdateReader> {
   bool? _preferChinese;
   String? _previous;
   List<NoteLine> _lines = [];
-
-  Future<void> _open(BuildContext context, GameUpdate entry) async {
-    final launch = AtlasScope.read(context).openArticle;
-    try {
-      if (launch != null && await launch(entry.link)) return;
-    } on Exception {
-      // 系统没有默认浏览器时仍能取得原文链接。
-    }
-    if (!context.mounted) return;
-    await showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(context.l10n.browserError),
-        content: SelectableText('${entry.link}'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(context.l10n.close),
-          ),
-          FilledButton(
-            onPressed: () async {
-              await Clipboard.setData(ClipboardData(text: '${entry.link}'));
-              if (context.mounted) Navigator.pop(context);
-            },
-            child: Text(context.l10n.copyLink),
-          ),
-        ],
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -162,7 +132,7 @@ class _UpdateReaderState extends State<UpdateReader> {
                 ),
               ),
             TextButton.icon(
-              onPressed: () => _open(context, entry),
+              onPressed: () => openExternalLink(context, entry.link),
               icon: const Icon(Icons.open_in_new_rounded, size: 17),
               label: Text(context.l10n.readSource),
             ),

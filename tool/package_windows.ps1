@@ -40,6 +40,7 @@ Assert-PackageFile (Join-Path $project 'windows\runner\resources\app_icon.ico')
 foreach ($file in 'DeadlockAtlas.exe', 'flutter_windows.dll', 'dartjni.dll', 'sqlite3.dll',
     'url_launcher_windows_plugin.dll',
     'data\app.so', 'data\icudtl.dat', 'data\flutter_assets\AssetManifest.bin',
+    'data\flutter_assets\LICENSE', 'data\flutter_assets\THIRD_PARTY_NOTICES.md',
     'data\flutter_assets\assets\wiki\atlas.sqlite') {
     Assert-PackageFile (Join-Path $release $file)
 }

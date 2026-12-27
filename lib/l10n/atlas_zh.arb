@@ -1480,5 +1480,54 @@
       }
     }
   },
-  "guideOriginalAuthor": "原作者"
+  "guideOriginalAuthor": "原作者",
+  "checkRelease": "检查更新",
+  "releaseCurrent": "已是最新版本",
+  "releaseEmpty": "尚未发布正式版",
+  "releaseLater": "暂时无法检查更新",
+  "releaseTitle": "发现新版本 {version}",
+  "@releaseTitle": {
+    "placeholders": {
+      "version": {
+        "type": "Object"
+      }
+    }
+  },
+  "releaseLatest": "最新正式版 {version}",
+  "@releaseLatest": {
+    "placeholders": {
+      "version": {
+        "type": "Object"
+      }
+    }
+  },
+  "releasePage": "查看发布页",
+  "releaseInstaller": "下载 Setup",
+  "releaseArchive": "下载 ZIP",
+  "aboutProject": "项目源码",
+  "aboutComponents": "组件库源码",
+  "authorProfile": "作者的 GitHub 主页",
+  "authorVideo": "作者的哔哩哔哩主页",
+  "copyQQ": "复制 QQ 号 {number}",
+  "@copyQQ": {
+    "placeholders": {
+      "number": {
+        "type": "Object"
+      }
+    }
+  },
+  "copiedQQ": "已复制 QQ 号",
+  "licenses": "软件许可",
+  "ourLicense": "项目源码",
+  "thirdPartyLicenses": "第三方许可",
+  "authorAccount": "作者 {name}",
+  "@authorAccount": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "wikiData": "WIKI 资料",
+  "releaseRecord": "发行记录"
 }

@@ -11,10 +11,12 @@ import 'package:luma/src/app/windows_desktop.dart';
 import 'package:luma/src/app/windows_viewport.dart';
 import 'package:luma/src/appearance/appearance.dart';
 import 'package:luma/src/atlas/library.dart';
+import 'package:luma/src/atlas/release.dart';
 import 'package:luma/src/atlas/updates.dart';
 import 'package:luma/src/atlas/wiki.dart';
 import 'package:luma/src/atlas_storage/update_journal.dart';
 import 'package:luma/src/deadlock/api.dart';
+import 'package:luma/src/deadlock/release_feed.dart';
 import 'package:luma/src/deadlock/update_feed.dart';
 import 'package:luma/src/desk/journal_controller.dart';
 import 'package:luma/src/desk/motion.dart';
@@ -41,8 +43,11 @@ final atlasProvider = Provider<AtlasState>((ref) {
     local: LocalLibrary(DriftPreferences(ref.watch(databaseProvider))),
     detectAccount: detectSteamAccount,
     drafts: SteamDraftGateway.current,
+    checkRelease: ReleaseFeed(ref.watch(publicJsonProvider)).check,
     openArticle: (uri) async =>
-        (GameUpdate.allowed(uri) || WikiPage.allowed(uri)) &&
+        (GameUpdate.allowed(uri) ||
+            WikiPage.allowed(uri) ||
+            Project.allows(uri)) &&
         await launchUrl(uri, mode: LaunchMode.externalApplication),
   );
   ref.onDispose(state.dispose);

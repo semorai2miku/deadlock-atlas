@@ -99,6 +99,12 @@ $guide = Join-Path $installed 'data\flutter_assets\assets\wiki\atlas.sqlite'
 if ((Get-FileHash -LiteralPath $guide).Hash -ne (Get-FileHash -LiteralPath (Join-Path $project 'assets\wiki\atlas.sqlite')).Hash) {
     throw 'The packaged offline catalog differs from its reviewed copy.'
 }
+foreach ($notice in 'LICENSE', 'THIRD_PARTY_NOTICES.md') {
+    $included = Join-Path $installed "data\flutter_assets\$notice"
+    if ((Get-FileHash -LiteralPath $included).Hash -ne (Get-FileHash -LiteralPath (Join-Path $project $notice)).Hash) {
+        throw "License or attribution mismatch: $notice"
+    }
+}
 $runtime = 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll'
 $files = @($exe) + @(Get-ChildItem -LiteralPath $release -Filter '*.dll' -File |
     Where-Object { $_.Name -notin $runtime }) + @(Get-ChildItem -LiteralPath (Join-Path $release 'data') -Recurse -File)

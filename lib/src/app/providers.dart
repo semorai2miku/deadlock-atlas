@@ -42,10 +42,16 @@ final wikiProvider = Provider<WikiBook?>((ref) {
 });
 
 /// 延迟创建。组件画廊不读取该 provider，因此启动时没有网络请求。
-final documentClientProvider = Provider<DocumentClient>((ref) {
+final publicJsonProvider = Provider<DocumentClient>((ref) {
   final client = DioDocumentClient();
   ref.onDispose(client.close);
-  final thumbnails = ThumbnailClient(GameDocuments(client));
+  return client;
+});
+
+final documentClientProvider = Provider<DocumentClient>((ref) {
+  final thumbnails = ThumbnailClient(
+    GameDocuments(ref.watch(publicJsonProvider)),
+  );
   ref.onDispose(thumbnails.close);
   return thumbnails;
 });
