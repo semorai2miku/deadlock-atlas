@@ -18,7 +18,7 @@ flutter test --no-pub test/atlas/wiki_edition_test.dart
 
 ## 来源与署名
 
-- [The Deadlock Wiki](https://deadlock.wiki/) 贡献者提供条目、机制说明、卡片结构与补充数值。英雄参考[比利](https://deadlock.wiki/Billy)，物品参考[跳弹射击](https://deadlock.wiki/Ricochet)。发布文件的 `sources` 记录每页取材版本，数据库的 `sources` 表保留页面标题、版本号和时间。详情右上方可打开对应的历史版本。
+- [The Deadlock Wiki](https://deadlock.wiki/) 贡献者提供条目、机制说明、卡片结构与补充数值。发布文件的 `sources` 记录每页取材版本，数据库的 `sources` 表保留页面标题、版本号和时间。详情右上方可打开对应的历史版本。
 - [HeroData](https://deadlock.wiki/Data:HeroData.json)、[AbilityCards](https://deadlock.wiki/Data:AbilityCards.json)、[ItemData](https://deadlock.wiki/Data:ItemData.json) 和 [ItemCards](https://deadlock.wiki/Data:ItemCards.json) 用于对应英雄编号、内部物品名、技能位、显示顺序、倍率和适用目标。
 - 游戏名称和技能基础描述优先采用游戏中英文文本。机制说明根据 Wiki 条目节选、翻译、归纳和重排，译文与原文分别维护。客户端切换语言时直接读取相应字段，不会把玩家数据或正文交给翻译服务。Wiki 改编资料依 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans) 共享。分发这些资料时保留署名、来源、改动和许可信息，限非商业用途，改编后以同一许可共享。
 - [Deadlock API](https://api.deadlock-api.com/docs/) 提供游戏的中文文本、属性和图标地址。游戏及其素材权利归 Valve 等相应权利人所有。Wiki 资料的许可不覆盖这些素材或应用源码。项目与 Valve、Wiki 及 API 维护者无隶属关系。
@@ -43,7 +43,7 @@ git diff --no-index -- tool/wiki/zh/revisions.json build/wiki/revisions.json
 | [items.txt](../tool/wiki/zh/items.txt) | 物品内部名称、机制说明 |
 | [introductions.txt](../tool/wiki/zh/introductions.txt) | 物品或技能内部名称、中文接口缺少的效果介绍 |
 
-完成校对后可重新编译中文参考库。此工具仅生成 `build/wiki/zh-base.sqlite`，不会改写发布文件。核实差异后，将需要的变更合并到 `wiki/atlas.json` 的两种语言中。
+完成校对后可重新编译中文校对库。此工具仅生成 `build/wiki/zh-base.sqlite`，不会改写发布文件。核实差异后，将需要的变更合并到 `wiki/atlas.json` 的两种语言中。
 
 ```powershell
 Copy-Item -LiteralPath build/wiki/revisions.json -Destination tool/wiki/zh/revisions.json
