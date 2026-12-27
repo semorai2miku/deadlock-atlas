@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:luma/luma_ui.dart';
+import 'package:luma/src/atlas/catalog.dart';
 import 'package:luma/src/desk/hero_details.dart';
 import 'package:luma/src/desk/item_browser.dart';
 import 'package:luma/src/desk/state.dart';
@@ -14,7 +15,7 @@ class CatalogPage extends StatefulWidget {
 }
 
 class _CatalogPageState extends State<CatalogPage> {
-  bool _items = false;
+  bool _items = true;
   String _filter = '';
   final _text = TextEditingController();
   @override
@@ -26,7 +27,9 @@ class _CatalogPageState extends State<CatalogPage> {
   @override
   Widget build(BuildContext context) {
     final desk = AtlasScope.of(context);
-    final heroes = desk.heroes.values.where((e) => e.matches(_filter)).toList();
+    final heroes = _items
+        ? const <HeroEntry>[]
+        : desk.heroes.values.where((e) => e.matches(_filter)).toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -35,8 +38,8 @@ class _CatalogPageState extends State<CatalogPage> {
           trailing: SegmentedButton<bool>(
             showSelectedIcon: false,
             segments: const [
-              ButtonSegment(value: false, label: Text('英雄')),
               ButtonSegment(value: true, label: Text('物品')),
+              ButtonSegment(value: false, label: Text('英雄')),
             ],
             selected: {_items},
             onSelectionChanged: (selected) => setState(() {

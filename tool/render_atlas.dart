@@ -225,6 +225,8 @@ void main() {
       await shot('updates');
     }
     desk.select(Section.catalog);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('英雄'));
     await shot('catalog');
     await tester.tap(find.text('物品'));
     await shot('items');

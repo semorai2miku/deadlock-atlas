@@ -14,7 +14,11 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    await tap('物品');
+    expect(find.text('物品图鉴'), findsOneWidget);
+    expect(
+      tester.getCenter(find.text('物品')).dx,
+      lessThan(tester.getCenter(find.text('英雄')).dx),
+    );
     expect(find.text('2 件'), findsOneWidget);
     expect(find.text('旧版装备'), findsNothing);
     expect(find.text('传说样品'), findsNothing);
@@ -53,8 +57,6 @@ void main() {
   testWidgets('小窗口的物品筛选避免高度溢出，技能说明可以滚动', (tester) async {
     final desk = await openAtlas(tester, size: const Size(340, 360));
     desk.select(Section.catalog);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('物品').hitTestable().first);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(find.byKey(const Key('item-kind')), findsOneWidget);

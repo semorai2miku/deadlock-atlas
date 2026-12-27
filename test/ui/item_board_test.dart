@@ -83,8 +83,6 @@ Future<_Shop> _open(WidgetTester tester) async {
   final desk = await openAtlas(tester, sample: feeds);
   desk.select(Section.catalog);
   await tester.pumpAndSettle();
-  await tester.tap(find.text('物品'));
-  await tester.pumpAndSettle();
   return feeds;
 }
 

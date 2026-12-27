@@ -199,6 +199,7 @@ void main() {
   testWidgets('搜索英雄，进入技能和社区方案，保存独立副本并调整购买顺序', (tester) async {
     final desk = await openAtlas(tester);
     await tap(tester, '图鉴');
+    await tap(tester, '英雄');
     await tester.enterText(find.byType(TextField), 'chiyan');
     await tester.pumpAndSettle();
     expect(find.text('测试英雄'), findsNothing);
