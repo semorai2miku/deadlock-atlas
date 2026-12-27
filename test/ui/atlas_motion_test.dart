@@ -1,8 +1,9 @@
-import 'dart:ui' show AppExitResponse;
+import 'dart:ui' show AppExitResponse, PointerDeviceKind;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:luma/src/appearance/appearance.dart';
+import 'package:luma/src/atlas/library.dart';
 import 'package:luma/src/desk/sidebar.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:material_ui/material_ui.dart';
@@ -14,6 +15,37 @@ void main() {
   final sidebar = find.byKey(const Key('sidebar'));
   final toggle = find.byKey(const Key('sidebar-toggle'));
   final effect = find.byKey(const Key('window-transition'));
+
+  testWidgets('查看更多气泡悬停后切页，动画暂停也不会留在其他页面', (tester) async {
+    final prefs = MemoryPreferences();
+    await LocalLibrary(prefs).save(const Library(linkedAccount: 42));
+    final desk = await openAtlas(tester, preferences: prefs);
+    const tip = '查看更多最近对局';
+    final button = find.byTooltip(tip);
+    final bubble = find.text(tip, findRichText: true, skipOffstage: false);
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer();
+    addTearDown(mouse.removePointer);
+    await tester.ensureVisible(button);
+    await tester.pumpAndSettle();
+    final at = tester.getCenter(button);
+    await mouse.moveTo(at);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(bubble, findsOneWidget);
+    await mouse.moveTo(const Offset(3, 5));
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 38));
+    expect(bubble, findsOneWidget);
+    desk.select(Section.profile);
+    await tester.pump();
+    expect(desk.section, Section.profile);
+    expect(bubble, findsNothing);
+    await mouse.moveTo(const Offset(2, 2));
+    desk.select(Section.leaderboard);
+    await tester.pumpAndSettle();
+    expect(bubble, findsNothing);
+  });
 
   testWidgets('侧栏收展有中间帧，图标保持对齐，切页后保留收起状态', (tester) async {
     final preferences = TestAppearanceRepository();

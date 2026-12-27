@@ -37,6 +37,7 @@ class _AtlasWindowMotionState extends State<AtlasWindowMotion>
   void initState() {
     super.initState();
     _listener = AppLifecycleListener(
+      onInactive: Tooltip.dismissAllToolTips,
       onExitRequested: () => _closing ??= _exit(),
     );
     if (widget.ready) _show();
@@ -159,6 +160,7 @@ class _SectionTransitionState extends State<SectionTransition>
 }
 
 void openDetail(BuildContext context, Widget screen) {
+  Tooltip.dismissAllToolTips();
   final instant = context.reduceMotion;
   unawaited(
     Navigator.of(context).push<void>(

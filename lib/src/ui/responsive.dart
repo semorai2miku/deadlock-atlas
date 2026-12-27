@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:luma/src/ui/theme.dart';
+import 'package:material_ui/material_ui.dart' show TooltipVisibility;
 
 /// 宽度连续变化时，只有列数、布局方向等选项变化才重新构造子树。
 /// 父组件更新、系统字号变化都会重新选择；子组件仍正常接收每帧的约束。
@@ -62,10 +63,14 @@ class _LumaRetainedPageState extends State<LumaRetainedPage> {
       enabled: widget.active,
       child: ExcludeFocus(
         excluding: !widget.active,
-        child: RepaintBoundary(
-          child: _compact == null
-              ? widget.child
-              : LumaDensityScope(compact: _compact!, child: widget.child),
+        // 气泡绘制在全局 Overlay 上，切页时移除它，不能依赖已暂停的退场动画。
+        child: TooltipVisibility(
+          visible: widget.active,
+          child: RepaintBoundary(
+            child: _compact == null
+                ? widget.child
+                : LumaDensityScope(compact: _compact!, child: widget.child),
+          ),
         ),
       ),
     );
