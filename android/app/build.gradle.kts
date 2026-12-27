@@ -4,8 +4,10 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+val atlasKeystore = System.getenv("ATLAS_KEYSTORE")
+
 android {
-    namespace = "dev.semorai.luma"
+    namespace = "dev.semorai.deadlockatlas"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -15,25 +17,29 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "dev.semorai.luma"
-        // You can update the following values to match your application needs.
-        // For more information, see: https://flutter.dev/to/review-gradle-config.
+        applicationId = "dev.semorai.deadlockatlas"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
-        // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
-        // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)
-        // You can force using the value of versionCode by specifying the `-P force-version-code-ignoring-abi=true`
-        // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (atlasKeystore != null) {
+            create("atlasRelease") {
+                storeFile = file(atlasKeystore)
+                storePassword = System.getenv("ATLAS_KEY_PASSWORD")
+                keyAlias = System.getenv("ATLAS_KEY_ALIAS") ?: "atlas"
+                keyPassword = storePassword
+            }
+        }
+    }
+
     buildTypes {
+        debug { applicationIdSuffix = ".debug" }
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // Unsigned source builds can be signed independently by their distributors.
+            signingConfig = signingConfigs.findByName("atlasRelease")
         }
     }
 }

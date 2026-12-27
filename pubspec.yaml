@@ -1,5 +1,5 @@
 name: luma
-description: "异锁图鉴 · Deadlock Atlas，Windows 战绩查询与英雄资料工具。"
+description: "异锁图鉴 · Deadlock Atlas，Windows 与 Android 战绩查询及英雄资料工具。"
 publish_to: 'none'
 version: 0.7.4+11
 

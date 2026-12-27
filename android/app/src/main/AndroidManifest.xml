@@ -1,10 +1,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- 供显式加载公开 HTTPS 资源使用，组件画廊本身离线运行。 -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="Luma UI"
+        android:label="@string/app_name"
+        android:allowBackup="false"
+        android:usesCleartextTraffic="false"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/atlas">
         <activity
             android:name=".MainActivity"
             android:exported="true"

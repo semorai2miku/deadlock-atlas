@@ -34,6 +34,7 @@ key.properties
 *.keystore
 *.p8
 *.p12
+*.dpapi
 *.pfx
 *.key
 *.pem

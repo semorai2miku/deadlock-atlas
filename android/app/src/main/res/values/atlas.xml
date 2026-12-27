@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Deadlock Atlas</string>
+    <color name="atlas_surface">#14171A</color>
+    <color name="atlas_icon_background">#04111D</color>
+</resources>
