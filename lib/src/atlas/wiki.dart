@@ -1,11 +1,41 @@
 import 'package:luma/src/l10n/language.dart';
 
-/// 图鉴资料独立于短期网络缓存。只有英雄和物品有随包附带的基础文档。
+/// 同一版 WIKI 的双语页面、主题和离线数据始终一起切换。
 abstract interface class WikiBook {
+  int get revision;
+  List<WikiTopic> topics(WikiChapter chapter);
   WikiBook localized(AppLanguage language);
   WikiPage? page(String key);
   WikiDocument? catalog(String route);
   Set<String> search(String term);
+}
+
+enum WikiChapter { combat, map, match }
+
+typedef WikiParagraph = ({String heading, String body});
+
+final class WikiTopic {
+  WikiTopic({
+    required this.id,
+    required this.title,
+    required this.lead,
+    required this.parts,
+    required this.sources,
+  });
+
+  final String id;
+  final String title;
+  final String lead;
+  final List<WikiParagraph> parts;
+  final List<WikiPage> sources;
+
+  late final String _index = [
+    title,
+    lead,
+    for (final p in parts) ...[p.heading, p.body],
+  ].join('\n').toLowerCase();
+
+  bool matches(String term) => _index.contains(term.trim().toLowerCase());
 }
 
 typedef WikiDocument = ({String body, DateTime updatedAt});

@@ -1,4 +1,5 @@
-// Offline build. The full English pages never enter the application bundle.
+// Optional extraction aid for editors. This intermediate Chinese snapshot
+// never overwrites the curated bilingual release database (tool/wiki/build.dart).
 import 'dart:convert';
 import 'dart:io';
 
@@ -32,7 +33,7 @@ void main(List<String> args) {
     rows(read('heroes')),
     rows(read('items')),
   );
-  final output = File('assets/wiki/atlas.sqlite');
+  final output = File('build/wiki/zh-base.sqlite');
   output.parent.createSync(recursive: true);
   final scratch = Directory('build/wiki')..createSync(recursive: true);
   final temporary = File(

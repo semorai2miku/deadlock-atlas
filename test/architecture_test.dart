@@ -29,6 +29,8 @@ const _allowed = {
   'deadlock': [_foundation, _language, 'package:luma/src/atlas/'],
   'storage': [_foundation, 'package:drift/'],
   'atlas_storage': [
+    'dart:io',
+    'package:crypto/crypto.dart',
     _language,
     'package:drift/',
     'package:sqlite3/sqlite3.dart',
