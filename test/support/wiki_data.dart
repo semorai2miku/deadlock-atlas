@@ -1,6 +1,7 @@
 import 'package:luma/foundation.dart';
 import 'package:luma/src/atlas/wiki.dart';
 import 'package:luma/src/deadlock/api.dart';
+import 'package:luma/src/l10n/language.dart';
 
 import 'sample_feeds.dart';
 
@@ -10,15 +11,18 @@ void seedGuide(MemoryDocuments documents, WikiBook book) {
     ResourceCache(documents, GameDocuments(SampleFeeds())),
   );
   final now = DateTime.now().toUtc();
-  for (final (route, key) in [
-    ('assets/items', api.items().resource.key),
-    ('assets/heroes', api.heroes().resource.key),
-  ]) {
-    documents.values[key] = CachedDocument(
-      body: book.catalog(route)!.body,
-      checkedAt: now,
-      expiresAt: now.add(const Duration(hours: 1)),
-      lifetime: const Duration(hours: 1),
-    );
+  for (final language in AppLanguage.values) {
+    api.useLanguage(language);
+    for (final (route, key) in [
+      ('assets/items', api.items().resource.key),
+      ('assets/heroes', api.heroes().resource.key),
+    ]) {
+      documents.values[key] = CachedDocument(
+        body: book.localized(language).catalog(route)!.body,
+        checkedAt: now,
+        expiresAt: now.add(const Duration(hours: 1)),
+        lifetime: const Duration(hours: 1),
+      );
+    }
   }
 }

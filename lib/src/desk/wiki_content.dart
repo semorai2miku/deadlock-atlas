@@ -182,7 +182,35 @@ class WikiEffectText extends StatelessWidget {
     '减速': '',
     '拖拽': '',
   };
-  static final _terms = RegExp(_tones.keys.join('|'));
+  static const _englishTones = {
+    'heavy melee damage': '武器',
+    'melee damage': '武器',
+    'weapon damage': '武器',
+    'bullet damage': '武器',
+    'fire rate': '武器',
+    'spirit damage': '元灵',
+    'spirit power': '元灵',
+    'spirit resist': '元灵',
+    'healing': '活力',
+    'health regen': '活力',
+    'barrier': '活力',
+    'lifesteal': '活力',
+    'knockup': '',
+    'immobilize': '',
+    'knockback': '',
+    'disarm': '',
+    'silence': '',
+    'stun': '',
+    'slow': '',
+    'pull': '',
+  };
+  static final _terms = RegExp(
+    [
+      _tones.keys.join('|'),
+      r'\b(?:' + _englishTones.keys.join('|') + r')\b',
+    ].join('|'),
+    caseSensitive: false,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -197,7 +225,10 @@ class WikiEffectText extends StatelessWidget {
         TextSpan(
           text: term,
           style: TextStyle(
-            color: itemTone(context, _tones[term]!),
+            color: itemTone(
+              context,
+              _tones[term] ?? _englishTones[term.toLowerCase()]!,
+            ),
             fontWeight: FontWeight.w700,
           ),
         ),

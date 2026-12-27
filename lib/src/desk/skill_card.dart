@@ -23,7 +23,12 @@ class SkillCard extends StatelessWidget {
         ? null
         : WikiNotes(
             notes: notes,
-            extra: data.extra.isEmpty ? null : _Extra(data.extra),
+            extra: data.extra.isEmpty
+                ? null
+                : _Extra(
+                    data.extra,
+                    key: PageStorageKey(('skill-extra', skill.key)),
+                  ),
           );
     final content = WikiColumns(
       main: _SkillContent(
@@ -167,7 +172,7 @@ class _Timing extends StatelessWidget {
 }
 
 class _Extra extends StatelessWidget {
-  const _Extra(this.lines);
+  const _Extra(this.lines, {super.key});
   final List<PropertyLine> lines;
   @override
   Widget build(BuildContext context) {

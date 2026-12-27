@@ -34,6 +34,7 @@ final class WikiTopic {
   late final String _index = [
     title,
     lead,
+    for (final source in sources) source.title,
     for (final p in parts) ...[p.heading, p.body],
   ].join('\n').toLowerCase();
 

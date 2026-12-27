@@ -237,7 +237,12 @@ void main() {
     await tester.tap(related);
     await tester.pumpAndSettle();
     expect(find.text('可升级为'), findsOneWidget);
-    expect(find.byType(Dialog), findsOneWidget);
+    expect(find.byType(Dialog), findsNothing);
+    expect(find.byKey(const Key('item-detail')), findsOneWidget);
+    expect(
+      tester.getRect(find.byType(ItemBoard)).right,
+      lessThan(tester.getRect(find.byKey(const Key('item-detail'))).left),
+    );
     await tester.tap(find.byTooltip('上一件物品'));
     await tester.pumpAndSettle();
     expect(find.text('合成材料'), findsOneWidget);

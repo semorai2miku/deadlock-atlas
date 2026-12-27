@@ -14,7 +14,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    expect(find.text('物品图鉴'), findsOneWidget);
+    expect(find.byKey(const Key('wiki-items')), findsOneWidget);
     expect(
       tester.getCenter(find.text('物品')).dx,
       lessThan(tester.getCenter(find.text('英雄')).dx),

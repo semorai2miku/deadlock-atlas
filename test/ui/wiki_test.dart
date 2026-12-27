@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:luma/src/appearance/appearance.dart';
 import 'package:luma/src/atlas/catalog.dart';
 import 'package:luma/src/atlas_storage/wiki_archive.dart';
 import 'package:luma/src/deadlock/catalog_codec.dart';
@@ -16,6 +17,7 @@ import 'package:luma/src/desk/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/atlas_host.dart';
+import '../support/gallery_host.dart';
 import '../support/wiki_data.dart';
 
 void main() {
@@ -34,10 +36,20 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<AtlasState> open(WidgetTester tester) async {
+  Future<AtlasState> open(
+    WidgetTester tester, {
+    AppLanguage language = AppLanguage.zh,
+  }) async {
     final docs = MemoryDocuments();
     seedGuide(docs, wiki);
-    final desk = await openAtlas(tester, documents: docs, wiki: wiki);
+    final desk = await openAtlas(
+      tester,
+      documents: docs,
+      wiki: wiki,
+      appearance: TestAppearanceRepository(
+        value: Appearance(language: language),
+      ),
+    );
     await tester.runAsync(() => desk.api.items().open().last);
     desk.select(Section.catalog);
     await ready(tester);
@@ -258,39 +270,46 @@ void main() {
   });
 
   if (const bool.fromEnvironment('ATLAS_VERIFY_CATALOG')) {
-    testWidgets('逐条展示发布包内所有英雄技能和物品，检查极限布局', (tester) async {
-      final desk = await open(tester);
-      tester.view.physicalSize = const Size(340, 440);
-      tester.platformDispatcher.textScaleFactorTestValue = 1.5;
-      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-      await tester.pumpAndSettle();
-      for (final hero in desk.heroes.values) {
-        pushPage(page(tester), HeroDetails(hero));
-        await ready(tester);
-        final scroll = tester.state<ScrollableState>(
-          find
-              .descendant(
-                of: find.byType(ReadingPage),
-                matching: find.byType(Scrollable),
-              )
-              .first,
-        );
-        scroll.position.jumpTo(scroll.position.maxScrollExtent);
+    for (final locale in AppLanguage.values) {
+      testWidgets('逐条展示发布包内所有英雄技能和物品，检查极限布局 ${locale.name}', (tester) async {
+        final desk = await open(tester, language: locale);
+        catalog = (await tester.runAsync(
+          () async => (await desk.api.items().open().last).value,
+        ))!;
+        expect(desk.heroes.length, greaterThanOrEqualTo(44));
+        expect(desk.heroes[72]!.name, locale.pick('比利', 'Billy'));
+        tester.view.physicalSize = const Size(340, 440);
+        tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
         await tester.pumpAndSettle();
-        expect(find.byType(SkillCard), findsWidgets, reason: hero.name);
-        await tester.tap(find.byTooltip('返回'));
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull, reason: hero.name);
-      }
-      var count = 0;
-      for (final item in catalog.byName.values.where(
-        (v) => v.kind != null || v.isAbility || wiki.page(v.key) != null,
-      )) {
-        await show(tester, item);
-        await close(tester);
-        count++;
-      }
-      expect(count, greaterThanOrEqualTo(418));
-    }, timeout: const Timeout(Duration(minutes: 5)));
+        for (final hero in desk.heroes.values) {
+          pushPage(page(tester), HeroDetails(hero));
+          await ready(tester);
+          final scroll = tester.state<ScrollableState>(
+            find
+                .descendant(
+                  of: find.byType(ReadingPage),
+                  matching: find.byType(Scrollable),
+                )
+                .first,
+          );
+          scroll.position.jumpTo(scroll.position.maxScrollExtent);
+          await tester.pumpAndSettle();
+          expect(find.byType(SkillCard), findsWidgets, reason: hero.name);
+          await tester.tap(find.byTooltip(locale.pick('返回', 'Back')));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull, reason: hero.name);
+        }
+        var count = 0;
+        for (final item in catalog.byName.values.where(
+          (v) => v.kind != null || v.isAbility || wiki.page(v.key) != null,
+        )) {
+          await show(tester, item);
+          await close(tester);
+          count++;
+        }
+        expect(count, greaterThanOrEqualTo(418));
+      }, timeout: const Timeout(Duration(minutes: 5)));
+    }
   }
 }

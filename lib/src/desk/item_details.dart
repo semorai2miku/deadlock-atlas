@@ -5,6 +5,7 @@ import 'package:luma/src/atlas/wiki_stats.dart';
 import 'package:luma/src/desk/game_labels.dart';
 import 'package:luma/src/desk/item_metrics.dart';
 import 'package:luma/src/desk/item_visuals.dart';
+import 'package:luma/src/desk/mouse_back.dart';
 import 'package:luma/src/desk/skill_card.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/desk/widgets.dart';
@@ -21,21 +22,30 @@ Future<void> showItem(
   ItemKind? kind,
 }) => showDialog<void>(
   context: context,
-  builder: (_) => _ItemDetails(item, catalog: catalog, kind: kind),
+  builder: (_) => ItemDetails(item, catalog: catalog, kind: kind),
 );
 
-class _ItemDetails extends StatefulWidget {
-  const _ItemDetails(this.item, {required this.catalog, required this.kind});
+class ItemDetails extends StatefulWidget {
+  const ItemDetails(
+    this.item, {
+    required this.catalog,
+    required this.kind,
+    this.onClose,
+    this.onVisit,
+    super.key,
+  });
+  final VoidCallback? onClose;
+  final ValueChanged<int>? onVisit;
   final ItemEntry item;
   final ItemCatalog? catalog;
   final ItemKind? kind;
   @override
-  State<_ItemDetails> createState() => _ItemDetailsState();
+  State<ItemDetails> createState() => ItemDetailsState();
 }
 
 typedef _Selection = ({ItemEntry item, ItemKind? mode});
 
-class _ItemDetailsState extends State<_ItemDetails> {
+class ItemDetailsState extends State<ItemDetails> {
   late _Selection _current = (
     item: widget.item,
     mode: widget.kind ?? widget.item.kind,
@@ -52,12 +62,13 @@ class _ItemDetailsState extends State<_ItemDetails> {
       _back.add(_current);
       _current = (item: item, mode: item.kind);
     }
+    widget.onVisit?.call(_current.item.id);
   });
 
   @override
   Widget build(BuildContext context) {
     final (:item, :mode) = _current;
-    final article = AtlasScope.read(context).api.wiki?.page(item.key);
+    final article = AtlasScope.of(context).api.wiki?.page(item.key);
     final hasDetails =
         article != null &&
         (article.notes.isNotEmpty || article.tags.isNotEmpty);
@@ -67,7 +78,8 @@ class _ItemDetailsState extends State<_ItemDetails> {
         (item.isAbility ||
             article.notes.length > 1 ||
             (article.notes.isNotEmpty && article.tags.isNotEmpty));
-    final small = MediaQuery.sizeOf(context).width < 530;
+    final close = widget.onClose;
+    final small = close != null || MediaQuery.sizeOf(context).width < 530;
     final gap = small ? 15.0 : 22.0;
     final accent = itemTone(context, item.category);
     final changes = switch (mode) {
@@ -80,86 +92,98 @@ class _ItemDetailsState extends State<_ItemDetails> {
       if (item.enhanced.isNotEmpty) ItemKind.enhanced,
       if (item.corrupted.isNotEmpty) ItemKind.corrupted,
     ];
+    final content = SelectionArea(
+      key: ValueKey(item.id),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: EdgeInsets.fromLTRB(gap, gap, 10, 0),
+            child: _Header(
+              item,
+              article: article,
+              small: small,
+              close: close,
+              back: _back.isEmpty ? null : () => _visit(_back.last.item),
+            ),
+          ),
+          Flexible(
+            child: SingleChildScrollView(
+              key: ValueKey(item.id),
+              padding: EdgeInsets.fromLTRB(gap, 0, gap, gap),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (modes.length > 1)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 16),
+                      child: Wrap(
+                        spacing: 7,
+                        runSpacing: 5,
+                        children: [
+                          for (final value in modes)
+                            ChoiceChip(
+                              label: Text(
+                                value == item.kind
+                                    ? context.l10n.basic
+                                    : context.l10n.itemKind(value),
+                              ),
+                              selected: mode == value,
+                              showCheckmark: false,
+                              onSelected: (_) => setState(
+                                () => _current = (item: item, mode: value),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 18),
+                    child: item.isAbility
+                        ? SkillCard(item, null, article)
+                        : WikiColumns(
+                            main: _ItemBody(
+                              item: item,
+                              article: article,
+                              changes: changes,
+                              mode: mode,
+                              accent: accent,
+                            ),
+                            aside: hasDetails
+                                ? WikiNotes(
+                                    notes: article.notes,
+                                    tags: article.tags,
+                                  )
+                                : null,
+                          ),
+                  ),
+                  if (widget.catalog case final catalog?)
+                    _Relations(item, catalog, _visit),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (close != null) {
+      return MouseBack(
+        onBack: _back.isEmpty ? close : () => _visit(_back.last.item),
+        child: LumaPanel(
+          key: const Key('item-detail'),
+          padding: EdgeInsets.zero,
+          child: Expanded(child: content),
+        ),
+      );
+    }
     return Dialog(
       key: const Key('item-detail'),
       clipBehavior: Clip.antiAlias,
       insetPadding: EdgeInsets.all(small ? 10 : 24),
       backgroundColor: context.luma.panel,
       constraints: BoxConstraints(maxWidth: wide ? 862 : 524),
-      child: SelectionArea(
-        key: ValueKey(item.id),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: EdgeInsets.fromLTRB(gap, gap, 10, 0),
-              child: _Header(
-                item,
-                article: article,
-                small: small,
-                back: _back.isEmpty ? null : () => _visit(_back.last.item),
-              ),
-            ),
-            Flexible(
-              child: SingleChildScrollView(
-                key: ValueKey(item.id),
-                padding: EdgeInsets.fromLTRB(gap, 0, gap, gap),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (modes.length > 1)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 16),
-                        child: Wrap(
-                          spacing: 7,
-                          runSpacing: 5,
-                          children: [
-                            for (final value in modes)
-                              ChoiceChip(
-                                label: Text(
-                                  value == item.kind
-                                      ? context.l10n.basic
-                                      : context.l10n.itemKind(value),
-                                ),
-                                selected: mode == value,
-                                showCheckmark: false,
-                                onSelected: (_) => setState(
-                                  () => _current = (item: item, mode: value),
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                    Padding(
-                      padding: const EdgeInsets.only(top: 18),
-                      child: item.isAbility
-                          ? SkillCard(item, null, article)
-                          : WikiColumns(
-                              main: _ItemBody(
-                                item: item,
-                                article: article,
-                                changes: changes,
-                                mode: mode,
-                                accent: accent,
-                              ),
-                              aside: hasDetails
-                                  ? WikiNotes(
-                                      notes: article.notes,
-                                      tags: article.tags,
-                                    )
-                                  : null,
-                            ),
-                    ),
-                    if (widget.catalog case final catalog?)
-                      _Relations(item, catalog, _visit),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
+      child: content,
     );
   }
 }
@@ -213,11 +237,18 @@ class _ItemBody extends StatelessWidget {
 }
 
 class _Header extends StatelessWidget {
-  const _Header(this.item, {required this.small, this.back, this.article});
+  const _Header(
+    this.item, {
+    required this.small,
+    this.back,
+    this.article,
+    this.close,
+  });
   final ItemEntry item;
   final WikiPage? article;
   final bool small;
   final VoidCallback? back;
+  final VoidCallback? close;
 
   @override
   Widget build(BuildContext context) {
@@ -284,7 +315,7 @@ class _Header extends StatelessWidget {
         IconButton(
           key: const Key('close-item'),
           tooltip: context.l10n.close,
-          onPressed: () => Navigator.pop(context),
+          onPressed: close ?? () => Navigator.pop(context),
           icon: const Icon(Icons.close_rounded, size: 21),
         ),
       ],
@@ -319,9 +350,14 @@ class _GroupTitle extends StatelessWidget {
       children: [
         Icon(icon, size: 17, color: color),
         const SizedBox(width: 7),
-        Text(
-          title,
-          style: context.type.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+        Flexible(
+          flex: 5,
+          child: Text(
+            title,
+            style: context.type.titleSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
         ),
         const SizedBox(width: 12),
         Expanded(

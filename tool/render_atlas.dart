@@ -1,5 +1,4 @@
 // 手动导出独立渲染树。示例玩家和比赛不使用本机账号，默认不联网。
-import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -12,12 +11,9 @@ import 'package:luma/foundation.dart';
 import 'package:luma/src/app/appearance_controller.dart';
 import 'package:luma/src/appearance/appearance.dart';
 import 'package:luma/src/atlas/private_build.dart';
+import 'package:luma/src/atlas/wiki.dart';
 import 'package:luma/src/atlas_storage/wiki_archive.dart';
-import 'package:luma/src/desk/catalog_page.dart';
-import 'package:luma/src/desk/hero_details.dart';
-import 'package:luma/src/desk/item_details.dart';
 import 'package:luma/src/desk/state.dart';
-import 'package:luma/src/desk/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../test/support/atlas_host.dart';
@@ -68,6 +64,7 @@ void main() {
       documents: documents,
       sample: samples,
       wiki: wiki,
+      checkWiki: () async => WikiCheck.current,
       drafts: _PreviewDrafts(),
     );
     samples.catalog = await tester.runAsync(
@@ -168,35 +165,65 @@ void main() {
       return;
     }
     if (guide) {
+      Future<void> tap(String id) async {
+        await tester.tap(find.byKey(ValueKey(id)));
+        await tester.pump();
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 160)),
+        );
+        await tester.pumpAndSettle();
+      }
+
       await mode(AppearanceMode.dark);
       desk.select(Section.catalog);
       await shot('wiki-list');
-      final context = tester.element(find.byType(CatalogPage));
-      tester.view.physicalSize = const Size(1380, 1020);
-      pushPage(context, HeroDetails(desk.heroes[72]!));
+      tester.view.physicalSize = const Size(1380, 960);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('火力渐升').hitTestable().first);
+      await shot('wiki-item');
+      await tap('wiki-heroes');
+      await tester.enterText(
+        find.byKey(const Key('wiki-hero-search')),
+        'Billy',
+      );
+      await tester.pumpAndSettle();
+      await tap('wiki-hero-72');
+      await tester.enterText(find.byKey(const Key('wiki-hero-search')), '');
       await shot('wiki-billy');
       await tester.tap(find.text('主武器'));
       await shot('wiki-weapon');
       await tester.tap(find.text('主武器'));
       tester.view.physicalSize = const Size(456, 830);
       await shot('wiki-compact');
-      await tester.tap(find.byTooltip('返回'));
+      tester.view.physicalSize = const Size(1270, 820);
       await tester.pumpAndSettle();
+      await tap('wiki-map');
+      await tap('wiki-topic-midboss');
+      await shot('wiki-map');
+      await mode(AppearanceMode.light);
+      await tap('wiki-combat');
+      await tap('wiki-topic-melee');
+      await shot('wiki-combat');
+      tester.view.physicalSize = const Size(410, 680);
+      await shot('wiki-combat-small');
       tester.view.physicalSize = const Size(1270, 880);
       await tester.pumpAndSettle();
-      final catalog = samples.catalog!;
-      unawaited(
-        showItem(
-          tester.element(find.byType(CatalogPage)),
-          catalog.byName['upgrade_ricochet']!,
-          catalog: catalog,
-        ),
-      );
-      await shot('wiki-item');
-      await mode(AppearanceMode.light);
+      await tap('wiki-items');
       await shot('wiki-item-light');
       tester.view.physicalSize = const Size(410, 680);
       await shot('wiki-item-compact');
+      tester.view.physicalSize = const Size(1270, 820);
+      await tester.pumpAndSettle();
+      await tap('wiki-match');
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(MaterialApp)),
+        listen: false,
+      );
+      final settings = container.read(appearanceProvider).requireValue.value;
+      await container
+          .read(appearanceProvider.notifier)
+          .apply(settings.copyWith(language: AppLanguage.en));
+      await shot('wiki-modes-en');
       return;
     }
     if (const bool.fromEnvironment('ATLAS_PREVIEW_LEADERS')) {

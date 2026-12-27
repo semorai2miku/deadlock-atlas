@@ -7,7 +7,7 @@
   "search": "搜索",
   "statistics": "数据",
   "rankings": "排行",
-  "wiki": "图鉴",
+  "wiki": "WIKI",
   "builds": "出装",
   "updates": "更新",
   "settings": "设置",
@@ -1529,5 +1529,17 @@
     }
   },
   "wikiData": "WIKI 资料",
-  "releaseRecord": "发行记录"
+  "releaseRecord": "发行记录",
+  "wikiCombat": "战斗",
+  "wikiMap": "地图",
+  "wikiMatch": "对局",
+  "wikiTopicSearch": "搜索本栏",
+  "wikiNoMatches": "没有匹配的条目",
+  "wikiRefresh": "更新 WIKI 资料",
+  "wikiMissing": "暂无本地资料",
+  "wikiUpdated": "WIKI 资料已更新",
+  "wikiCurrent": "已是最新资料",
+  "wikiFailed": "暂时无法更新 WIKI",
+  "wikiNavigation": "选择主题",
+  "allHeroesLabel": "全部英雄"
 }

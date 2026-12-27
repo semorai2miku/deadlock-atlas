@@ -21,6 +21,8 @@ class ItemBoard extends StatelessWidget {
     required this.category,
     required this.onCategory,
     required this.scrollKey,
+    this.onSelect,
+    this.selectedId,
     super.key,
   });
   final ItemShelf shelf;
@@ -29,6 +31,8 @@ class ItemBoard extends StatelessWidget {
   final String? category;
   final ValueChanged<String> onCategory;
   final Key scrollKey;
+  final ValueChanged<ItemEntry>? onSelect;
+  final int? selectedId;
 
   @override
   Widget build(BuildContext context) {
@@ -125,12 +129,15 @@ class ItemBoard extends StatelessWidget {
                               final item? => _Tile(
                                 item,
                                 icon,
-                                onTap: () => showItem(
-                                  context,
-                                  item,
-                                  catalog: catalog,
-                                  kind: kind,
-                                ),
+                                active: selectedId == item.id,
+                                onTap: onSelect != null
+                                    ? () => onSelect!(item)
+                                    : () => showItem(
+                                        context,
+                                        item,
+                                        catalog: catalog,
+                                        kind: kind,
+                                      ),
                               ),
                               null => const SizedBox.shrink(),
                             },
@@ -262,7 +269,13 @@ class _BandHeading extends StatelessWidget {
 }
 
 class _Tile extends StatelessWidget {
-  const _Tile(this.item, this.size, {required this.onTap});
+  const _Tile(
+    this.item,
+    this.size, {
+    required this.onTap,
+    required this.active,
+  });
+  final bool active;
   final ItemEntry item;
   final double size;
   final VoidCallback onTap;
@@ -273,8 +286,11 @@ class _Tile extends StatelessWidget {
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: size >= 68 ? 4 : 2),
       child: Material(
-        color: color.withValues(alpha: .065),
-        borderRadius: BorderRadius.circular(14),
+        color: color.withValues(alpha: active ? .18 : .065),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: active ? BorderSide(color: color, width: 1.5) : BorderSide.none,
+        ),
         child: InkWell(
           key: ValueKey('item-${item.id}'),
           borderRadius: BorderRadius.circular(14),

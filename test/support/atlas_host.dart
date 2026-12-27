@@ -31,6 +31,7 @@ Future<AtlasState> openAtlas(
   DraftGateway? drafts,
   Future<int?> Function()? detect,
   Future<AppRelease?> Function()? checkRelease,
+  Future<WikiCheck> Function()? checkWiki,
   Future<bool> Function(Uri)? launch,
 }) async {
   tester.view.devicePixelRatio = 1;
@@ -48,6 +49,7 @@ Future<AtlasState> openAtlas(
     drafts: drafts,
     detectAccount: detect ?? () async => 42,
     checkRelease: checkRelease,
+    checkWiki: checkWiki,
     openArticle: launch,
   );
   addTearDown(desk.dispose);

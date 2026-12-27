@@ -4,6 +4,7 @@ import 'package:luma/src/atlas/item_shelf.dart';
 import 'package:luma/src/deadlock/query.dart';
 import 'package:luma/src/desk/game_labels.dart';
 import 'package:luma/src/desk/item_board.dart';
+import 'package:luma/src/desk/item_details.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/desk/widgets.dart';
 import 'package:luma/src/l10n/strings.dart';
@@ -33,6 +34,19 @@ class _BrowserState extends State<_Browser> {
   int _tier = 0;
   String? _category;
   bool _searching = false;
+  int? _selected;
+  int? _highlight;
+  int _selection = 0;
+
+  void _open(ItemEntry item) => setState(() {
+    _selected = _highlight = item.id;
+    _selection++;
+  });
+
+  void _close() => setState(() {
+    _selected = _highlight = null;
+  });
+
   String get _search => _text.text.trim();
 
   @override
@@ -42,6 +56,7 @@ class _BrowserState extends State<_Browser> {
   }
 
   void _selectKind(ItemKind kind) => setState(() {
+    _selected = _highlight = null;
     _kind = kind;
     _tier = 0;
     _category = null;
@@ -190,15 +205,49 @@ class _BrowserState extends State<_Browser> {
         _toolbar(shelf.count(_category), tiers),
         SizedBox(height: context.luma.gap),
         Expanded(
-          child: ItemBoard(
-            shelf: shelf,
-            catalog: catalog,
-            kind: _kind,
-            category: _category,
-            scrollKey: ValueKey((_kind, _tier, _category, _search)),
-            onCategory: (category) => setState(() {
-              _category = _category == category ? null : category;
-            }),
+          child: LumaResponsive(
+            select: (width) => width >= 836,
+            builder: (split) {
+              final item = catalog.byId[_selected];
+              final board = SelectionArea(
+                child: ItemBoard(
+                  shelf: shelf,
+                  catalog: catalog,
+                  kind: _kind,
+                  category: _category,
+                  selectedId: _highlight,
+                  onSelect: split ? _open : null,
+                  scrollKey: ValueKey((_kind, _tier, _category, _search)),
+                  onCategory: (category) => setState(() {
+                    _category = _category == category ? null : category;
+                  }),
+                ),
+              );
+              final panel = item == null
+                  ? null
+                  : ItemDetails(
+                      key: ValueKey((_selection, catalog)),
+                      item,
+                      catalog: catalog,
+                      kind: _kind,
+                      onClose: _close,
+                      onVisit: (id) => setState(() => _highlight = id),
+                    );
+              if (!split) return panel ?? board;
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(child: board),
+                  if (panel != null) ...[
+                    SizedBox(width: context.luma.gap),
+                    SizedBox(
+                      width: MediaQuery.textScalerOf(context).scale(398),
+                      child: panel,
+                    ),
+                  ],
+                ],
+              );
+            },
           ),
         ),
       ],

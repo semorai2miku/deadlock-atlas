@@ -3,6 +3,7 @@ import 'package:luma/src/atlas/catalog.dart';
 import 'package:luma/src/atlas/wiki.dart';
 import 'package:luma/src/desk/attribute_grid.dart';
 import 'package:luma/src/desk/item_visuals.dart';
+import 'package:luma/src/desk/mouse_back.dart';
 import 'package:luma/src/desk/skill_card.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/desk/widgets.dart';
@@ -12,7 +13,8 @@ import 'package:luma/src/l10n/strings.dart';
 import 'package:material_ui/material_ui.dart';
 
 class HeroDetails extends StatelessWidget {
-  const HeroDetails(this.hero, {super.key});
+  const HeroDetails(this.hero, {this.onClose, super.key});
+  final VoidCallback? onClose;
   final HeroEntry hero;
 
   @override
@@ -26,62 +28,86 @@ class HeroDetails extends StatelessWidget {
       Navigator.of(context).popUntil((route) => route.isFirst);
     }
 
-    return SelectionArea(
-      child: PageRouteFrame(
-        title: hero.name,
-        action: Row(
-          mainAxisSize: MainAxisSize.min,
+    final close = onClose;
+    final actions = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (article != null) ...[
+          WikiSourceButton(article),
+          const SizedBox(width: 6),
+        ],
+        if (MediaQuery.sizeOf(context).width < 480)
+          IconButton.filled(
+            tooltip: context.l10n.viewBuilds,
+            icon: const Icon(Icons.layers_outlined),
+            onPressed: builds,
+          )
+        else
+          FilledButton.icon(
+            icon: const Icon(Icons.layers_outlined),
+            label: Text(context.l10n.viewBuilds),
+            onPressed: builds,
+          ),
+      ],
+    );
+    final body = QueryView<ItemCatalog>(
+      query: desk.api.items(),
+      builder: (context, data, _) {
+        final catalog = data.value;
+        return ReadingPage(
+          key: PageStorageKey(('wiki-hero', hero.id)),
           children: [
-            if (article != null) ...[
-              WikiSourceButton(article),
-              const SizedBox(width: 6),
+            if (data.failure != null) SyncLine(data),
+            _Overview(hero, article, catalog.weapons[hero.weapon]),
+            gap,
+            Text(context.l10n.abilities, style: context.type.titleLarge),
+            gap,
+            if (hero.skills.isEmpty)
+              LumaPanel(child: Text(context.l10n.noAbilities)),
+            for (final (index, key) in hero.skills.indexed) ...[
+              if (catalog.byName[key] case final skill?)
+                SkillCard(skill, index + 1, book?.page(key), key: ValueKey(key))
+              else
+                LumaPanel(child: Text(context.l10n.missingAbility(index + 1))),
+              gap,
             ],
-            if (MediaQuery.sizeOf(context).width < 480)
-              IconButton.filled(
-                tooltip: context.l10n.viewBuilds,
-                icon: const Icon(Icons.layers_outlined),
-                onPressed: builds,
-              )
-            else
-              FilledButton.icon(
-                icon: const Icon(Icons.layers_outlined),
-                label: Text(context.l10n.viewBuilds),
-                onPressed: builds,
-              ),
           ],
-        ),
-        body: QueryView<ItemCatalog>(
-          query: desk.api.items(),
-          builder: (context, data, _) {
-            final catalog = data.value;
-            return ReadingPage(
-              children: [
-                if (data.failure != null) SyncLine(data),
-                _Overview(hero, article, catalog.weapons[hero.weapon]),
-                gap,
-                Text(context.l10n.abilities, style: context.type.titleLarge),
-                gap,
-                if (hero.skills.isEmpty)
-                  LumaPanel(child: Text(context.l10n.noAbilities)),
-                for (final (index, key) in hero.skills.indexed) ...[
-                  if (catalog.byName[key] case final skill?)
-                    SkillCard(
-                      skill,
-                      index + 1,
-                      book?.page(key),
-                      key: ValueKey(key),
-                    )
-                  else
-                    LumaPanel(
-                      child: Text(context.l10n.missingAbility(index + 1)),
-                    ),
-                  gap,
+        );
+      },
+    );
+    return SelectionArea(
+      child: close == null
+          ? PageRouteFrame(title: hero.name, action: actions, body: body)
+          : MouseBack(
+              onBack: close,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      IconButton(
+                        key: const Key('wiki-hero-close'),
+                        tooltip: context.l10n.allHeroesLabel,
+                        onPressed: close,
+                        icon: const Icon(Icons.arrow_back_rounded),
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          hero.name,
+                          style: context.type.titleLarge,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      actions,
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Expanded(child: body),
                 ],
-              ],
-            );
-          },
-        ),
-      ),
+              ),
+            ),
     );
   }
 }
@@ -101,7 +127,12 @@ class _OverviewState extends State<_Overview> {
   _Section? expanded;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LumaResponsive(
+    select: (width) => (narrow: width < 650, ample: width >= 1050),
+    builder: (layout) => _overview(context, layout.narrow, layout.ample),
+  );
+
+  Widget _overview(BuildContext context, bool narrow, bool ample) {
     final hero = widget.hero;
     final article = widget.article;
     final tags = [
@@ -118,13 +149,9 @@ class _OverviewState extends State<_Overview> {
       ),
       _ => const <PropertyLine>[],
     };
-    final narrow = MediaQuery.sizeOf(context).width < 650;
     final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
     final showSummary =
-        article != null &&
-        widget.weapon != null &&
-        MediaQuery.sizeOf(context).width >= 1050 * scale &&
-        scale <= 1.15;
+        article != null && widget.weapon != null && ample && scale <= 1.15;
     Widget toggle(_Section id, String text, IconData icon) => FilterChip(
       selected: expanded == id,
       showCheckmark: false,
@@ -236,11 +263,13 @@ class _InnateTraits extends StatelessWidget {
       children: [
         Icon(Icons.auto_awesome_rounded, size: 17, color: ink),
         const SizedBox(width: 7),
-        Text(
-          context.l10n.innate,
-          style: context.type.titleSmall?.copyWith(
-            color: ink,
-            fontWeight: FontWeight.bold,
+        Flexible(
+          child: Text(
+            context.l10n.innate,
+            style: context.type.titleSmall?.copyWith(
+              color: ink,
+              fontWeight: FontWeight.bold,
+            ),
           ),
         ),
       ],
@@ -261,9 +290,15 @@ class _InnateTraits extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Padding(padding: const EdgeInsets.only(top: 2), child: label),
+              Flexible(
+                flex: 2,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: label,
+                ),
+              ),
               const SizedBox(width: 20),
-              Expanded(child: body),
+              Expanded(flex: 7, child: body),
             ],
           ),
       ],

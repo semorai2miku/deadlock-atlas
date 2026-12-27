@@ -5,8 +5,9 @@ import 'package:material_ui/material_ui.dart';
 
 /// 只在用户点击时打开浏览器。条目链接精确到本次中文整理所用的修订。
 class WikiSourceButton extends StatelessWidget {
-  const WikiSourceButton(this.article, {super.key});
-  final WikiPage article;
+  WikiSourceButton(WikiPage article, {super.key}) : sources = [article];
+  const WikiSourceButton.multiple(this.sources, {super.key});
+  final List<WikiPage> sources;
 
   @override
   Widget build(BuildContext context) => IconButton(
@@ -25,7 +26,13 @@ class WikiSourceButton extends StatelessWidget {
               Text(context.l10n.wikiAttribution),
               const SizedBox(height: 12),
               for (final (text, uri) in [
-                (context.l10n.readSource, article.original),
+                for (final source in sources)
+                  (
+                    sources.length == 1
+                        ? context.l10n.readSource
+                        : source.title,
+                    source.original,
+                  ),
                 ('CC BY-NC-SA 4.0', WikiPage.license),
               ])
                 TextButton.icon(

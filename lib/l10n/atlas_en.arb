@@ -679,5 +679,17 @@
   "thirdPartyLicenses": "Third-party notices",
   "authorAccount": "By {name}",
   "wikiData": "WIKI content",
-  "releaseRecord": "Release history"
+  "releaseRecord": "Release history",
+  "wikiCombat": "Combat",
+  "wikiMap": "Map",
+  "wikiMatch": "Modes",
+  "wikiTopicSearch": "Search this section",
+  "wikiNoMatches": "No matching articles",
+  "wikiRefresh": "Refresh WIKI",
+  "wikiMissing": "No local articles",
+  "wikiUpdated": "WIKI updated",
+  "wikiCurrent": "WIKI is up to date",
+  "wikiFailed": "Could not update WIKI",
+  "wikiNavigation": "Choose a topic",
+  "allHeroesLabel": "All heroes"
 }
