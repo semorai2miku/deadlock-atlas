@@ -26,6 +26,25 @@ AppRelease release(String version) => AppRelease.fromJson({
   ],
 })!;
 
+class _Transfer implements SetupTransfer {
+  final completion = Completer<void>();
+  int calls = 0;
+  bool cancelled = false;
+
+  @override
+  Future<void> install(
+    AppRelease release,
+    void Function(double? progress) report,
+  ) async {
+    calls++;
+    report(0.4);
+    await completion.future;
+  }
+
+  @override
+  void cancel() => cancelled = true;
+}
+
 void main() {
   const installed = '1.2.3';
   const current = ReleaseVersion(1, 2, 3);
@@ -104,6 +123,45 @@ void main() {
     );
   }
 
+  testWidgets('已安装版需手动启动更新，可取消，校验失败允许重试', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    final transfers = <_Transfer>[];
+    final desk = await openAtlas(
+      tester,
+      installed: installed,
+      checkRelease: () async => next,
+      setupTransfer: () {
+        final job = _Transfer();
+        transfers.add(job);
+        return job;
+      },
+      launch: (url) =>
+          throw StateError('An in-place update must not open a browser'),
+    );
+    expect(transfers, isEmpty);
+    await tap(tester, 'release-update');
+    expect(transfers.single.calls, 1);
+    expect(find.byKey(const Key('setup-progress')), findsOneWidget);
+    await tester.tap(find.text('取消'));
+    await tester.pumpAndSettle();
+    expect(transfers.single.cancelled, isTrue);
+    transfers.single.completion.complete();
+    desk.select(Section.about);
+    await tester.pumpAndSettle();
+    await tap(tester, 'about-check');
+    await tap(tester, 'release-update');
+    transfers.last.completion.completeError(SetupFailure.invalid);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('校验失败'), findsOneWidget);
+    await tester.tap(find.text('重试'));
+    await tester.pumpAndSettle();
+    transfers.last.completion.complete();
+    await tester.pumpAndSettle();
+    expect(transfers.length, 3);
+    expect(find.byKey(const Key('setup-progress')), findsNothing);
+  });
+
   testWidgets('启动只检查一次，忽略后写入本地，手动检查依然可用', (tester) async {
     var calls = 0;
     final prefs = MemoryPreferences();
@@ -128,7 +186,8 @@ void main() {
     expect(calls, 1);
     await tap(tester, 'about-check');
     expect(calls, 2);
-    expect(find.text('下载 Setup'), findsOneWidget);
+    expect(find.byKey(const Key('release-update')), findsOneWidget);
+    expect(find.text('下载 ZIP'), findsNothing);
     expect(links, isEmpty);
   });
 

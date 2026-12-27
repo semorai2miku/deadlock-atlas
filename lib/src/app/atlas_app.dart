@@ -6,6 +6,7 @@ import 'package:luma/luma_ui.dart';
 import 'package:luma/src/app/appearance_controller.dart';
 import 'package:luma/src/app/maintenance_exit.dart';
 import 'package:luma/src/app/providers.dart';
+import 'package:luma/src/app/setup_transfer.dart';
 import 'package:luma/src/app/steam_account.dart';
 import 'package:luma/src/app/steam_draft.dart';
 import 'package:luma/src/app/theme_transition.dart';
@@ -54,10 +55,13 @@ final atlasProvider = Provider<AtlasState>((ref) {
     ),
     local: LocalLibrary(preferences),
     checkWiki: () => wiki.check(manual: true),
-    detectAccount: detectSteamAccount,
+    detectAccount: WindowsDesktop.available ? detectSteamAccount : null,
     copyImage: WindowsDesktop.available ? WindowsDesktop.copyImage : null,
     drafts: SteamDraftGateway.current,
     checkRelease: ReleaseFeed(web, redirect: web.redirect).check,
+    setupTransfer: WindowsDesktop.installed
+        ? () => WindowsSetupTransfer(WindowsDesktop.startUpdate)
+        : null,
     openArticle: (uri) async =>
         (GameUpdate.allowed(uri) ||
             WikiPage.allowed(uri) ||

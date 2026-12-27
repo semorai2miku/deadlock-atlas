@@ -13,7 +13,7 @@ AppRelease _release(String version) => AppRelease.fromJson({
   'draft': false,
   'prerelease': false,
   'assets': [
-    for (final suffix in ['Setup-x64.exe', 'windows-x64.zip'])
+    for (final suffix in ['Setup-x64.exe', 'windows-x64.zip', 'android.apk'])
       {
         'name': 'Deadlock-Atlas-$version-$suffix',
         'size': 10,
@@ -81,7 +81,7 @@ void main() {
   });
 
   testWidgets(
-    '有更新须手动选择，支持两个 Windows 包，移动端隐藏 Windows 下载',
+    '确认更新后只提供当前平台的安装包，客户端不显示 ZIP',
     (tester) async {
       final opened = <Uri>[];
       final release = _release('20.5.10');
@@ -103,20 +103,24 @@ void main() {
 
       await check();
       expect(opened, isEmpty);
-      if (Theme.of(tester.element(find.byType(AlertDialog))).platform ==
-          TargetPlatform.windows) {
-        await tester.tap(find.text('下载 Setup'));
-        await tester.pumpAndSettle();
-        expect(opened.last, release.download(ReleaseFile.setup));
-        await check();
-        await tester.tap(find.text('下载 ZIP'));
-        await tester.pumpAndSettle();
-        expect(opened.last, release.download(ReleaseFile.archive));
-        await check();
-      } else {
-        expect(find.text('下载 Setup'), findsNothing);
-        expect(find.text('下载 ZIP'), findsNothing);
-      }
+      final android =
+          Theme.of(tester.element(find.byType(AlertDialog))).platform ==
+          TargetPlatform.android;
+      expect(find.text('下载 ZIP'), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('release-update')),
+          matching: find.text(android ? '下载 APK' : '更新'),
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const Key('release-update')));
+      await tester.pumpAndSettle();
+      expect(
+        opened.last,
+        release.download(android ? ReleaseFile.android : ReleaseFile.setup),
+      );
+      await check();
       await tester.tap(find.text('查看发布页'));
       await tester.pumpAndSettle();
       expect(opened.last, release.page);

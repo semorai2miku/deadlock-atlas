@@ -65,10 +65,11 @@ class AtlasState extends ChangeNotifier {
     required this.api,
     required this.local,
     required this.updates,
-    required this.detectAccount,
+    this.detectAccount,
     this.openArticle,
     this.copyImage,
     this.checkRelease,
+    this.setupTransfer,
     this.checkWiki,
     this.drafts,
   });
@@ -76,10 +77,11 @@ class AtlasState extends ChangeNotifier {
   final DraftGateway? drafts;
   final JournalController updates;
   final LocalLibrary local;
-  final Future<int?> Function() detectAccount;
+  final Future<int?> Function()? detectAccount;
   final Future<bool> Function(Uri)? openArticle;
   final Future<bool> Function(ui.Image)? copyImage;
   final Future<AppRelease?> Function()? checkRelease;
+  final SetupTransfer Function()? setupTransfer;
   late final releases = ReleaseController(local.store, checkRelease);
   final Future<WikiCheck> Function()? checkWiki;
   Library library = const Library();

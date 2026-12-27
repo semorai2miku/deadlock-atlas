@@ -11,6 +11,11 @@ import 'package:luma/src/desk/widgets.dart';
 import 'package:luma/src/l10n/strings.dart';
 import 'package:material_ui/material_ui.dart';
 
+bool get _supportsUpdates =>
+    !kIsWeb &&
+    (defaultTargetPlatform == TargetPlatform.windows ||
+        defaultTargetPlatform == TargetPlatform.android);
+
 class ReleaseCheck extends StatelessWidget {
   const ReleaseCheck({this.installed = appBuildName, super.key});
   final String? installed;
@@ -84,8 +89,7 @@ class _StartupReleaseState extends State<StartupRelease> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     final desk = AtlasScope.of(context);
-    if (kIsWeb ||
-        defaultTargetPlatform != TargetPlatform.windows ||
+    if (!_supportsUpdates ||
         !desk.ready ||
         widget.installed == null ||
         ModalRoute.isCurrentOf(context) != true) {
@@ -95,7 +99,7 @@ class _StartupReleaseState extends State<StartupRelease> {
   }
 
   void _schedule() {
-    if (kIsWeb || defaultTargetPlatform != TargetPlatform.windows) return;
+    if (!_supportsUpdates) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) unawaited(_check());
     });
@@ -146,7 +150,14 @@ Future<void> _offerRelease(
       final windows =
           !kIsWeb && defaultTargetPlatform == TargetPlatform.windows;
       final setup = windows && latest.files.contains(ReleaseFile.setup);
-      final zip = windows && latest.files.contains(ReleaseFile.archive);
+      final android =
+          !kIsWeb &&
+          defaultTargetPlatform == TargetPlatform.android &&
+          latest.files.contains(ReleaseFile.android);
+      final inPlace =
+          windows &&
+          desk.setupTransfer != null &&
+          (setup || latest.files.isEmpty);
       final tag = 'v${latest.version}';
       final t = dialog.l10n;
       final highlights = latest.highlights(english: dialog.isEnglish);
@@ -204,7 +215,7 @@ Future<void> _offerRelease(
                     ),
                   ),
               ],
-              if (setup || !automatic)
+              if (setup || android || inPlace || !automatic)
                 Align(
                   alignment: Alignment.centerLeft,
                   child: TextButton.icon(
@@ -233,27 +244,29 @@ Future<void> _offerRelease(
                     onPressed: () => Navigator.pop(dialog),
                     child: Text(automatic ? t.remindLater : t.close),
                   ),
-                  if (zip && !automatic)
-                    OutlinedButton(
-                      onPressed: () =>
-                          select(latest.download(ReleaseFile.archive)),
-                      child: Text(t.releaseArchive),
-                    ),
-                  if (setup || automatic)
+                  if (setup || android || inPlace || automatic)
                     FilledButton.icon(
                       key: const Key('release-update'),
-                      onPressed: () => select(
-                        setup
-                            ? latest.download(ReleaseFile.setup)
-                            : latest.page,
-                      ),
+                      onPressed: () {
+                        if (inPlace) {
+                          Navigator.pop(dialog, _Decision.install);
+                        } else if (android) {
+                          select(latest.download(ReleaseFile.android));
+                        } else if (setup) {
+                          select(latest.download(ReleaseFile.setup));
+                        } else {
+                          select(latest.page);
+                        }
+                      },
                       icon: Icon(
-                        setup
+                        setup || android || inPlace
                             ? Icons.download_rounded
                             : Icons.open_in_new_rounded,
                         size: 18,
                       ),
-                      label: Text(automatic ? t.updateNow : t.releaseInstaller),
+                      label: Text(
+                        !automatic && android ? t.downloadApk : t.updateNow,
+                      ),
                     ),
                 ],
               ),
@@ -269,9 +282,114 @@ Future<void> _offerRelease(
     } on Exception {
       if (context.mounted) notifyUser(context, context.l10n.saveError);
     }
+  } else if (result == _Decision.install && context.mounted) {
+    final page = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => _SetupDialog(latest, desk.setupTransfer!),
+    );
+    if (page == true && context.mounted) {
+      await openExternalLink(context, latest.page);
+    }
   } else if (result is Uri && context.mounted) {
     await openExternalLink(context, result);
   }
 }
 
-enum _Decision { ignore }
+enum _Decision { ignore, install }
+
+class _SetupDialog extends StatefulWidget {
+  const _SetupDialog(this.release, this.create);
+  final AppRelease release;
+  final SetupTransfer Function() create;
+
+  @override
+  State<_SetupDialog> createState() => _SetupDialogState();
+}
+
+class _SetupDialogState extends State<_SetupDialog> {
+  SetupTransfer? _active;
+  double? _progress;
+  SetupFailure? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_install());
+  }
+
+  Future<void> _install() async {
+    if (_active != null) return;
+    final job = widget.create();
+    setState(() {
+      _active = job;
+      _error = null;
+      _progress = null;
+    });
+    try {
+      await job.install(widget.release, (fraction) {
+        if (mounted && identical(job, _active) && fraction != _progress) {
+          setState(() => _progress = fraction);
+        }
+      });
+      if (!mounted || !identical(job, _active)) return;
+      _active = null;
+      Navigator.pop(context);
+    } on SetupFailure catch (error) {
+      if (!mounted || !identical(job, _active)) return;
+      setState(() {
+        _error = error;
+        _active = null;
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _active?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.l10n;
+    final verifying = _progress == 1 && _error == null;
+    return PopScope(
+      canPop: !verifying,
+      child: AlertDialog(
+        key: const Key('setup-progress'),
+        title: Text(switch (_error) {
+          SetupFailure.invalid => t.verifySetupError,
+          SetupFailure.launch => t.launchSetupError,
+          null => verifying ? t.verifyingSetup : t.downloadingSetup,
+          _ => t.downloadSetupError,
+        }),
+        content: _error == null
+            ? SizedBox(
+                width: 320,
+                child: LinearProgressIndicator(value: _progress),
+              )
+            : null,
+        actions: [
+          if (_error != null)
+            TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(t.releasePage),
+            ),
+          TextButton(
+            onPressed: verifying
+                ? null
+                : () {
+                    _active?.cancel();
+                    _active = null;
+                    Navigator.pop(context);
+                  },
+            child: Text(t.cancel),
+          ),
+          if (_error != null)
+            FilledButton(onPressed: _install, child: Text(t.retry)),
+        ],
+      ),
+    );
+  }
+}

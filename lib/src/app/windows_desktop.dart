@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
@@ -26,6 +27,21 @@ final class WindowsDesktop extends ValueNotifier<int> {
     final code = await _channel.invokeMethod<String>('installLanguage');
     return AppLanguage.values.asNameMap()[code];
   }
+
+  static bool get installed =>
+      available &&
+      File.fromUri(
+        File(Platform.resolvedExecutable).parent.uri.resolve('Uninstall.exe'),
+      ).existsSync();
+
+  static Future<bool> startUpdate(File file, Uri origin, String digest) async =>
+      installed &&
+      (await _channel.invokeMethod<bool>('installUpdate', [
+            file.path,
+            origin.toString(),
+            digest,
+          ]) ??
+          false);
 
   static Future<bool> copyImage(ui.Image image) async {
     final data = await image.toByteData(format: ui.ImageByteFormat.rawRgba);

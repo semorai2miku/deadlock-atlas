@@ -55,7 +55,7 @@ final class ReleaseVersion implements Comparable<ReleaseVersion> {
 
 enum ReleaseFile {
   setup('Setup-x64.exe'),
-  archive('windows-x64.zip');
+  android('android.apk');
 
   const ReleaseFile(this.suffix);
   final String suffix;
@@ -63,11 +63,22 @@ enum ReleaseFile {
 }
 
 final class AppRelease {
-  const AppRelease._(this.tag, this.version, this.files, [this.notes = '']);
+  const AppRelease._(
+    this.tag,
+    this.version,
+    this.files, [
+    this.notes = '',
+    this.setupSize,
+    this.setupDigest,
+  ]);
   final String tag;
   final ReleaseVersion version;
   final Set<ReleaseFile> files;
   final String notes;
+  final int? setupSize;
+  final String? setupDigest;
+  Uri get checksums =>
+      Uri.parse('${Project.releases}/download/$tag/SHA256SUMS.txt');
 
   /// A short native preview of the release highlights. Never interpret HTML
   /// or open a URL from the release body.
@@ -132,14 +143,47 @@ final class AppRelease {
                 when size > 0)
               name,
         };
+        final setup = assets
+            .whereType<Map<String, dynamic>>()
+            .where(
+              (asset) =>
+                  asset['name'] == ReleaseFile.setup.name(version) &&
+                  asset['state'] == 'uploaded',
+            )
+            .singleOrNull;
+        final hash = setup?['digest'];
+        final size = setup?['size'];
+        if (hash != null &&
+            (hash is! String ||
+                !RegExp(r'^sha256:[a-fA-F0-9]{64}$').hasMatch(hash))) {
+          throw const FormatException('Invalid installer digest');
+        }
         final body = value['body'];
         final notes = body is String && body.length <= 65536 ? body : '';
-        return AppRelease._(tag, version, {
-          for (final file in ReleaseFile.values)
-            if (names.contains(file.name(version))) file,
-        }, notes);
+        return AppRelease._(
+          tag,
+          version,
+          {
+            for (final file in ReleaseFile.values)
+              if (names.contains(file.name(version))) file,
+          },
+          notes,
+          size is int && size > 0 ? size : null,
+          hash is String ? hash.substring(7).toLowerCase() : null,
+        );
       }
     }
     throw const FormatException('Invalid release');
   }
 }
+
+/// One explicit update attempt. The caller owns the cancellation lifetime.
+abstract interface class SetupTransfer {
+  Future<void> install(
+    AppRelease release,
+    void Function(double? fraction) progress,
+  );
+  void cancel();
+}
+
+enum SetupFailure implements Exception { network, invalid, launch, cancelled }

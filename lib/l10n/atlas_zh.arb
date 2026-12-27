@@ -1486,8 +1486,6 @@
     }
   },
   "releasePage": "查看发布页",
-  "releaseInstaller": "下载 Setup",
-  "releaseArchive": "下载 ZIP",
   "aboutProject": "项目源码",
   "aboutComponents": "组件库源码",
   "authorProfile": "作者的 GitHub 主页",
@@ -1699,5 +1697,11 @@
   "fieldRouteLimit": "最多绘制 64 条路线",
   "noRecentGames": "暂无近期对局",
   "noHeroGames": "暂无英雄记录",
-  "emptySteamHistory": "完成对局并被收录后，战绩会显示在这里。"
+  "emptySteamHistory": "完成对局并被收录后，战绩会显示在这里。",
+  "downloadApk": "下载 APK",
+  "downloadingSetup": "正在下载更新",
+  "verifyingSetup": "正在校验安装包",
+  "verifySetupError": "安装包校验失败，请重新下载。",
+  "downloadSetupError": "无法下载更新，请检查网络。",
+  "launchSetupError": "无法启动安装程序。"
 }

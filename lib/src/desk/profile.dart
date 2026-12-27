@@ -64,7 +64,7 @@ class _LinkDialogState extends State<_LinkDialog> {
   @override
   void initState() {
     super.initState();
-    if (widget.detect) {
+    if (widget.detect && AtlasScope.read(context).detectAccount != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) unawaited(_detect());
       });
@@ -83,7 +83,7 @@ class _LinkDialogState extends State<_LinkDialog> {
       _busy = true;
       _problem = null;
     });
-    final id = await desk.detectAccount();
+    final id = await desk.detectAccount?.call();
     if (!mounted) return;
     setState(() {
       _busy = false;
@@ -134,14 +134,18 @@ class _LinkDialogState extends State<_LinkDialog> {
             children: [
               Text(context.l10n.accountConsent),
               const SizedBox(height: 18),
-              OutlinedButton.icon(
-                onPressed: _busy ? null : _detect,
-                icon: const Icon(Icons.desktop_windows_outlined),
-                label: Text(context.l10n.detectSteam),
-              ),
-              const SizedBox(height: 18),
+              if (AtlasScope.read(context).detectAccount != null) ...[
+                OutlinedButton.icon(
+                  onPressed: _busy ? null : _detect,
+                  icon: const Icon(Icons.desktop_windows_outlined),
+                  label: Text(context.l10n.detectSteam),
+                ),
+                const SizedBox(height: 18),
+              ],
               TextField(
                 controller: _id,
+                keyboardType: TextInputType.number,
+                textInputAction: TextInputAction.done,
                 enabled: !_busy,
                 autofocus: !widget.detect,
                 onChanged: (_) => setState(() {
@@ -246,15 +250,23 @@ class ProfilePage extends StatelessWidget {
                       spacing: 12,
                       runSpacing: 10,
                       children: [
-                        FilledButton.icon(
-                          onPressed: () => linkAccount(context, detect: true),
-                          icon: const Icon(Icons.desktop_windows_rounded),
-                          label: Text(context.l10n.detectSteam),
-                        ),
-                        OutlinedButton(
-                          onPressed: () => linkAccount(context),
-                          child: Text(context.l10n.typeId),
-                        ),
+                        if (AtlasScope.read(context).detectAccount != null)
+                          FilledButton.icon(
+                            onPressed: () => linkAccount(context, detect: true),
+                            icon: const Icon(Icons.desktop_windows_rounded),
+                            label: Text(context.l10n.detectSteam),
+                          ),
+                        if (AtlasScope.read(context).detectAccount == null)
+                          FilledButton.icon(
+                            onPressed: () => linkAccount(context),
+                            icon: const Icon(Icons.link_rounded),
+                            label: Text(context.l10n.linkAccount),
+                          )
+                        else
+                          OutlinedButton(
+                            onPressed: () => linkAccount(context),
+                            child: Text(context.l10n.typeId),
+                          ),
                       ],
                     ),
                   ],

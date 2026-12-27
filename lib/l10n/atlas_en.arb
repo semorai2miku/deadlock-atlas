@@ -660,8 +660,6 @@
   "releaseTitle": "Version {version} is available",
   "releaseLatest": "Latest stable version {version}",
   "releasePage": "View release",
-  "releaseInstaller": "Download Setup",
-  "releaseArchive": "Download ZIP",
   "aboutProject": "Project source",
   "aboutComponents": "UI library source",
   "authorProfile": "Author on GitHub",
@@ -852,5 +850,11 @@
   "fieldRouteLimit": "Up to 64 routes",
   "noRecentGames": "No recent matches",
   "noHeroGames": "No hero history",
-  "emptySteamHistory": "Your matches will appear here once they have been recorded."
+  "emptySteamHistory": "Your matches will appear here once they have been recorded.",
+  "downloadApk": "Download APK",
+  "downloadingSetup": "Downloading update",
+  "verifyingSetup": "Verifying installer",
+  "verifySetupError": "The installer could not be verified. Download it again.",
+  "downloadSetupError": "Could not download the update. Check your connection.",
+  "launchSetupError": "Could not open the installer."
 }

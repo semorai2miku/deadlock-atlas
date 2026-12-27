@@ -9,6 +9,7 @@
 
 #include "image_clipboard.h"
 #include "resource.h"
+#include "setup_launcher.h"
 
 namespace {
 using Value = flutter::EncodableValue;
@@ -102,6 +103,17 @@ DesktopControls::DesktopControls(HWND window, HWND view,
           result->Success(Value(accent_));
         } else if (call.method_name() == "installLanguage") {
           result->Success(InstallLanguage());
+        } else if (call.method_name() == "installUpdate") {
+          const auto* args = std::get_if<flutter::EncodableList>(call.arguments());
+          if (!args || args->size() != 3) {
+            result->Success(Value(false));
+            return;
+          }
+          const auto* path = std::get_if<std::string>(&args->at(0));
+          const auto* url = std::get_if<std::string>(&args->at(1));
+          const auto* hash = std::get_if<std::string>(&args->at(2));
+          result->Success(Value(path && url && hash &&
+              LaunchAtlasSetup(window_, *path, *url, *hash)));
         } else if (call.method_name() == "copyImage") {
           const auto* data = std::get_if<flutter::EncodableList>(call.arguments());
           if (!data || data->size() != 3) {
