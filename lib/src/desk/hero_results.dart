@@ -2,6 +2,7 @@ import 'package:luma/luma_ui.dart';
 import 'package:luma/src/atlas/matches.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/desk/widgets.dart';
+import 'package:luma/src/l10n/strings.dart';
 import 'package:material_ui/material_ui.dart';
 
 Future<void> showHeroResults(BuildContext context, MatchHistory history) async {
@@ -33,15 +34,15 @@ class _ResultsDialogState extends State<_ResultsDialog> {
         alignment: WrapAlignment.spaceBetween,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          const Text('常用英雄'),
+          Text(context.l10n.mostPlayed),
           LumaSelect<bool>(
             value: _all,
             width: 184,
             menuWidth: 210,
             options: const [true, false],
             label: (all) => all
-                ? '全部收录 (${history.games.length})'
-                : '近 ${history.recent.length} 场',
+                ? context.l10n.allHistory(history.games.length)
+                : context.l10n.lastGames(history.recent.length),
             onChanged: (value) => setState(() => _all = value),
           ),
         ],
@@ -60,7 +61,7 @@ class _ResultsDialogState extends State<_ResultsDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('关闭'),
+          child: Text(context.l10n.close),
         ),
       ],
     );
@@ -87,7 +88,11 @@ class HeroResultTile extends StatelessWidget {
               children: [
                 Text(desk.heroName(id), style: context.type.titleSmall),
                 Text(
-                  '${history.total} 场  ·  ${history.wins} 胜 ${history.losses} 负',
+                  context.l10n.historyResult(
+                    history.total,
+                    history.wins,
+                    history.losses,
+                  ),
                   style: context.type.bodySmall,
                 ),
               ],
@@ -96,7 +101,7 @@ class HeroResultTile extends StatelessWidget {
           Text(history.percentage, style: context.type.titleMedium),
           const SizedBox(width: 12),
           IconButton(
-            tooltip: '查看出装',
+            tooltip: context.l10n.viewBuilds,
             onPressed: onBuild ?? () => Navigator.pop(context, id),
             icon: const Icon(Icons.layers_outlined),
           ),

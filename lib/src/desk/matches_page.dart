@@ -3,12 +3,14 @@ import 'package:luma/src/atlas/battle_log.dart';
 import 'package:luma/src/atlas/matches.dart';
 import 'package:luma/src/atlas/reports.dart';
 import 'package:luma/src/desk/battle_history.dart';
+import 'package:luma/src/desk/game_labels.dart';
 import 'package:luma/src/desk/mouse_back.dart';
 import 'package:luma/src/desk/player_widgets.dart';
 import 'package:luma/src/desk/profile.dart';
 import 'package:luma/src/desk/report_page.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/desk/widgets.dart';
+import 'package:luma/src/l10n/strings.dart';
 import 'package:material_ui/material_ui.dart';
 
 class MatchesPage extends StatelessWidget {
@@ -28,7 +30,7 @@ class MatchesPage extends StatelessWidget {
             child: BattleHistory(
               account,
               key: ValueKey(account),
-              title: '玩家战绩',
+              title: context.l10n.playerMatches,
               onBack: state.openSearch,
               onViewed: state.remember,
               accountAction: linkPlayerAction(context, account),
@@ -66,7 +68,9 @@ class _SearchPageState extends State<_SearchPage> {
           RegExp(r'^\d+$').hasMatch(name) ||
           name.startsWith('[U:')) {
         setState(
-          () => _error = _match ? '请填写数字比赛号' : '请填写玩家昵称、好友代码或有效的 Steam ID',
+          () => _error = _match
+              ? context.l10n.enterMatchNumber
+              : context.l10n.enterPlayerDetails,
         );
         return;
       }
@@ -96,17 +100,17 @@ class _SearchPageState extends State<_SearchPage> {
     return ReadingPage(
       children: [
         PageHead(
-          '战绩查询',
+          context.l10n.matchSearch,
           trailing: mine == null
               ? TextButton.icon(
                   onPressed: () => state.select(Section.profile),
                   icon: const Icon(Icons.person_add_alt_rounded, size: 19),
-                  label: const Text('关联 Steam'),
+                  label: Text(context.l10n.linkSteam),
                 )
               : TextButton.icon(
                   onPressed: () => state.select(Section.profile),
                   icon: const Icon(Icons.person_outline_rounded),
-                  label: const Text('我的战绩'),
+                  label: Text(context.l10n.myMatches),
                 ),
         ),
         ClipRSuperellipse(
@@ -143,7 +147,7 @@ class _SearchPageState extends State<_SearchPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      _match ? '查找一场对局' : '查找玩家战绩',
+                      _match ? context.l10n.findMatch : context.l10n.findPlayer,
                       style: context.type.headlineMedium?.copyWith(
                         color: Colors.white,
                         fontWeight: FontWeight.w700,
@@ -191,10 +195,10 @@ class _SearchPageState extends State<_SearchPage> {
                                     border: InputBorder.none,
                                     focusedBorder: InputBorder.none,
                                     hintText: _match
-                                        ? '输入比赛号'
+                                        ? context.l10n.matchHint
                                         : compact
-                                        ? '玩家昵称或 ID'
-                                        : '玩家昵称、好友代码、Steam ID 或数字主页链接',
+                                        ? context.l10n.playerHint
+                                        : context.l10n.playerSearchHint,
                                     hintStyle: const TextStyle(
                                       color: Color(0xFF60728A),
                                       fontSize: 14,
@@ -212,7 +216,7 @@ class _SearchPageState extends State<_SearchPage> {
                                   backgroundColor: const Color(0xFF1764CF),
                                   foregroundColor: Colors.white,
                                 ),
-                                child: const Text('查询'),
+                                child: Text(context.l10n.lookUp),
                               ),
                             ],
                           ),
@@ -247,7 +251,11 @@ class _SearchPageState extends State<_SearchPage> {
                             foregroundColor: Colors.white,
                             padding: const EdgeInsets.symmetric(horizontal: 4),
                           ),
-                          label: Text(_match ? '切换到玩家查询' : '按比赛号查询'),
+                          label: Text(
+                            _match
+                                ? context.l10n.switchToPlayer
+                                : context.l10n.searchByMatchId,
+                          ),
                         ),
                         if (!_match)
                           TextButton.icon(
@@ -262,7 +270,7 @@ class _SearchPageState extends State<_SearchPage> {
                                 horizontal: 4,
                               ),
                             ),
-                            label: const Text('在哪里找 ID？'),
+                            label: Text(context.l10n.whereIsId),
                           ),
                       ],
                     ),
@@ -279,15 +287,17 @@ class _SearchPageState extends State<_SearchPage> {
             runSpacing: 5,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Text('最近查询', style: context.type.titleSmall),
+              Text(context.l10n.recentSearches, style: context.type.titleSmall),
               for (final id in recent)
                 InputChip(
                   label: Text('$id'),
                   onPressed: () => state.viewPlayer(id),
-                  deleteButtonTooltipMessage: '移除此记录',
+                  deleteButtonTooltipMessage: context.l10n.removeSearch,
                   onDeleted: () async {
                     final ok = await state.change((lib) => lib.forget(id));
-                    if (!ok && context.mounted) notifyUser(context, '未能移除查询记录');
+                    if (!ok && context.mounted) {
+                      notifyUser(context, context.l10n.searchRemoveError);
+                    }
                   },
                 ),
             ],
@@ -297,17 +307,17 @@ class _SearchPageState extends State<_SearchPage> {
         QueryView<List<MatchReport>>(
           query: state.api.latest(),
           builder: (context, data, reload) => LumaPanel(
-            title: '近期公开对局',
+            title: context.l10n.latestPublicMatches,
             trailing: IconButton(
               onPressed: data.refreshing ? null : reload,
-              tooltip: '更新公开对局',
+              tooltip: context.l10n.refreshPublicMatches,
               icon: const Icon(Icons.refresh_rounded, size: 21),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (data.value.isEmpty)
-                  const LumaStatus.empty(title: '暂时没有已收录的公开对局')
+                  LumaStatus.empty(title: context.l10n.emptyPublicMatches)
                 else
                   LumaGroup(
                     indent: 0,
@@ -321,7 +331,7 @@ class _SearchPageState extends State<_SearchPage> {
             ),
           ),
           fallback: (context, error, reload) => LumaPanel(
-            title: '近期公开对局',
+            title: context.l10n.latestPublicMatches,
             child: error == null
                 ? const LinearProgressIndicator()
                 : LumaStatus.failure(
@@ -384,7 +394,7 @@ class PublicMatchTile extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '#${report.id}  ·  ${report.mode}  ·  ${durationText(report.seconds)}',
+                        '#${report.id}  ·  ${context.l10n.matchMode(report.kind)}  ·  ${durationText(report.seconds)}',
                         style: context.type.titleSmall,
                       ),
                       if (small)
@@ -419,7 +429,7 @@ class PublicMatchTile extends StatelessWidget {
                 SizedBox(
                   width: 102,
                   child: Text(
-                    '${report.mode}  ${durationText(report.seconds)}',
+                    '${context.l10n.matchMode(report.kind)}  ${durationText(report.seconds)}',
                     textAlign: TextAlign.end,
                     style: context.type.bodySmall,
                   ),
@@ -442,7 +452,11 @@ class _NameResults extends StatelessWidget {
   Widget build(BuildContext context) {
     final desk = AtlasScope.read(context);
     return AlertDialog(
-      title: Text('搜索“$name”', maxLines: 2, overflow: TextOverflow.ellipsis),
+      title: Text(
+        context.l10n.searchTitle(name),
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+      ),
       content: SizedBox(
         width: 475,
         height: 420,
@@ -451,14 +465,14 @@ class _NameResults extends StatelessWidget {
           builder: (context, data, _) {
             final results = data.value.entries.toList();
             if (results.isEmpty) {
-              return const LumaStatus.empty(title: '未找到玩家');
+              return LumaStatus.empty(title: context.l10n.noPlayers);
             }
             return ListView.builder(
               itemCount: results.length,
               itemBuilder: (context, i) {
                 final result = results[i];
                 final title = result.value.name.isEmpty
-                    ? '玩家 ${result.key}'
+                    ? context.l10n.playerNumber(result.key)
                     : result.value.name;
                 return ListTile(
                   key: ValueKey('candidate-${result.key}'),
@@ -473,7 +487,7 @@ class _NameResults extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  subtitle: Text('好友代码  ${result.key}'),
+                  subtitle: Text(context.l10n.friendCode(result.key)),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () => Navigator.of(context).pop(result.key),
                 );
@@ -485,7 +499,7 @@ class _NameResults extends StatelessWidget {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('取消'),
+          child: Text(context.l10n.cancel),
         ),
       ],
     );

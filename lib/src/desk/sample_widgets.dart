@@ -2,6 +2,7 @@ import 'package:luma/luma_ui.dart';
 import 'package:luma/src/atlas/statistics.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/desk/widgets.dart';
+import 'package:luma/src/l10n/strings.dart';
 import 'package:material_ui/material_ui.dart';
 
 class PeriodChoice extends StatelessWidget {
@@ -11,25 +12,25 @@ class PeriodChoice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Tooltip(
-    message: '按 UTC 自然日统计，包含今天',
+    message: context.l10n.sampleDays,
     child: LumaSelect<int>(
       key: const Key('sample-days'),
       value: period.days,
-      width: 108,
+      width: context.isEnglish ? 145 : 108,
       options: const [7, 30],
-      label: (days) => '近 $days 天',
+      label: (days) => context.l10n.recentDays(days),
       onChanged: (days) => onChanged(SampleWindow(days: days)),
     ),
   );
 }
 
 extension MetricLabel on HeroOrder {
-  String get label => switch (this) {
-    HeroOrder.winRate => '胜率',
-    HeroOrder.matches => '出场次数',
+  String label(BuildContext context) => switch (this) {
+    HeroOrder.winRate => context.l10n.winRate,
+    HeroOrder.matches => context.l10n.picks,
     HeroOrder.kda => 'KDA',
-    HeroOrder.damage => '场均伤害',
-    HeroOrder.souls => '场均经济',
+    HeroOrder.damage => context.l10n.avgDamage,
+    HeroOrder.souls => context.l10n.avgSouls,
   };
 
   String format(HeroSample row) => switch (this) {
@@ -99,8 +100,10 @@ class HeroStanding extends StatelessWidget {
                     ),
                     Text(
                       order == HeroOrder.matches
-                          ? '胜率 ${sample.results.percentage}'
-                          : '${amount(sample.results.total)} 场',
+                          ? context.l10n.rateValue(sample.results.percentage)
+                          : context.l10n.playedValue(
+                              amount(sample.results.total),
+                            ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: context.type.bodySmall,

@@ -97,5 +97,713 @@
   "updating": "正在更新",
   "invalidIcon": "图标数据无效",
   "allHeroes": "全部英雄",
-  "searchHero": "搜索英雄或拼音"
+  "searchHero": "搜索英雄或拼音",
+  "profileOverview": "个人概览",
+  "recentMatches": "最近对局",
+  "heroWinRates": "英雄胜率",
+  "savedBuilds": "收藏出装",
+  "patchNotes": "更新日志",
+  "mostPlayed": "常用英雄",
+  "quickSearch": "快捷搜索",
+  "publicMatches": "公开对局",
+  "layoutNotSaved": "保存布局失败，已保留当前草稿",
+  "searchShortcut": "快速搜索  Ctrl K",
+  "restoreDefault": "恢复默认",
+  "addWidget": "添加组件",
+  "cancelEditing": "取消编辑",
+  "saveLayout": "保存布局",
+  "editHome": "编辑首页",
+  "addWidgetHelp": "点击右上角的 + 添加组件",
+  "addHomeWidget": "添加首页组件",
+  "halfWidth": "改为并排",
+  "fullWidth": "占满一行",
+  "moveUp": "上移{title}",
+  "@moveUp": {
+    "placeholders": {
+      "title": {
+        "type": "Object"
+      }
+    }
+  },
+  "moveDown": "下移{title}",
+  "@moveDown": {
+    "placeholders": {
+      "title": {
+        "type": "Object"
+      }
+    }
+  },
+  "removeWidget": "移除{title}",
+  "@removeWidget": {
+    "placeholders": {
+      "title": {
+        "type": "Object"
+      }
+    }
+  },
+  "viewMore": "查看更多{title}",
+  "@viewMore": {
+    "placeholders": {
+      "title": {
+        "type": "Object"
+      }
+    }
+  },
+  "noPublicHistory": "暂无公开战绩",
+  "noAvailableMatches": "暂时没有可用的对局",
+  "latestPublicMatches": "近期公开对局",
+  "openMyHistory": "打开我的战绩",
+  "steamNotLinked": "未关联 Steam",
+  "noStats": "暂无统计",
+  "noSavedBuilds": "还没有收藏的出装",
+  "browseCommunity": "浏览社区出装",
+  "searchPlayerOrMatch": "查找玩家或对局",
+  "myMatches": "我的战绩",
+  "linkSteam": "关联 Steam",
+  "playerMatches": "玩家战绩",
+  "enterMatchNumber": "请填写数字比赛号",
+  "enterPlayerDetails": "请填写玩家昵称、好友代码或有效的 Steam ID",
+  "matchSearch": "战绩查询",
+  "findMatch": "查找一场对局",
+  "findPlayer": "查找玩家战绩",
+  "matchHint": "输入比赛号",
+  "playerHint": "玩家昵称或 ID",
+  "playerSearchHint": "玩家昵称、好友代码、Steam ID 或数字主页链接",
+  "lookUp": "查询",
+  "switchToPlayer": "切换到玩家查询",
+  "searchByMatchId": "按比赛号查询",
+  "whereIsId": "在哪里找 ID？",
+  "recentSearches": "最近查询",
+  "removeSearch": "移除此记录",
+  "searchRemoveError": "未能移除查询记录",
+  "refreshPublicMatches": "更新公开对局",
+  "emptyPublicMatches": "暂时没有已收录的公开对局",
+  "noPlayers": "未找到玩家",
+  "searchTitle": "搜索“{name}”",
+  "@searchTitle": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "playerNumber": "玩家 {id}",
+  "@playerNumber": {
+    "placeholders": {
+      "id": {
+        "type": "Object"
+      }
+    }
+  },
+  "friendCode": "好友代码  {id}",
+  "@friendCode": {
+    "placeholders": {
+      "id": {
+        "type": "Object"
+      }
+    }
+  },
+  "playerSearching": "正在查询",
+  "checkingRank": "查询段位中",
+  "rankUnavailable": "段位暂不可用",
+  "copySteamId": "复制 Steam ID",
+  "steamIdCopied": "Steam ID 已复制",
+  "percentileHelp": "百分位按已收录的定级玩家计算，不含同段位玩家",
+  "ladderRank": "天梯段位",
+  "mostRecentRank": "最近天梯记录  {date}",
+  "@mostRecentRank": {
+    "placeholders": {
+      "date": {
+        "type": "Object"
+      }
+    }
+  },
+  "abovePlayers": "超过 {value}% 的玩家",
+  "@abovePlayers": {
+    "placeholders": {
+      "value": {
+        "type": "Object"
+      }
+    }
+  },
+  "rankMovement": "最近 {games} 场有段位记录的天梯对局\n{first} → {last}",
+  "@rankMovement": {
+    "placeholders": {
+      "games": {
+        "type": "int"
+      },
+      "first": {
+        "type": "Object"
+      },
+      "last": {
+        "type": "Object"
+      }
+    }
+  },
+  "latestArrow": "最新 →",
+  "findSteamId": "如何找到 Steam ID？",
+  "findIdDetails": "打开 Steam 的「好友 → 添加好友」，复制你的数字好友代码。\n\n也可以在 Steam 的「账户明细」里复制 17 位 Steam ID，或粘贴带有 /profiles/ 和数字的个人主页链接。\n\n自定义昵称链接不能用来查询。",
+  "gotIt": "知道了",
+  "linkThisPlayer": "关联为我的角色",
+  "steamNotFound": "未识别到登录中的 Steam。请先在 Steam 登录，或手动填写好友代码。",
+  "enterSteamId": "请输入有效的 Steam 数字 ID、好友代码或数字主页链接",
+  "saveDeviceError": "保存失败，请检查本地存储后重试",
+  "linkAccount": "关联 Steam 账号",
+  "changeLink": "更换关联账号",
+  "accountConsent": "确认后将向 Deadlock API 提交该账号的数字 ID。",
+  "detectSteam": "识别本机 Steam",
+  "idOrCode": "Steam ID 或好友代码",
+  "findId": "如何找到 ID",
+  "checkLocalAccount": "请核对本机 Steam 账号",
+  "checkNewAccount": "请核对待关联账号",
+  "confirmLink": "确认关联",
+  "myProfile": "我的角色",
+  "linkYourAccount": "关联你的 Steam 账号",
+  "typeId": "手动填写 ID",
+  "unlinkQuestion": "解除本机关联？",
+  "unlinkDescription": "之后不再自动查询该玩家。已保存的出装不会被删除，战绩缓存可在设置中清理。",
+  "unlink": "解除关联",
+  "unlinked": "已解除关联",
+  "cannotSave": "未能保存更改",
+  "manageAccount": "账号管理",
+  "changeAccount": "更换账号",
+  "linkedAccount": "已关联到本机 · {id}",
+  "@linkedAccount": {
+    "placeholders": {
+      "id": {
+        "type": "Object"
+      }
+    }
+  },
+  "accountInfo": "好友代码   {id}\nSteam ID    {steam}",
+  "@accountInfo": {
+    "placeholders": {
+      "id": {
+        "type": "Object"
+      },
+      "steam": {
+        "type": "Object"
+      }
+    }
+  },
+  "replaceAccount": "确认后将替换当前关联的 {id}。",
+  "@replaceAccount": {
+    "placeholders": {
+      "id": {
+        "type": "Object"
+      }
+    }
+  },
+  "allModes": "全部模式",
+  "previousPage": "上一页",
+  "nextPage": "下一页",
+  "gameCount": "共 {total} 场",
+  "@gameCount": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "pageSize": "{n} 场 / 页",
+  "@pageSize": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "pageLabel": "第 {n} 页",
+  "@pageLabel": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "pageInput": "输入页码，按回车跳转",
+  "pageRange": "输入页码，按回车跳转（1–{count}）",
+  "@pageRange": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pageNumber": "页码",
+  "page": "页",
+  "goToPage": "跳转到指定页",
+  "loadingHistory": "正在读取战绩",
+  "backToSearch": "返回查询",
+  "refreshHistory": "刷新战绩",
+  "noFilteredMatches": "没有符合条件的对局",
+  "searchAgain": "重新查询",
+  "resetFilters": "清空筛选",
+  "winRate": "胜率",
+  "overallWinRate": "整体胜率",
+  "overallKda": "综合 KDA",
+  "kdaHelp": "按战绩完整且胜负明确的比赛计算\n总击杀与助攻之和 ÷ 总死亡，零死亡按 1 计",
+  "matchCount": "对局场次",
+  "knownMatches": "收录场次",
+  "winRateHelp": "{wins} 胜 {losses} 负\n胜负明确的 {games} 场计入胜率",
+  "@winRateHelp": {
+    "placeholders": {
+      "wins": {
+        "type": "int"
+      },
+      "losses": {
+        "type": "int"
+      },
+      "games": {
+        "type": "int"
+      }
+    }
+  },
+  "countHelp": "当前范围内的公开对局，按比赛号去重\n包括 {count} 场未计入胜率的对局",
+  "@countHelp": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "justNow": "刚刚",
+  "shortWin": "胜",
+  "shortLoss": "负",
+  "hero": "英雄",
+  "kdaLabel": "击杀 / 死亡 / 助攻",
+  "damage": "伤害",
+  "damageHelp": "对玩家造成的伤害",
+  "objectDamage": "目标伤害",
+  "objectDamageHelp": "对目标造成的伤害",
+  "netWorth": "经济",
+  "accuracy": "命中",
+  "accuracyHelp": "命中次数 ÷ 射击次数",
+  "headshot": "爆头",
+  "headshotHelp": "命中英雄头部的子弹 ÷ 命中英雄的子弹",
+  "duration": "时长",
+  "mode": "模式",
+  "time": "时间",
+  "battlePartial": "部分战斗数据未更新 · {message}",
+  "@battlePartial": {
+    "placeholders": {
+      "message": {
+        "type": "Object"
+      }
+    }
+  },
+  "hoursAgo": "{n} 小时前",
+  "@hoursAgo": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "minutesAgo": "{n} 分钟前",
+  "@minutesAgo": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "allHistory": "全部收录 ({count})",
+  "@allHistory": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lastGames": "近 {n} 场",
+  "@lastGames": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "historyResult": "{total} 场  ·  {wins} 胜 {losses} 负",
+  "@historyResult": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      },
+      "wins": {
+        "type": "int"
+      },
+      "losses": {
+        "type": "int"
+      }
+    }
+  },
+  "recentWinRate": "近 {count} 场胜率",
+  "@recentWinRate": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "winsOnly": "{wins} 胜",
+  "@winsOnly": {
+    "placeholders": {
+      "wins": {
+        "type": "int"
+      }
+    }
+  },
+  "lossesOnly": "{losses} 负",
+  "@lossesOnly": {
+    "placeholders": {
+      "losses": {
+        "type": "int"
+      }
+    }
+  },
+  "recentRecord": "近 {total} 场胜率  {rate}  ·  {wins} 胜 {losses} 负",
+  "@recentRecord": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      },
+      "rate": {
+        "type": "Object"
+      },
+      "wins": {
+        "type": "int"
+      },
+      "losses": {
+        "type": "int"
+      }
+    }
+  },
+  "viewBuilds": "查看出装",
+  "heroNumber": "英雄 #{id}",
+  "@heroNumber": {
+    "placeholders": {
+      "id": {
+        "type": "Object"
+      }
+    }
+  },
+  "retrySeconds": "查询频繁，约 {seconds} 秒后可重试",
+  "@retrySeconds": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "lastSynced": "{message} · 上次同步 {time}",
+  "@lastSynced": {
+    "placeholders": {
+      "message": {
+        "type": "Object"
+      },
+      "time": {
+        "type": "Object"
+      }
+    }
+  },
+  "ranked": "天梯",
+  "casual": "匹配",
+  "brawl": "乱斗",
+  "customGame": "私人大厅",
+  "bots": "人机",
+  "other": "其他",
+  "standard": "常规 6v6",
+  "victory": "胜利",
+  "defeat": "失败",
+  "unscored": "未计分",
+  "unknownOutcome": "结果未知",
+  "allRanks": "全部段位",
+  "atLeastRank": "{rank}及以上",
+  "@atLeastRank": {
+    "placeholders": {
+      "rank": {
+        "type": "Object"
+      }
+    }
+  },
+  "rankNone": "暂无记录",
+  "rankNumber": "段位 {tier}",
+  "@rankNumber": {
+    "placeholders": {
+      "tier": {
+        "type": "Object"
+      }
+    }
+  },
+  "initiate": "新人",
+  "seeker": "行者",
+  "alchemist": "侍从",
+  "arcanist": "近卫",
+  "ritualist": "秘士",
+  "emissary": "侍祭",
+  "archon": "密使",
+  "oracle": "神谕者",
+  "phantom": "幽虚影",
+  "ascendant": "凌世君",
+  "eternus": "不朽之星",
+  "heroStats": "英雄数据",
+  "refreshStats": "刷新统计",
+  "filterHeroes": "筛选英雄",
+  "noSamples": "这个版本和段位暂无样本",
+  "noFilteredHeroes": "没有符合条件的英雄",
+  "all": "全部",
+  "itemUsage": "装备使用率",
+  "searchGear": "查找装备",
+  "weapon": "武器",
+  "vitality": "活力",
+  "spirit": "元灵",
+  "sortWinRate": "按胜率",
+  "sortUsage": "按使用率",
+  "emptyGear": "没有符合条件的装备",
+  "viewHeroRanking": "查看英雄排行",
+  "gamesWins": "{played} 场  ·  {victories} 胜",
+  "@gamesWins": {
+    "placeholders": {
+      "played": {
+        "type": "Object"
+      },
+      "victories": {
+        "type": "Object"
+      }
+    }
+  },
+  "gamesWinRate": "{played} 场  ·  胜率 {rate}",
+  "@gamesWinRate": {
+    "placeholders": {
+      "played": {
+        "type": "Object"
+      },
+      "rate": {
+        "type": "Object"
+      }
+    }
+  },
+  "avgBoughtAt": "平均购买 {time}",
+  "@avgBoughtAt": {
+    "placeholders": {
+      "time": {
+        "type": "Object"
+      }
+    }
+  },
+  "sampleDays": "按 UTC 自然日统计，包含今天",
+  "recentDays": "近 {days} 天",
+  "@recentDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "picks": "出场次数",
+  "avgDamage": "场均伤害",
+  "avgSouls": "场均经济",
+  "rateValue": "胜率 {value}",
+  "@rateValue": {
+    "placeholders": {
+      "value": {
+        "type": "Object"
+      }
+    }
+  },
+  "playedValue": "{value} 场",
+  "@playedValue": {
+    "placeholders": {
+      "value": {
+        "type": "Object"
+      }
+    }
+  },
+  "untilNow": "至今",
+  "untilDate": "至 {date}",
+  "@untilDate": {
+    "placeholders": {
+      "date": {
+        "type": "Object"
+      }
+    }
+  },
+  "cachedPatchLead": "缓存版本 · ",
+  "patchNotKnown": "暂时无法确定版本",
+  "patchOld": "该版本已不在近期更新列表中",
+  "patchFrom": "{date} 开始统计",
+  "@patchFrom": {
+    "placeholders": {
+      "date": {
+        "type": "Object"
+      }
+    }
+  },
+  "refreshPatches": "刷新版本",
+  "choosePatch": "选择游戏版本",
+  "currentPatchLead": "当前版本  ·  ",
+  "filterPatchRank": "筛选版本与段位",
+  "patchDateLabel": "游戏版本  ·  {date}",
+  "@patchDateLabel": {
+    "placeholders": {
+      "date": {
+        "type": "Object"
+      }
+    }
+  },
+  "rankLead": "段位  ·  ",
+  "currentPatch": "当前版本",
+  "cachedPatch": "缓存版本",
+  "patchOn": "{date} 版本",
+  "@patchOn": {
+    "placeholders": {
+      "date": {
+        "type": "Object"
+      }
+    }
+  },
+  "rankHelp": "按双方队伍的平均段位筛选，含未定级对局",
+  "customRange": "自选区间",
+  "minRank": "最低段位",
+  "maxRank": "最高段位",
+  "matchRank": "对局段位",
+  "rangeBetween": "{low} 至 {high}",
+  "@rangeBetween": {
+    "placeholders": {
+      "low": {
+        "type": "Object"
+      },
+      "high": {
+        "type": "Object"
+      }
+    }
+  },
+  "loadingHeroes": "正在获取英雄列表，请稍后再试",
+  "noSeasons": "暂无可用的天梯赛季",
+  "rankingsTitle": "玩家排行",
+  "refreshRankings": "刷新排行",
+  "searchRanking": "本页昵称或 ID",
+  "rankingsIncomplete": "本页尚未查完",
+  "noSeasonPlayers": "该赛季暂无符合条件的玩家",
+  "noRankings": "本页没有排名",
+  "loadingRankings": "正在读取玩家排行",
+  "worldwide": "全球",
+  "heroRanking": "英雄排行",
+  "rankedRanking": "全局段位",
+  "allRegions": "全部地区",
+  "keepLooking": "继续查找",
+  "firstPage": "返回第一页",
+  "areaRanking": "{area}排行",
+  "@areaRanking": {
+    "placeholders": {
+      "area": {
+        "type": "Object"
+      }
+    }
+  },
+  "positionRange": "{area} {first}–{end} 名",
+  "@positionRange": {
+    "placeholders": {
+      "area": {
+        "type": "Object"
+      },
+      "first": {
+        "type": "Object"
+      },
+      "end": {
+        "type": "Object"
+      }
+    }
+  },
+  "rankingProgress": "已核对 {checked} 人 · 本页 {current}/{limit}",
+  "@rankingProgress": {
+    "placeholders": {
+      "checked": {
+        "type": "Object"
+      },
+      "current": {
+        "type": "Object"
+      },
+      "limit": {
+        "type": "Object"
+      }
+    }
+  },
+  "profileData": "玩家资料",
+  "region": "地区",
+  "results": "胜负统计",
+  "findingPlayers": "正在查找玩家",
+  "noRankedPlayers": "榜内没有匹配的玩家",
+  "rankingSyncError": "{what}暂未同步，可刷新排行重试",
+  "@rankingSyncError": {
+    "placeholders": {
+      "what": {
+        "type": "Object"
+      }
+    }
+  },
+  "player": "玩家",
+  "rank": "段位",
+  "rankPoints": "段位积分",
+  "heroGames": "英雄场次",
+  "games": "场次",
+  "winLoss": "胜 / 负",
+  "netWins": "净胜",
+  "me": "我",
+  "rankProgress": "段内积分 {current}{limit}",
+  "@rankProgress": {
+    "placeholders": {
+      "current": {
+        "type": "Object"
+      },
+      "limit": {
+        "type": "Object"
+      }
+    }
+  },
+  "rankWithScore": "{rank} · {score} 分",
+  "@rankWithScore": {
+    "placeholders": {
+      "rank": {
+        "type": "Object"
+      },
+      "score": {
+        "type": "Object"
+      }
+    }
+  },
+  "record": "{wins} 胜 {losses} 负",
+  "@record": {
+    "placeholders": {
+      "wins": {
+        "type": "int"
+      },
+      "losses": {
+        "type": "int"
+      }
+    }
+  },
+  "netValue": "净胜 {value}",
+  "@netValue": {
+    "placeholders": {
+      "value": {
+        "type": "Object"
+      }
+    }
+  },
+  "asia": "亚洲",
+  "europe": "欧洲",
+  "northAmerica": "北美",
+  "southAmerica": "南美",
+  "oceania": "大洋洲",
+  "africa": "非洲",
+  "testSeason": "测试赛季 {number}",
+  "@testSeason": {
+    "placeholders": {
+      "number": {
+        "type": "Object"
+      }
+    }
+  }
 }

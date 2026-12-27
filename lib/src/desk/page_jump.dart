@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:luma/luma_ui.dart';
+import 'package:luma/src/l10n/strings.dart';
 import 'package:material_ui/material_ui.dart';
 
 class PageButton extends StatelessWidget {
@@ -91,7 +92,9 @@ class _PageJumpState extends State<PageJump> {
       mainAxisSize: MainAxisSize.min,
       children: [
         Tooltip(
-          message: count == null ? '输入页码，按回车跳转' : '输入页码，按回车跳转（1–$count）',
+          message: count == null
+              ? context.l10n.pageInput
+              : context.l10n.pageRange(count),
           child: SizedBox(
             width: count == null || count >= 1000 ? 70 : 54,
             height: 36,
@@ -110,7 +113,7 @@ class _PageJumpState extends State<PageJump> {
               onSubmitted: (_) => _submit(),
               style: context.type.labelLarge,
               decoration: InputDecoration(
-                hintText: '页码',
+                hintText: context.l10n.pageNumber,
                 isDense: true,
                 enabledBorder: shape,
                 focusedBorder: shape.copyWith(
@@ -128,10 +131,13 @@ class _PageJumpState extends State<PageJump> {
           ),
         ),
         const SizedBox(width: 6),
-        Text(count == null ? '页' : '/ $count', style: context.type.labelLarge),
+        Text(
+          count == null ? context.l10n.page : '/ $count',
+          style: context.type.labelLarge,
+        ),
         PageButton(
           key: Key('${widget.id}-go'),
-          tooltip: '跳转到指定页',
+          tooltip: context.l10n.goToPage,
           onPressed: _submit,
           icon: Icon(
             count == null

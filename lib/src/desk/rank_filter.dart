@@ -1,7 +1,9 @@
 import 'package:luma/luma_ui.dart';
 import 'package:luma/src/atlas/matches.dart';
 import 'package:luma/src/atlas/meta.dart';
+import 'package:luma/src/desk/game_labels.dart';
 import 'package:luma/src/desk/rank_icon.dart';
+import 'package:luma/src/l10n/strings.dart';
 import 'package:material_ui/material_ui.dart';
 
 class RankFilter extends StatelessWidget {
@@ -24,10 +26,13 @@ class RankFilter extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Tooltip(
     message: value.all
-        ? '按双方队伍的平均段位筛选，含未定级对局'
+        ? context.l10n.rankHelp
         : value.low == value.high
-        ? value.label
-        : '${PlayerRank.badgeName(value.low!)} 至 ${PlayerRank.badgeName(value.high!)}',
+        ? context.l10n.rankSpan(value)
+        : context.l10n.rangeBetween(
+            context.l10n.badgeName(value.low!),
+            context.l10n.badgeName(value.high!),
+          ),
     child: OutlinedButton(
       key: const Key('meta-rank'),
       onPressed: () => open(context, value, onChange),
@@ -60,7 +65,7 @@ class RankSpanLabel extends StatelessWidget {
         const SizedBox(width: 6),
         Flexible(
           child: Text(
-            '$prefix${value.label}',
+            '$prefix${context.l10n.rankSpan(value)}',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
@@ -101,7 +106,7 @@ class _RankDialogState extends State<_RankDialog> {
 
   // 每个快捷选项只在选中状态发生变化时替换芯片，拖动不重建徽章和弹窗。
   Widget _shortcut(RankSpan range, {int? tier}) {
-    final label = Text(range.label);
+    final label = Text(context.l10n.rankSpan(range));
     ChoiceChip chip(bool selected) => ChoiceChip(
       key: tier == null ? null : ValueKey('rank-tier-$tier'),
       avatar: tier == null ? null : _icons[tier],
@@ -127,11 +132,11 @@ class _RankDialogState extends State<_RankDialog> {
       children: [
         Row(
           children: [
-            Text('自选区间', style: context.type.titleSmall),
+            Text(context.l10n.customRange, style: context.type.titleSmall),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
-                span.label,
+                context.l10n.rankSpan(span),
                 style: context.type.titleSmall?.copyWith(
                   color: context.colors.primary,
                 ),
@@ -150,9 +155,9 @@ class _RankDialogState extends State<_RankDialog> {
           end: span.high == null
               ? PlayerRank.count - 1
               : PlayerRank.indexOf(span.high!),
-          startLabel: '最低段位',
-          endLabel: '最高段位',
-          label: (index) => PlayerRank.badgeName(PlayerRank.badgeAt(index)),
+          startLabel: context.l10n.minRank,
+          endLabel: context.l10n.maxRank,
+          label: (index) => context.l10n.badgeName(PlayerRank.badgeAt(index)),
           icon: (index) => _icons[PlayerRank.badgeAt(index) ~/ 10],
           onChanged: (a, b) => _draft.value = RankSpan(
             PlayerRank.badgeAt(a),
@@ -165,7 +170,7 @@ class _RankDialogState extends State<_RankDialog> {
 
   @override
   Widget build(BuildContext context) => LumaDetailDialog(
-    title: const Text('对局段位'),
+    title: Text(context.l10n.matchRank),
     maxWidth: 600,
     content: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -200,12 +205,12 @@ class _RankDialogState extends State<_RankDialog> {
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text('取消'),
+        child: Text(context.l10n.cancel),
       ),
       FilledButton(
         key: const Key('apply-ranks'),
         onPressed: () => Navigator.pop(context, _draft.value),
-        child: const Text('应用'),
+        child: Text(context.l10n.apply),
       ),
     ],
   );

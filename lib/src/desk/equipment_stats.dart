@@ -2,10 +2,12 @@ import 'package:luma/luma_ui.dart';
 import 'package:luma/src/atlas/catalog.dart';
 import 'package:luma/src/atlas/meta.dart';
 import 'package:luma/src/atlas/statistics.dart';
+import 'package:luma/src/desk/game_labels.dart';
 import 'package:luma/src/desk/item_details.dart';
 import 'package:luma/src/desk/sample_widgets.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/desk/widgets.dart';
+import 'package:luma/src/l10n/strings.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// 连续切换英雄时只替换装备统计，英雄榜和图鉴素材保持可用。
@@ -76,7 +78,10 @@ class _EquipmentStatsState extends State<EquipmentStats> {
                           runSpacing: 6,
                           spacing: 8,
                           children: [
-                            Text('装备使用率', style: context.type.titleMedium),
+                            Text(
+                              context.l10n.itemUsage,
+                              style: context.type.titleMedium,
+                            ),
                             SyncLine(data),
                           ],
                         ),
@@ -91,10 +96,13 @@ class _EquipmentStatsState extends State<EquipmentStats> {
                               width: 145,
                               child: TextField(
                                 key: const Key('equipment-filter'),
-                                decoration: const InputDecoration(
-                                  hintText: '查找装备',
+                                decoration: InputDecoration(
+                                  hintText: context.l10n.searchGear,
                                   isDense: true,
-                                  prefixIcon: Icon(Icons.search, size: 18),
+                                  prefixIcon: const Icon(
+                                    Icons.search,
+                                    size: 18,
+                                  ),
                                 ),
                                 onChanged: (v) => setState(
                                   () => _needle = v.trim().toLowerCase(),
@@ -104,8 +112,8 @@ class _EquipmentStatsState extends State<EquipmentStats> {
                             LumaSelect<String>(
                               value: _category,
                               options: const ['全部', '武器', '活力', '元灵'],
-                              width: 84,
-                              label: (category) => category,
+                              width: context.isEnglish ? 114 : 84,
+                              label: context.l10n.categoryName,
                               onChanged: (category) =>
                                   setState(() => _category = category),
                             ),
@@ -113,7 +121,9 @@ class _EquipmentStatsState extends State<EquipmentStats> {
                               value: _byWins,
                               width: 112,
                               options: const [false, true],
-                              label: (wins) => wins ? '按胜率' : '按使用率',
+                              label: (wins) => wins
+                                  ? context.l10n.sortWinRate
+                                  : context.l10n.sortUsage,
                               onChanged: (wins) =>
                                   setState(() => _byWins = wins),
                             ),
@@ -124,7 +134,7 @@ class _EquipmentStatsState extends State<EquipmentStats> {
                     );
                   }
                   if (rows.isEmpty) {
-                    return const LumaStatus.empty(title: '没有符合条件的装备');
+                    return LumaStatus.empty(title: context.l10n.emptyGear);
                   }
                   final row = rows[index - 1];
                   final item = entries[row.item]!;
@@ -163,14 +173,17 @@ class _HeroSummary extends StatelessWidget {
                     maxLines: 1,
                   ),
                   Text(
-                    '${amount(hero.results.total)} 场  ·  ${amount(hero.results.wins)} 胜',
+                    context.l10n.gamesWins(
+                      amount(hero.results.total),
+                      amount(hero.results.wins),
+                    ),
                     style: context.type.bodySmall,
                   ),
                 ],
               ),
             ),
             IconButton(
-              tooltip: '查看英雄排行',
+              tooltip: context.l10n.viewHeroRanking,
               icon: const Icon(Icons.emoji_events_outlined),
               onPressed: () {
                 desk.showHeroRanking(hero.hero);
@@ -179,7 +192,7 @@ class _HeroSummary extends StatelessWidget {
               },
             ),
             IconButton(
-              tooltip: '查看出装',
+              tooltip: context.l10n.viewBuilds,
               icon: const Icon(Icons.layers_outlined),
               onPressed: () {
                 desk.showBuilds(hero.hero);
@@ -203,7 +216,7 @@ class _HeroSummary extends StatelessWidget {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(order.label, style: context.type.bodySmall),
+                  Text(order.label(context), style: context.type.bodySmall),
                   Text(
                     order.format(hero),
                     style: context.type.titleLarge?.copyWith(
@@ -269,11 +282,16 @@ class _EquipmentRow extends StatelessWidget {
                     spacing: 10,
                     children: [
                       Text(
-                        '${amount(row.results.total)} 场  ·  胜率 ${row.results.percentage}',
+                        context.l10n.gamesWinRate(
+                          amount(row.results.total),
+                          row.results.percentage,
+                        ),
                         style: context.type.bodySmall,
                       ),
                       Text(
-                        '平均购买 ${durationText(row.averageBuyTime)}',
+                        context.l10n.avgBoughtAt(
+                          durationText(row.averageBuyTime),
+                        ),
                         style: context.type.bodySmall,
                       ),
                     ],

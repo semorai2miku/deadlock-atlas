@@ -1,8 +1,10 @@
 import 'package:luma/luma_ui.dart';
 import 'package:luma/src/atlas/battle_log.dart';
 import 'package:luma/src/atlas/matches.dart';
+import 'package:luma/src/desk/game_labels.dart';
 import 'package:luma/src/desk/page_jump.dart';
 import 'package:luma/src/desk/widgets.dart';
+import 'package:luma/src/l10n/strings.dart';
 import 'package:material_ui/material_ui.dart';
 
 typedef BattleSelection = ({int? hero, MatchKind? mode});
@@ -43,7 +45,9 @@ class BattleFilters extends StatelessWidget {
             MatchKind.casual,
             MatchKind.brawl,
           ],
-          label: (kind) => kind?.label ?? '全部模式',
+          label: (kind) => kind == null
+              ? context.l10n.allModes
+              : context.l10n.matchMode(kind),
           onChanged: (kind) => onChanged((hero: hero, mode: kind)),
           accent: value.mode != null,
         ),
@@ -55,7 +59,7 @@ class BattleFilters extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 12),
             ),
             icon: const Icon(Icons.restart_alt_rounded, size: 17),
-            label: const Text('重置'),
+            label: Text(context.l10n.reset),
           ),
       ],
     );
@@ -91,7 +95,10 @@ class BattlePager extends StatelessWidget {
         child: Row(
           children: [
             if (layout.count) ...[
-              Text('共 ${page.total} 场', style: context.type.bodySmall),
+              Text(
+                context.l10n.gameCount(page.total),
+                style: context.type.bodySmall,
+              ),
               const SizedBox(width: 14),
             ],
             if (layout.sizes)
@@ -100,12 +107,12 @@ class BattlePager extends StatelessWidget {
                 value: page.size,
                 options: const [10, 20, 50],
                 width: 126,
-                label: (size) => '$size 场 / 页',
+                label: (size) => context.l10n.pageSize(size),
                 onChanged: onSize,
               ),
             const Spacer(),
             PageButton(
-              tooltip: '上一页',
+              tooltip: context.l10n.previousPage,
               onPressed: current > 1 ? () => onPage(current - 1) : null,
               icon: const Icon(Icons.chevron_left_rounded),
             ),
@@ -118,7 +125,7 @@ class BattlePager extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 2),
                     child: Semantics(
                       selected: n == current,
-                      label: '第 $n 页',
+                      label: context.l10n.pageLabel(n),
                       child: Material(
                         color: n == current
                             ? context.luma.selection
@@ -152,7 +159,7 @@ class BattlePager extends StatelessWidget {
                     ),
                   ),
             PageButton(
-              tooltip: '下一页',
+              tooltip: context.l10n.nextPage,
               onPressed: current < page.count
                   ? () => onPage(current + 1)
                   : null,

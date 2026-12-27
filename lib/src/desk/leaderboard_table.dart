@@ -2,10 +2,12 @@ import 'package:luma/luma_ui.dart';
 import 'package:luma/src/atlas/battle_log.dart';
 import 'package:luma/src/atlas/leaderboard.dart';
 import 'package:luma/src/atlas/matches.dart';
+import 'package:luma/src/desk/game_labels.dart';
 import 'package:luma/src/desk/profile.dart';
 import 'package:luma/src/desk/rank_icon.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/desk/widgets.dart';
+import 'package:luma/src/l10n/strings.dart';
 import 'package:material_ui/material_ui.dart';
 
 typedef LadderColumns = ({bool compact, bool rankName, bool heroes, bool net});
@@ -91,14 +93,14 @@ class LadderHeader extends StatelessWidget {
       child: _Cells(
         columns,
         place: const Text('#'),
-        player: const Text('玩家'),
-        rank: const Text('段位'),
-        points: const Text('段位积分'),
-        heroes: const Text('常用英雄'),
-        games: Text(byHero ? '英雄场次' : '场次'),
-        results: const Text('胜 / 负'),
-        rate: const Text('胜率'),
-        net: const Text('净胜'),
+        player: Text(context.l10n.player),
+        rank: Text(context.l10n.rank),
+        points: Text(context.l10n.rankPoints),
+        heroes: Text(context.l10n.mostPlayed),
+        games: Text(byHero ? context.l10n.heroGames : context.l10n.games),
+        results: Text(context.l10n.winLoss),
+        rate: Text(context.l10n.winRate),
+        net: Text(context.l10n.netWins),
       ),
     ),
   );
@@ -140,7 +142,10 @@ class LadderPlayerRow extends StatelessWidget {
     final record = result == null ? '—' : '${result.wins} / ${result.losses}';
     final name = profile?.name ?? 'ID ${entry.account}';
     final favorites = form?.favorites ?? const <int>[];
-    final info = [if (me) '我', if (region != null) region!.label].join('  ·  ');
+    final info = [
+      if (me) context.l10n.me,
+      if (region != null) context.l10n.regionName(region!),
+    ].join('  ·  ');
     final player = Tooltip(
       message: '$name  ·  ID ${entry.account}',
       child: Row(
@@ -181,7 +186,7 @@ class LadderPlayerRow extends StatelessWidget {
     );
     final place = _Place(entry.position);
     final rank = Tooltip(
-      message: entry.rank.name,
+      message: context.l10n.rankName(entry.rank),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -189,7 +194,7 @@ class LadderPlayerRow extends StatelessWidget {
           if (columns.rankName) ...[
             const SizedBox(width: 5),
             Text(
-              entry.rank.name,
+              context.l10n.rankName(entry.rank),
               style: context.type.bodySmall?.copyWith(
                 fontWeight: FontWeight.w600,
               ),
@@ -200,8 +205,11 @@ class LadderPlayerRow extends StatelessWidget {
     );
     final points = Tooltip(
       message: entry.progress == null
-          ? '段位积分'
-          : '段内积分 ${amount(entry.progress)}${entry.span == null ? '' : ' / ${amount(entry.span)}'}',
+          ? context.l10n.rankPoints
+          : context.l10n.rankProgress(
+              amount(entry.progress),
+              entry.span == null ? '' : ' / ${amount(entry.span)}',
+            ),
       child: Text(
         amount(entry.points),
         style: const TextStyle(fontWeight: FontWeight.w700),
@@ -251,13 +259,18 @@ class LadderPlayerRow extends StatelessWidget {
                         runSpacing: 3,
                         children: [
                           Text(
-                            '${entry.rank.name} · ${amount(entry.points)} 分',
+                            context.l10n.rankWithScore(
+                              context.l10n.rankName(entry.rank),
+                              amount(entry.points),
+                            ),
                           ),
-                          Text('${entry.matches} 场'),
+                          Text(context.l10n.playedValue(entry.matches)),
                           if (result != null) ...[
-                            Text('${result.wins} 胜 ${result.losses} 负'),
+                            Text(
+                              context.l10n.record(result.wins, result.losses),
+                            ),
                             Text(rate, style: rateStyle),
-                            Text('净胜 $net', style: rateStyle),
+                            Text(context.l10n.netValue(net), style: rateStyle),
                           ],
                         ],
                       ),

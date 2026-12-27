@@ -5,9 +5,11 @@ import 'package:luma/luma_ui.dart';
 import 'package:luma/src/atlas/battle_log.dart';
 import 'package:luma/src/atlas/matches.dart';
 import 'package:luma/src/deadlock/api.dart';
+import 'package:luma/src/desk/game_labels.dart';
 import 'package:luma/src/desk/report_page.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/desk/widgets.dart';
+import 'package:luma/src/l10n/strings.dart';
 import 'package:material_ui/material_ui.dart';
 
 typedef BattleColumns = ({
@@ -139,12 +141,12 @@ class _BattleTableState extends State<BattleTable> {
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Text(
-                  '部分战斗数据未更新 · ${messageFor(context, _failure)}',
+                  context.l10n.battlePartial(messageFor(context, _failure)),
                   style: context.type.bodySmall,
                 ),
                 TextButton(
                   onPressed: () => setState(_schedule),
-                  child: const Text('重试'),
+                  child: Text(context.l10n.retry),
                 ),
               ],
             ),
@@ -248,12 +250,12 @@ String _short(int? number) => number == null
 
 String _pct(double? number) => number == null ? '—' : '${number.round()}%';
 
-String _timeAgo(DateTime now, DateTime played) {
+String _timeAgo(BuildContext context, DateTime now, DateTime played) {
   final span = now.difference(played);
   if (span.isNegative || span.inDays >= 2) return dateText(played);
-  if (span.inHours >= 1) return '${span.inHours} 小时前';
-  if (span.inMinutes >= 1) return '${span.inMinutes} 分钟前';
-  return '刚刚';
+  if (span.inHours >= 1) return context.l10n.hoursAgo(span.inHours);
+  if (span.inMinutes >= 1) return context.l10n.minutesAgo(span.inMinutes);
+  return context.l10n.justNow;
 }
 
 class _ModeLabel extends StatelessWidget {
@@ -278,7 +280,7 @@ class _ModeLabel extends StatelessWidget {
         ),
         child: Text.rich(
           TextSpan(
-            text: game.mode,
+            text: context.l10n.matchMode(game.kind),
             children: [
               if (delta != null)
                 TextSpan(
@@ -360,8 +362,8 @@ class _Columns extends StatelessWidget {
     final hero = g == null ? null : AtlasScope.read(context).heroName(g.hero);
     final color = g == null ? null : _color(context, g.outcome);
     final result = switch (g?.outcome) {
-      Outcome.win => '胜',
-      Outcome.loss => '负',
+      Outcome.win => context.l10n.shortWin,
+      Outcome.loss => context.l10n.shortLoss,
       Outcome.unscored => '—',
       _ => '?',
     };
@@ -370,11 +372,11 @@ class _Columns extends StatelessWidget {
         Expanded(
           flex: withName ? 148 : 76,
           child: g == null
-              ? Text('英雄', style: header)
+              ? Text(context.l10n.hero, style: header)
               : Row(
                   children: [
                     Tooltip(
-                      message: g.outcome.label,
+                      message: context.l10n.outcome(g.outcome),
                       child: Text(
                         result,
                         style: normal?.copyWith(
@@ -404,58 +406,60 @@ class _Columns extends StatelessWidget {
           'K / D / A',
           g?.performance.kda ?? '',
           112,
-          hint: g == null ? '击杀 / 死亡 / 助攻' : null,
+          hint: g == null ? context.l10n.kdaLabel : null,
         ),
         if (columns.details)
           cell(
-            '伤害',
+            context.l10n.damage,
             _short(stats?.damage),
             73,
             hint: g == null
-                ? '对玩家造成的伤害'
+                ? context.l10n.damageHelp
                 : stats?.damage == null
                 ? null
                 : amount(stats!.damage),
           ),
         if (columns.objective)
           cell(
-            '目标伤害',
+            context.l10n.objectDamage,
             _short(stats?.objective),
             84,
             hint: g == null
-                ? '对目标造成的伤害'
+                ? context.l10n.objectDamageHelp
                 : stats?.objective == null
                 ? null
                 : amount(stats!.objective),
           ),
         cell(
-          '经济',
+          context.l10n.netWorth,
           _short(g?.performance.souls),
           78,
           hint: g == null ? null : amount(g.performance.souls),
         ),
         if (columns.shooting) ...[
           cell(
-            '命中',
+            context.l10n.accuracy,
             _pct(stats?.accuracy),
             61,
-            hint: g == null ? '命中次数 ÷ 射击次数' : null,
+            hint: g == null ? context.l10n.accuracyHelp : null,
           ),
           cell(
-            '爆头',
+            context.l10n.headshot,
             _pct(stats?.headshots),
             61,
-            hint: g == null ? '命中英雄头部的子弹 ÷ 命中英雄的子弹' : null,
+            hint: g == null ? context.l10n.headshotHelp : null,
           ),
         ],
-        cell('时长', durationText(g?.seconds), 74),
+        cell(context.l10n.duration, durationText(g?.seconds), 74),
         Expanded(
           flex: 104,
-          child: g == null ? Text('模式', style: header) : _ModeLabel(g),
+          child: g == null
+              ? Text(context.l10n.mode, style: header)
+              : _ModeLabel(g),
         ),
         cell(
-          '时间',
-          g == null ? '' : _timeAgo(now, g.time),
+          context.l10n.time,
+          g == null ? '' : _timeAgo(context, now, g.time),
           110,
           end: true,
           hint: g == null
@@ -483,7 +487,7 @@ class _CompactRow extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '$hero  ·  ${game.outcome.label}',
+                '$hero  ·  ${context.l10n.outcome(game.outcome)}',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: context.type.titleSmall?.copyWith(
@@ -506,7 +510,10 @@ class _CompactRow extends StatelessWidget {
           children: [
             _ModeLabel(game),
             const SizedBox(height: 3),
-            Text(_timeAgo(now, game.time), style: context.type.bodySmall),
+            Text(
+              _timeAgo(context, now, game.time),
+              style: context.type.bodySmall,
+            ),
           ],
         ),
       ],

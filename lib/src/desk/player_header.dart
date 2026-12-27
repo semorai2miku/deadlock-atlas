@@ -2,9 +2,11 @@ import 'package:flutter/services.dart';
 import 'package:luma/luma_ui.dart';
 import 'package:luma/src/atlas/battle_log.dart';
 import 'package:luma/src/atlas/matches.dart';
+import 'package:luma/src/desk/game_labels.dart';
 import 'package:luma/src/desk/rank_icon.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/desk/widgets.dart';
+import 'package:luma/src/l10n/strings.dart';
 import 'package:material_ui/material_ui.dart';
 
 class PlayerHeader extends StatelessWidget {
@@ -45,9 +47,13 @@ class PlayerHeader extends StatelessWidget {
           builder: (context, data, _) =>
               _RankBadge(data.value, failure: data.failure),
           fallback: (_, problem, _) => Tooltip(
-            message: problem == null ? '正在查询' : messageFor(context, problem),
+            message: problem == null
+                ? context.l10n.playerSearching
+                : messageFor(context, problem),
             child: Text(
-              problem == null ? '查询段位中' : '段位暂不可用',
+              problem == null
+                  ? context.l10n.checkingRank
+                  : context.l10n.rankUnavailable,
               style: context.type.bodySmall,
             ),
           ),
@@ -129,7 +135,7 @@ class _Identity extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                name.isEmpty ? '玩家 $account' : name,
+                name.isEmpty ? context.l10n.playerNumber(account) : name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: title == null
@@ -151,10 +157,13 @@ class _Identity extends StatelessWidget {
                         ),
                       ),
                     ),
-                  Text('好友代码  $account', style: context.type.bodySmall),
+                  Text(
+                    context.l10n.friendCode(account),
+                    style: context.type.bodySmall,
+                  ),
                   const SizedBox(width: 3),
                   Tooltip(
-                    message: '复制 Steam ID',
+                    message: context.l10n.copySteamId,
                     child: InkWell(
                       borderRadius: BorderRadius.circular(6),
                       onTap: () async {
@@ -164,7 +173,7 @@ class _Identity extends StatelessWidget {
                           ),
                         );
                         if (context.mounted) {
-                          notifyUser(context, 'Steam ID 已复制');
+                          notifyUser(context, context.l10n.steamIdCopied);
                         }
                       },
                       child: Padding(
@@ -196,8 +205,9 @@ class _RankBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final time = rank.lastPlayed;
     final hint = [
-      if (time != null) '最近天梯记录  ${dateText(time, withYear: true)}',
-      if (rank.badge != null) '百分位按已收录的定级玩家计算，不含同段位玩家',
+      if (time != null)
+        context.l10n.mostRecentRank(dateText(time, withYear: true)),
+      if (rank.badge != null) context.l10n.percentileHelp,
       if (failure != null) messageFor(context, failure),
     ].join('\n');
     final secondary = context.type.bodySmall?.copyWith(
@@ -214,7 +224,7 @@ class _RankBadge extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                rank.name,
+                context.l10n.rankName(rank),
                 style: context.type.titleMedium?.copyWith(
                   fontWeight: FontWeight.w700,
                 ),
@@ -225,15 +235,19 @@ class _RankBadge extends StatelessWidget {
                   builder: (context, data, _) {
                     final percentage = data.value.below(rank.badge);
                     if (percentage == null) {
-                      return Text('天梯段位', style: secondary);
+                      return Text(context.l10n.ladderRank, style: secondary);
                     }
                     final shown = (percentage * 10).floor() / 10;
                     final formatted = shown.toStringAsFixed(
                       shown == shown.toInt() ? 0 : 1,
                     );
-                    return Text('超过 $formatted% 的玩家', style: secondary);
+                    return Text(
+                      context.l10n.abovePlayers(formatted),
+                      style: secondary,
+                    );
                   },
-                  fallback: (_, _, _) => Text('天梯段位', style: secondary),
+                  fallback: (_, _, _) =>
+                      Text(context.l10n.ladderRank, style: secondary),
                 ),
             ],
           ),
@@ -248,9 +262,12 @@ class _RankGraph extends StatelessWidget {
   final List<int> badges;
   @override
   Widget build(BuildContext context) {
-    const name = PlayerRank.badgeName;
-    final desc =
-        '最近 ${badges.length} 场有段位记录的天梯对局\n${name(badges.first)} → ${name(badges.last)}';
+    final name = context.l10n.badgeName;
+    final desc = context.l10n.rankMovement(
+      badges.length,
+      name(badges.first),
+      name(badges.last),
+    );
     return Tooltip(
       message: desc,
       child: Semantics(

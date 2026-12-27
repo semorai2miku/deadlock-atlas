@@ -6,6 +6,7 @@ import 'package:luma/src/deadlock/query.dart';
 import 'package:luma/src/desk/leaderboard_table.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/desk/widgets.dart';
+import 'package:luma/src/l10n/strings.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// 昵称、服务器和战绩互不依赖。每批都按账号对齐，缺一批也能点击玩家。
@@ -99,9 +100,9 @@ class LadderRows extends StatelessWidget {
       return profiles.values[id]?.name.toLowerCase().contains(needle) ?? false;
     }).toList();
     final missing = [
-      if (profiles.failed) '玩家资料',
-      if (regions.failed) '地区',
-      if (forms.failed) '胜负统计',
+      if (profiles.failed) context.l10n.profileData,
+      if (regions.failed) context.l10n.region,
+      if (forms.failed) context.l10n.results,
     ];
     final loading = profiles.loading || regions.loading || forms.loading;
     return SliverMainAxisGroup(
@@ -116,7 +117,9 @@ class LadderRows extends StatelessWidget {
                       horizontal: 16,
                     ),
                     child: Text(
-                      '${missing.join('、')}暂未同步，可刷新排行重试',
+                      context.l10n.rankingSyncError(
+                        missing.join(context.isEnglish ? ', ' : '、'),
+                      ),
                       style: context.type.bodySmall,
                     ),
                   ),
@@ -124,7 +127,11 @@ class LadderRows extends StatelessWidget {
         if (visible.isEmpty)
           SliverToBoxAdapter(
             child: Center(
-              child: LumaStatus.empty(title: loading ? '正在查找玩家' : '榜内没有匹配的玩家'),
+              child: LumaStatus.empty(
+                title: loading
+                    ? context.l10n.findingPlayers
+                    : context.l10n.noRankedPlayers,
+              ),
             ),
           )
         else

@@ -23,7 +23,7 @@ String messageFor(BuildContext context, Object? problem) {
     FailureKind.throttled =>
       problem.retryAfter == null
           ? context.l10n.rateLimited
-          : '查询频繁，约 ${problem.retryAfter!.inSeconds + 1} 秒后可重试',
+          : context.l10n.retrySeconds(problem.retryAfter!.inSeconds + 1),
     FailureKind.invalid => context.l10n.invalidResponse,
   };
 }
@@ -176,7 +176,7 @@ class _QueryViewState<T> extends State<QueryView<T>> {
       }
       final status = _error == null
           ? Padding(
-              padding: EdgeInsets.all(24),
+              padding: const EdgeInsets.all(24),
               child: LumaStatus.loading(title: context.l10n.loadingRecords),
             )
           : LumaStatus.failure(
@@ -203,7 +203,10 @@ class SyncLine extends StatelessWidget {
     return Text(
       problem == null
           ? context.l10n.updating
-          : '${messageFor(context, problem)} · 上次同步 ${dateText(snapshot.checkedAt)}',
+          : context.l10n.lastSynced(
+              messageFor(context, problem),
+              dateText(snapshot.checkedAt),
+            ),
       style: context.type.bodySmall?.copyWith(
         color: problem == null
             ? context.colors.onSurfaceVariant

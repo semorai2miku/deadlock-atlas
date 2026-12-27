@@ -3,11 +3,13 @@ import 'dart:async';
 import 'package:luma/luma_ui.dart';
 import 'package:luma/src/atlas/leaderboard.dart';
 import 'package:luma/src/deadlock/query.dart';
+import 'package:luma/src/desk/game_labels.dart';
 import 'package:luma/src/desk/leaderboard_rows.dart';
 import 'package:luma/src/desk/leaderboard_table.dart';
 import 'package:luma/src/desk/page_jump.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/desk/widgets.dart';
+import 'package:luma/src/l10n/strings.dart';
 import 'package:material_ui/material_ui.dart';
 
 class LeaderboardPage extends StatefulWidget {
@@ -71,7 +73,7 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
       _hero.value = id;
     } else {
       unawaited(desk.loadHeroes());
-      notifyUser(context, '正在获取英雄列表，请稍后再试');
+      notifyUser(context, context.l10n.loadingHeroes);
     }
   }
 
@@ -85,7 +87,10 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
         final seasons = data.value;
         if (seasons.isEmpty) {
           return Center(
-            child: LumaStatus.failure(title: '暂无可用的天梯赛季', retry: reload),
+            child: LumaStatus.failure(
+              title: context.l10n.noSeasons,
+              retry: reload,
+            ),
           );
         }
         final period =
@@ -180,7 +185,7 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
   }
 
   Widget _heading({required bool busy, required bool compact}) => PageHead(
-    '玩家排行',
+    context.l10n.rankingsTitle,
     trailing: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -189,7 +194,7 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
           const SizedBox(width: 10),
         ],
         IconButton(
-          tooltip: '刷新排行',
+          tooltip: context.l10n.refreshRankings,
           onPressed: busy ? null : _refresh,
           icon: const Icon(Icons.refresh_rounded),
         ),
@@ -206,12 +211,12 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
     },
     decoration: InputDecoration(
       isDense: true,
-      hintText: '本页昵称或 ID',
+      hintText: context.l10n.searchRanking,
       prefixIcon: const Icon(Icons.search_rounded, size: 20),
       suffixIcon: _search.text.isEmpty
           ? null
           : IconButton(
-              tooltip: '清空筛选',
+              tooltip: context.l10n.resetFilters,
               onPressed: () {
                 _top();
                 setState(_search.clear);
@@ -268,13 +273,13 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
         retry: retry,
       );
     } else if (paused) {
-      status = const LumaStatus.empty(title: '本页尚未查完');
+      status = LumaStatus.empty(title: context.l10n.rankingsIncomplete);
     } else if (empty) {
       status = _pageNumber == 1
-          ? const LumaStatus.empty(title: '该赛季暂无符合条件的玩家')
-          : const LumaStatus.empty(title: '本页没有排名');
+          ? LumaStatus.empty(title: context.l10n.noSeasonPlayers)
+          : LumaStatus.empty(title: context.l10n.noRankings);
     } else {
-      status = const LumaStatus.loading(title: '正在读取玩家排行');
+      status = LumaStatus.loading(title: context.l10n.loadingRankings);
     }
     return SliverFillRemaining(
       hasScrollBody: false,
@@ -290,8 +295,12 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
   ) {
     final byHero = filter.hero != null;
     final last = data?.value.entries.lastOrNull?.position;
-    final area = filter.region?.label ?? '全球';
-    final range = last == null ? '$area排行' : '$area ${filter.start}–$last 名';
+    final area = filter.region == null
+        ? context.l10n.worldwide
+        : context.l10n.regionName(filter.region!);
+    final range = last == null
+        ? context.l10n.areaRanking(area)
+        : context.l10n.positionRange(area, filter.start, last);
     final collecting = data != null && data.refreshing && filter.region != null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -306,7 +315,11 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
               children: [
                 for (final mode in [false, true])
                   ChoiceChip(
-                    label: Text(mode ? '英雄排行' : '全局段位'),
+                    label: Text(
+                      mode
+                          ? context.l10n.heroRanking
+                          : context.l10n.rankedRanking,
+                    ),
                     showCheckmark: false,
                     selected: byHero == mode,
                     onSelected: (_) => _switchTab(desk, mode),
@@ -326,7 +339,7 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
               options: seasons,
               width: 132,
               menuWidth: 190,
-              label: (period) => period.label,
+              label: context.l10n.seasonName,
               optionKey: (period) => ValueKey('ladder-period-${period.start}'),
               onChanged: (period) {
                 _top();
@@ -349,7 +362,9 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
                 LadderRegion.oceania,
                 LadderRegion.africa,
               ],
-              label: (r) => r?.label ?? '全部地区',
+              label: (r) => r == null
+                  ? context.l10n.allRegions
+                  : context.l10n.regionName(r),
               accent: _region != null,
               optionKey: (r) => ValueKey('ladder-region-${r?.name}'),
               onChanged: (r) {
@@ -373,14 +388,18 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
             Text(range, style: context.type.labelLarge),
             if (collecting)
               Text(
-                '已核对 ${amount(data.value.scanned)} 人 · 本页 ${data.value.entries.length}/${LadderFilter.limit}',
+                context.l10n.rankingProgress(
+                  amount(data.value.scanned),
+                  data.value.entries.length,
+                  LadderFilter.limit,
+                ),
                 style: context.type.bodySmall,
               )
             else if (data != null && data.value.canContinue)
               TextButton.icon(
                 onPressed: () => setState(() => _scanRounds++),
                 icon: const Icon(Icons.expand_more_rounded),
-                label: const Text('继续查找'),
+                label: Text(context.l10n.keepLooking),
               )
             else if (data != null && (data.refreshing || data.failure != null))
               SyncLine(data),
@@ -396,18 +415,18 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
     mainAxisSize: MainAxisSize.min,
     children: [
       PageButton(
-        tooltip: '返回第一页',
+        tooltip: context.l10n.firstPage,
         onPressed: _pageNumber > 1 ? () => _changePage(1) : null,
         icon: const Icon(Icons.first_page_rounded),
       ),
       PageButton(
-        tooltip: '上一页',
+        tooltip: context.l10n.previousPage,
         onPressed: _pageNumber > 1 ? () => _changePage(_pageNumber - 1) : null,
         icon: const Icon(Icons.chevron_left_rounded),
       ),
       PageJump(number: _pageNumber, onPage: _changePage, id: 'ladder-page'),
       PageButton(
-        tooltip: '下一页',
+        tooltip: context.l10n.nextPage,
         onPressed: hasNext ? () => _changePage(_pageNumber + 1) : null,
         icon: const Icon(Icons.chevron_right_rounded),
       ),

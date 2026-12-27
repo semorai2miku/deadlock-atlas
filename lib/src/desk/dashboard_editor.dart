@@ -5,18 +5,19 @@ import 'package:luma/luma_ui.dart';
 import 'package:luma/src/atlas/dashboard.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/desk/widgets.dart';
+import 'package:luma/src/l10n/strings.dart';
 import 'package:material_ui/material_ui.dart';
 
 extension BlockLabel on HomeBlock {
-  String get label => switch (this) {
-    HomeBlock.profile => '个人概览',
-    HomeBlock.recent => '最近对局',
-    HomeBlock.leaders => '英雄胜率',
-    HomeBlock.saved => '收藏出装',
-    HomeBlock.updates => '更新日志',
-    HomeBlock.favoriteHeroes => '常用英雄',
-    HomeBlock.quickSearch => '快捷搜索',
-    HomeBlock.publicMatches => '公开对局',
+  String label(BuildContext context) => switch (this) {
+    HomeBlock.profile => context.l10n.profileOverview,
+    HomeBlock.recent => context.l10n.recentMatches,
+    HomeBlock.leaders => context.l10n.heroWinRates,
+    HomeBlock.saved => context.l10n.savedBuilds,
+    HomeBlock.updates => context.l10n.patchNotes,
+    HomeBlock.favoriteHeroes => context.l10n.mostPlayed,
+    HomeBlock.quickSearch => context.l10n.quickSearch,
+    HomeBlock.publicMatches => context.l10n.publicMatches,
   };
 }
 
@@ -97,7 +98,7 @@ class _DashboardEditorState extends State<DashboardEditor> {
       _busy = false;
       if (ok) _draft = null;
     });
-    if (!ok) notifyUser(context, '保存布局失败，已保留当前草稿');
+    if (!ok) notifyUser(context, context.l10n.layoutNotSaved);
   }
 
   @override
@@ -130,20 +131,20 @@ class _DashboardEditorState extends State<DashboardEditor> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               PageHead(
-                '首页',
+                context.l10n.home,
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   spacing: 5,
                   children: [
                     if (!editing)
                       IconButton(
-                        tooltip: '快速搜索  Ctrl K',
+                        tooltip: context.l10n.searchShortcut,
                         onPressed: desk.openSearch,
                         icon: const Icon(Icons.search_rounded),
                       )
                     else ...[
                       IconButton(
-                        tooltip: '恢复默认',
+                        tooltip: context.l10n.restoreDefault,
                         onPressed: () {
                           _highlight.value = HomeBlock.profile;
                           setState(() => _draft = const Dashboard.defaults());
@@ -153,7 +154,7 @@ class _DashboardEditorState extends State<DashboardEditor> {
                       if (options.isNotEmpty)
                         PopupMenuButton<HomeBlock>(
                           key: const Key('add-home'),
-                          tooltip: '添加组件',
+                          tooltip: context.l10n.addWidget,
                           icon: const Icon(Icons.add_rounded),
                           position: PopupMenuPosition.under,
                           onSelected: _add,
@@ -162,19 +163,21 @@ class _DashboardEditorState extends State<DashboardEditor> {
                               PopupMenuItem(
                                 key: ValueKey('add-${block.name}'),
                                 value: block,
-                                child: Text(block.label),
+                                child: Text(block.label(context)),
                               ),
                           ],
                         ),
                       IconButton(
-                        tooltip: '取消编辑',
+                        tooltip: context.l10n.cancelEditing,
                         onPressed: _cancel,
                         icon: const Icon(Icons.close_rounded),
                       ),
                     ],
                     IconButton.filledTonal(
                       key: Key(editing ? 'save-home' : 'edit-home'),
-                      tooltip: editing ? '保存布局' : '编辑首页',
+                      tooltip: editing
+                          ? context.l10n.saveLayout
+                          : context.l10n.editHome,
                       onPressed: editing ? _save : _edit,
                       style: editing
                           ? IconButton.styleFrom(
@@ -206,11 +209,11 @@ class _DashboardEditorState extends State<DashboardEditor> {
                           Padding(
                             padding: const EdgeInsets.symmetric(vertical: 40),
                             child: editing
-                                ? const Text('点击右上角的 + 添加组件')
+                                ? Text(context.l10n.addWidgetHelp)
                                 : FilledButton.icon(
                                     onPressed: _edit,
                                     icon: const Icon(Icons.add_rounded),
-                                    label: const Text('添加首页组件'),
+                                    label: Text(context.l10n.addHomeWidget),
                                   ),
                           ),
                         LumaResponsive(
@@ -344,25 +347,27 @@ class _EditorTile extends StatelessWidget {
                       children: [
                         if (!dim) ...[
                           action(
-                            '上移${block.label}',
+                            context.l10n.moveUp(block.label(context)),
                             Icons.keyboard_arrow_up_rounded,
                             up,
                           ),
                           action(
-                            '下移${block.label}',
+                            context.l10n.moveDown(block.label(context)),
                             Icons.keyboard_arrow_down_rounded,
                             down,
                           ),
                         ],
                         action(
-                          wide ? '改为并排' : '占满一行',
+                          wide
+                              ? context.l10n.halfWidth
+                              : context.l10n.fullWidth,
                           wide
                               ? Icons.unfold_less_rounded
                               : Icons.swap_horiz_rounded,
                           resize,
                         ),
                         action(
-                          '移除${block.label}',
+                          context.l10n.removeWidget(block.label(context)),
                           Icons.remove_rounded,
                           remove,
                         ),

@@ -3,10 +3,12 @@ import 'package:luma/src/atlas/meta.dart';
 import 'package:luma/src/atlas/statistics.dart';
 import 'package:luma/src/deadlock/query.dart';
 import 'package:luma/src/desk/equipment_stats.dart';
+import 'package:luma/src/desk/game_labels.dart';
 import 'package:luma/src/desk/meta_filters.dart';
 import 'package:luma/src/desk/sample_widgets.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/desk/widgets.dart';
+import 'package:luma/src/l10n/strings.dart';
 import 'package:material_ui/material_ui.dart';
 
 class StatsPage extends StatefulWidget {
@@ -41,13 +43,13 @@ class _StatsPageState extends State<StatsPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   PageHead(
-                    '英雄数据',
+                    context.l10n.heroStats,
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         MetaControls(filter, versions, compact: !wide),
                         IconButton(
-                          tooltip: '刷新统计',
+                          tooltip: context.l10n.refreshStats,
                           onPressed: desk.statistics.refresh,
                           icon: const Icon(Icons.refresh_rounded),
                         ),
@@ -149,10 +151,10 @@ class _StatsPageState extends State<StatsPage> {
                 child: TextField(
                   key: const Key('stats-filter'),
                   controller: _searchController,
-                  decoration: const InputDecoration(
-                    hintText: '筛选英雄',
+                  decoration: InputDecoration(
+                    hintText: context.l10n.filterHeroes,
                     isDense: true,
-                    prefixIcon: Icon(Icons.search_rounded, size: 20),
+                    prefixIcon: const Icon(Icons.search_rounded, size: 20),
                   ),
                   onChanged: (v) => setState(() => _search = v.trim()),
                 ),
@@ -163,7 +165,7 @@ class _StatsPageState extends State<StatsPage> {
                 value: _order,
                 width: 108,
                 options: HeroOrder.values,
-                label: (order) => order.label,
+                label: (order) => order.label(context),
                 onChanged: (order) => setState(() => _order = order),
               ),
             ],
@@ -174,7 +176,9 @@ class _StatsPageState extends State<StatsPage> {
                 ? Center(
                     child: SingleChildScrollView(
                       child: LumaStatus.empty(
-                        title: empty ? '这个版本和段位暂无样本' : '没有符合条件的英雄',
+                        title: empty
+                            ? context.l10n.noSamples
+                            : context.l10n.noFilteredHeroes,
                       ),
                     ),
                   )
@@ -211,7 +215,7 @@ void openHeroStats(BuildContext context, HeroSample row, MetaQuery period) {
     context,
     PageRouteFrame(
       title:
-          '$name · ${patchDate(period.period)}  ·  ${period.ranks.label}  ·  ${period.mode.label}',
+          '$name · ${patchDate(period.period)}  ·  ${context.l10n.rankSpan(period.ranks)}  ·  ${context.l10n.statsMode(period.mode)}',
       body: EquipmentStats(row, period),
     ),
   );

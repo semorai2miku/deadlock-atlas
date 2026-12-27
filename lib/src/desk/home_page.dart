@@ -5,6 +5,7 @@ import 'package:luma/src/atlas/meta.dart';
 import 'package:luma/src/atlas/reports.dart';
 import 'package:luma/src/atlas/statistics.dart';
 import 'package:luma/src/desk/dashboard_editor.dart';
+import 'package:luma/src/desk/game_labels.dart';
 import 'package:luma/src/desk/guides_page.dart';
 import 'package:luma/src/desk/hero_results.dart';
 import 'package:luma/src/desk/matches_page.dart';
@@ -17,6 +18,7 @@ import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/desk/stats_page.dart';
 import 'package:luma/src/desk/updates_page.dart';
 import 'package:luma/src/desk/widgets.dart';
+import 'package:luma/src/l10n/strings.dart';
 import 'package:material_ui/material_ui.dart';
 
 class HomePage extends StatelessWidget {
@@ -38,11 +40,11 @@ class _HomeTile extends StatelessWidget {
     final desk = AtlasScope.of(context);
     final linked = desk.library.linkedAccount;
     Widget panel(Widget content, Section section, {String? title}) => LumaPanel(
-      title: title ?? entry.label,
+      title: title ?? entry.label(context),
       trailing: Opacity(
         opacity: editing ? 0 : 1,
         child: IconButton(
-          tooltip: '查看更多${title ?? entry.label}',
+          tooltip: context.l10n.viewMore(title ?? entry.label(context)),
           onPressed: () {
             if (section == Section.guides && desk.library.guides.isNotEmpty) {
               desk.showSavedGuides();
@@ -67,7 +69,7 @@ class _HomeTile extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (data.value.games.isEmpty)
-                const Text('暂无公开战绩')
+                Text(context.l10n.noPublicHistory)
               else
                 builder(data.value),
               if (data.failure != null) SyncLine(data),
@@ -79,7 +81,7 @@ class _HomeTile extends StatelessWidget {
       QueryView<List<MatchReport>>(
         query: desk.api.latest(),
         builder: (context, data, _) => data.value.isEmpty
-            ? const Text('暂时没有可用的对局')
+            ? Text(context.l10n.noAvailableMatches)
             : LumaGroup(
                 indent: 0,
                 children: [
@@ -89,7 +91,7 @@ class _HomeTile extends StatelessWidget {
               ),
       ),
       Section.matches,
-      title: '近期公开对局',
+      title: context.l10n.latestPublicMatches,
     );
 
     switch (entry) {
@@ -105,7 +107,7 @@ class _HomeTile extends StatelessWidget {
                 action: Opacity(
                   opacity: editing ? 0 : 1,
                   child: IconButton(
-                    tooltip: '打开我的战绩',
+                    tooltip: context.l10n.openMyHistory,
                     onPressed: () => desk.select(Section.profile),
                     icon: const Icon(Icons.arrow_forward_rounded),
                   ),
@@ -123,7 +125,7 @@ class _HomeTile extends StatelessWidget {
         }
         return panel(
           linked == null
-              ? const Text('未关联 Steam')
+              ? Text(context.l10n.steamNotLinked)
               : history(
                   linked,
                   (data) => LumaGroup(
@@ -139,7 +141,7 @@ class _HomeTile extends StatelessWidget {
       case HomeBlock.favoriteHeroes:
         return panel(
           linked == null
-              ? const Text('未关联 Steam')
+              ? Text(context.l10n.steamNotLinked)
               : history(
                   linked,
                   (data) => LumaGroup(
@@ -173,7 +175,7 @@ class _HomeTile extends StatelessWidget {
                 ).take(4);
                 return Column(
                   children: [
-                    if (rows.isEmpty) const Text('暂无统计'),
+                    if (rows.isEmpty) Text(context.l10n.noStats),
                     for (final (index, row) in rows.indexed)
                       HeroStanding(
                         row,
@@ -187,7 +189,7 @@ class _HomeTile extends StatelessWidget {
             ),
             Section.stats,
             title:
-                '英雄胜率 · ${patchDate(period.period)}  ${period.ranks.label}${period.mode == MetaMode.normal ? '' : ' · ${period.mode.label}'}',
+                '${context.l10n.heroWinRates} · ${patchDate(period.period)}  ${context.l10n.rankSpan(period.ranks)}${period.mode == MetaMode.normal ? '' : ' · ${context.l10n.statsMode(period.mode)}'}',
           ),
         );
       case HomeBlock.updates:
@@ -199,12 +201,15 @@ class _HomeTile extends StatelessWidget {
               ? Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('还没有收藏的出装', style: context.type.titleMedium),
+                    Text(
+                      context.l10n.noSavedBuilds,
+                      style: context.type.titleMedium,
+                    ),
                     const SizedBox(height: 18),
                     FilledButton.tonalIcon(
                       onPressed: () => desk.showBuilds(desk.selectedHero),
                       icon: const Icon(Icons.layers_outlined, size: 18),
-                      label: const Text('浏览社区出装'),
+                      label: Text(context.l10n.browseCommunity),
                     ),
                   ],
                 )
@@ -238,7 +243,7 @@ class _HomeTile extends StatelessWidget {
               OutlinedButton.icon(
                 onPressed: desk.openSearch,
                 icon: const Icon(Icons.search_rounded),
-                label: const Text('查找玩家或对局'),
+                label: Text(context.l10n.searchPlayerOrMatch),
               ),
               if (desk.library.recent.isNotEmpty) ...[
                 const SizedBox(height: 14),
@@ -296,7 +301,7 @@ class _LinkBanner extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '我的战绩',
+                context.l10n.myMatches,
                 style: context.type.headlineSmall?.copyWith(
                   color: Colors.white,
                   fontWeight: FontWeight.w700,
@@ -307,7 +312,7 @@ class _LinkBanner extends StatelessWidget {
                 onPressed: () =>
                     AtlasScope.read(context).select(Section.profile),
                 icon: const Icon(Icons.link_rounded),
-                label: const Text('关联 Steam'),
+                label: Text(context.l10n.linkSteam),
               ),
             ],
           ),
@@ -350,7 +355,7 @@ class _RecentResult extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                   Text(
-                    '${game.kind.label}  ·  ${durationText(game.seconds)}',
+                    '${context.l10n.matchMode(game.kind)}  ·  ${durationText(game.seconds)}',
                     style: context.type.bodySmall,
                   ),
                 ],
@@ -361,7 +366,7 @@ class _RecentResult extends StatelessWidget {
               children: [
                 Text(game.performance.kda, style: context.type.titleSmall),
                 Text(
-                  game.outcome.label,
+                  context.l10n.outcome(game.outcome),
                   style: context.type.bodySmall?.copyWith(
                     color: color,
                     fontWeight: FontWeight.w700,

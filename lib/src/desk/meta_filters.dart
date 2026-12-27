@@ -1,18 +1,22 @@
 import 'package:luma/luma_ui.dart';
 import 'package:luma/src/atlas/meta.dart';
+import 'package:luma/src/desk/game_labels.dart';
 import 'package:luma/src/desk/rank_filter.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/desk/widgets.dart';
+import 'package:luma/src/l10n/strings.dart';
 import 'package:material_ui/material_ui.dart';
 
 String patchDate(PatchPeriod patch) =>
     dateText(patch.update.published, withYear: true).substring(5);
 
-String periodLabel(MetaQuery query) {
+String periodLabel(BuildContext context, MetaQuery query) {
   final first = dateText(query.period.start);
   final end = query.period.end;
-  final last = end == null ? '至今' : '至 ${dateText(end)}';
-  return '${query.cachedVersions ? '缓存版本 · ' : ''}$first $last';
+  final last = end == null
+      ? context.l10n.untilNow
+      : context.l10n.untilDate(dateText(end));
+  return '${query.cachedVersions ? context.l10n.cachedPatchLead : ''}$first $last';
 }
 
 /// 只有先确定了补丁区间，才允许读取榜单。离线时明确标记本地版本表。
@@ -41,7 +45,9 @@ class VersionedStats extends StatelessWidget {
           return Center(
             child: SingleChildScrollView(
               child: LumaStatus.failure(
-                title: versions.isEmpty ? '暂时无法确定版本' : '该版本已不在近期更新列表中',
+                title: versions.isEmpty
+                    ? context.l10n.patchNotKnown
+                    : context.l10n.patchOld,
                 retry: versions.isEmpty
                     ? book.check
                     : () => filters.selectPatch(null),
@@ -61,10 +67,13 @@ class VersionedStats extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text('${dateText(selected.start)} 开始统计'),
+                  Text(context.l10n.patchFrom(dateText(selected.start))),
                   const SizedBox(height: 8),
                   MetaControls(query, versions, compact: true),
-                  TextButton(onPressed: book.check, child: const Text('刷新版本')),
+                  TextButton(
+                    onPressed: book.check,
+                    child: Text(context.l10n.refreshPatches),
+                  ),
                 ],
               ),
             ),
@@ -92,7 +101,7 @@ class MetaControls extends StatelessWidget {
     final selected = await showDialog<PatchPeriod>(
       context: context,
       builder: (dialog) => LumaDetailDialog(
-        title: const Text('选择游戏版本'),
+        title: Text(context.l10n.choosePatch),
         maxWidth: 510,
         content: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -106,7 +115,7 @@ class MetaControls extends StatelessWidget {
                   borderRadius: BorderRadius.circular(12),
                 ),
                 title: Text(
-                  '${version.current ? '当前版本  ·  ' : ''}${dateText(version.update.published, withYear: true)}',
+                  '${version.current ? context.l10n.currentPatchLead : ''}${dateText(version.update.published, withYear: true)}',
                 ),
                 subtitle: Text(
                   version.update.title,
@@ -123,7 +132,7 @@ class MetaControls extends StatelessWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialog),
-            child: const Text('取消'),
+            child: Text(context.l10n.cancel),
           ),
         ],
       ),
@@ -138,7 +147,7 @@ class MetaControls extends StatelessWidget {
     if (compact) {
       return PopupMenuButton<Object>(
         key: const Key('compact-statistics'),
-        tooltip: '筛选版本与段位',
+        tooltip: context.l10n.filterPatchRank,
         icon: const Icon(Icons.tune_rounded),
         onSelected: (v) async {
           if (v == 'version') {
@@ -152,18 +161,18 @@ class MetaControls extends StatelessWidget {
         itemBuilder: (context) => [
           PopupMenuItem(
             value: 'version',
-            child: Text('游戏版本  ·  ${patchDate(period)}'),
+            child: Text(context.l10n.patchDateLabel(patchDate(period))),
           ),
           PopupMenuItem(
             value: 'rank',
-            child: RankSpanLabel(query.ranks, prefix: '段位  ·  '),
+            child: RankSpanLabel(query.ranks, prefix: context.l10n.rankLead),
           ),
           const PopupMenuDivider(),
           for (final mode in MetaMode.values)
             CheckedPopupMenuItem(
               value: mode,
               checked: query.mode == mode,
-              child: Text(mode.label),
+              child: Text(context.l10n.statsMode(mode)),
             ),
         ],
       );
@@ -174,15 +183,17 @@ class MetaControls extends StatelessWidget {
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         Tooltip(
-          message: '${period.update.title}\n${periodLabel(query)}',
+          message: '${period.update.title}\n${periodLabel(context, query)}',
           child: OutlinedButton.icon(
             key: const Key('meta-version'),
             onPressed: () => _version(context),
             icon: const Icon(Icons.calendar_today_outlined, size: 16),
             label: Text(
               period.current
-                  ? '${query.cachedVersions ? '缓存版本' : '当前版本'} · ${patchDate(period)}'
-                  : '${dateText(period.update.published, withYear: true)} 版本',
+                  ? '${query.cachedVersions ? context.l10n.cachedPatch : context.l10n.currentPatch} · ${patchDate(period)}'
+                  : context.l10n.patchOn(
+                      dateText(period.update.published, withYear: true),
+                    ),
             ),
           ),
         ),
@@ -192,7 +203,7 @@ class MetaControls extends StatelessWidget {
           value: query.mode,
           width: 118,
           options: MetaMode.values,
-          label: (mode) => mode.label,
+          label: (mode) => context.l10n.statsMode(mode),
           onChanged: filters.selectMode,
         ),
       ],

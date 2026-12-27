@@ -9,6 +9,7 @@ import 'package:luma/src/desk/player_header.dart';
 import 'package:luma/src/desk/player_widgets.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/desk/widgets.dart';
+import 'package:luma/src/l10n/strings.dart';
 import 'package:material_ui/material_ui.dart';
 
 class BattleHistory extends StatelessWidget {
@@ -45,7 +46,7 @@ class BattleHistory extends StatelessWidget {
             child: Center(
               child: SingleChildScrollView(
                 child: error == null
-                    ? const LumaStatus.loading(title: '正在读取战绩')
+                    ? LumaStatus.loading(title: context.l10n.loadingHistory)
                     : LumaStatus.failure(
                         title: messageFor(context, error),
                         retry: retry,
@@ -168,7 +169,7 @@ class _HistoryViewState extends State<_HistoryView> {
                   leading: widget.onBack == null
                       ? null
                       : IconButton(
-                          tooltip: '返回查询',
+                          tooltip: context.l10n.backToSearch,
                           onPressed: widget.onBack,
                           icon: const Icon(Icons.arrow_back_rounded),
                         ),
@@ -177,12 +178,12 @@ class _HistoryViewState extends State<_HistoryView> {
                     children: [
                       if (!empty)
                         IconButton(
-                          tooltip: '常用英雄',
+                          tooltip: context.l10n.mostPlayed,
                           onPressed: () => showHeroResults(context, history),
                           icon: const Icon(Icons.groups_outlined),
                         ),
                       IconButton(
-                        tooltip: '刷新战绩',
+                        tooltip: context.l10n.refreshHistory,
                         onPressed: widget.data.refreshing
                             ? null
                             : () => desk.refreshPlayer(account),
@@ -208,7 +209,7 @@ class _HistoryViewState extends State<_HistoryView> {
                   Row(
                     children: [
                       Text(
-                        '最近对局',
+                        context.l10n.recentMatches,
                         style: context.type.titleMedium?.copyWith(
                           fontWeight: FontWeight.w700,
                         ),
@@ -239,12 +240,20 @@ class _HistoryViewState extends State<_HistoryView> {
                 padding: const EdgeInsets.symmetric(vertical: 30),
                 child: Column(
                   children: [
-                    LumaStatus.empty(title: empty ? '暂无公开战绩' : '没有符合条件的对局'),
+                    LumaStatus.empty(
+                      title: empty
+                          ? context.l10n.noPublicHistory
+                          : context.l10n.noFilteredMatches,
+                    ),
                     TextButton(
                       onPressed: empty
                           ? () => desk.refreshPlayer(account)
                           : () => _setFilter(noFilters),
-                      child: Text(empty ? '重新查询' : '清空筛选'),
+                      child: Text(
+                        empty
+                            ? context.l10n.searchAgain
+                            : context.l10n.resetFilters,
+                      ),
                     ),
                   ],
                 ),
@@ -334,21 +343,25 @@ class _Overview extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         metric(
-          filtered ? '胜率' : '整体胜率',
+          filtered ? context.l10n.winRate : context.l10n.overallWinRate,
           overall.percentage,
-          '${overall.wins} 胜 ${overall.losses} 负\n胜负明确的 ${overall.scored} 场计入胜率',
+          context.l10n.winRateHelp(
+            overall.wins,
+            overall.losses,
+            overall.scored,
+          ),
         ),
         SizedBox(width: roomy ? 44 : 30),
         metric(
-          filtered ? 'KDA' : '综合 KDA',
+          filtered ? 'KDA' : context.l10n.overallKda,
           history.overallKda?.toStringAsFixed(2) ?? '—',
-          '按战绩完整且胜负明确的比赛计算\n总击杀与助攻之和 ÷ 总死亡，零死亡按 1 计',
+          context.l10n.kdaHelp,
         ),
         SizedBox(width: roomy ? 44 : 30),
         metric(
-          filtered ? '对局场次' : '收录场次',
+          filtered ? context.l10n.matchCount : context.l10n.knownMatches,
           amount(overall.total),
-          '当前范围内的公开对局，按比赛号去重\n包括 ${overall.total - overall.scored} 场未计入胜率的对局',
+          context.l10n.countHelp(overall.total - overall.scored),
         ),
       ],
     );

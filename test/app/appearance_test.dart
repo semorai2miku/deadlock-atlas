@@ -35,6 +35,7 @@ void main() {
     expect((await repository.load()).mode, AppearanceMode.system);
     await repository.save(
       const Appearance(
+        language: AppLanguage.en,
         accent: Accent.rose,
         mode: AppearanceMode.dark,
         compact: true,
@@ -46,6 +47,7 @@ void main() {
       ),
     );
     final stored = await LocalAppearance(DriftPreferences(db)).load();
+    expect(stored.language, AppLanguage.en);
     expect(stored.sidebarExpanded, isFalse);
     expect(stored.accent, Accent.rose);
     expect(stored.mode, AppearanceMode.dark);
@@ -57,9 +59,10 @@ void main() {
     expect(stored.minimizeOnClose, isTrue);
     await preferences.write(
       LocalAppearance.key,
-      '{"accent": "unknown", "mode": "light", "extra": true}',
+      '{"accent": "unknown", "mode": "light", "language": "unknown", "extra": true}',
     );
     final recovered = await repository.load();
+    expect(recovered.language, AppLanguage.zh);
     expect(recovered.sidebarExpanded, isNull);
     expect(recovered.accent, Accent.jade);
     expect(recovered.mode, AppearanceMode.light);

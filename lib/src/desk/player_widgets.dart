@@ -2,9 +2,11 @@ import 'dart:async';
 
 import 'package:luma/luma_ui.dart';
 import 'package:luma/src/atlas/matches.dart';
+import 'package:luma/src/desk/game_labels.dart';
 import 'package:luma/src/desk/report_page.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/desk/widgets.dart';
+import 'package:luma/src/l10n/strings.dart';
 import 'package:material_ui/material_ui.dart';
 
 class FormStrip extends StatelessWidget {
@@ -41,19 +43,22 @@ class FormStrip extends StatelessWidget {
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('近 ${records.length} 场胜率', style: context.type.bodySmall),
+                Text(
+                  context.l10n.recentWinRate(records.length),
+                  style: context.type.bodySmall,
+                ),
                 const SizedBox(height: 3),
                 Text.rich(
                   TextSpan(
                     style: context.type.titleSmall,
                     children: [
                       TextSpan(
-                        text: '${history.wins} 胜',
+                        text: context.l10n.winsOnly(history.wins),
                         style: TextStyle(color: winColor(context)),
                       ),
                       const TextSpan(text: '  ·  '),
                       TextSpan(
-                        text: '${history.losses} 负',
+                        text: context.l10n.lossesOnly(history.losses),
                         style: TextStyle(color: lossColor(context)),
                       ),
                     ],
@@ -71,12 +76,17 @@ class FormStrip extends StatelessWidget {
                 Expanded(
                   child: Text(
                     stripOnly
-                        ? '近 ${records.length} 场胜率  ${history.percentage}  ·  ${history.wins} 胜 ${history.losses} 负'
-                        : '近 ${records.length} 场',
+                        ? context.l10n.recentRecord(
+                            records.length,
+                            history.percentage,
+                            history.wins,
+                            history.losses,
+                          )
+                        : context.l10n.lastGames(records.length),
                     style: context.type.bodySmall,
                   ),
                 ),
-                Text('最新 →', style: context.type.bodySmall),
+                Text(context.l10n.latestArrow, style: context.type.bodySmall),
               ],
             ),
             const SizedBox(height: 8),
@@ -148,7 +158,7 @@ class _OutcomeCell extends StatelessWidget {
     };
     return Tooltip(
       message:
-          '${dateText(game.time)}  $hero  ${game.outcome.label}\n${game.performance.kda}',
+          '${dateText(game.time)}  $hero  ${context.l10n.outcome(game.outcome)}\n${game.performance.kda}',
       child: Material(
         color: color.withValues(alpha: .15),
         borderRadius: BorderRadius.circular(5),
@@ -173,17 +183,12 @@ void steamHelp(BuildContext context) {
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('如何找到 Steam ID？'),
-        content: const SizedBox(
-          width: 410,
-          child: Text(
-            '打开 Steam 的「好友 → 添加好友」，复制你的数字好友代码。\n\n也可以在 Steam 的「账户明细」里复制 17 位 Steam ID，或粘贴带有 /profiles/ 和数字的个人主页链接。\n\n自定义昵称链接不能用来查询。',
-          ),
-        ),
+        title: Text(context.l10n.findSteamId),
+        content: SizedBox(width: 410, child: Text(context.l10n.findIdDetails)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('知道了'),
+            child: Text(context.l10n.gotIt),
           ),
         ],
       ),

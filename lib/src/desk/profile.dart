@@ -7,6 +7,7 @@ import 'package:luma/src/desk/battle_history.dart';
 import 'package:luma/src/desk/player_widgets.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/desk/widgets.dart';
+import 'package:luma/src/l10n/strings.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// 复盘和排行榜沿用当前路由栈，返回时恢复来源页，独立于侧栏中的搜索结果。
@@ -18,7 +19,7 @@ void openPlayerHistory(
   context,
   Builder(
     builder: (route) => PageRouteFrame(
-      title: '玩家战绩',
+      title: context.l10n.playerMatches,
       action: linkPlayerAction(route, account),
       body: BattleHistory(account, initialFilter: initialFilter),
     ),
@@ -29,7 +30,7 @@ Widget? linkPlayerAction(BuildContext context, int account) =>
     AtlasScope.of(context).library.linkedAccount == account
     ? null
     : IconButton(
-        tooltip: '关联为我的角色',
+        tooltip: context.l10n.linkThisPlayer,
         onPressed: () => linkAccount(context, candidate: account),
         icon: const Icon(Icons.link_rounded),
       );
@@ -88,7 +89,7 @@ class _LinkDialogState extends State<_LinkDialog> {
       _busy = false;
       _automatic = id != null;
       if (id == null) {
-        _problem = '未识别到登录中的 Steam。请先在 Steam 登录，或手动填写好友代码。';
+        _problem = context.l10n.steamNotFound;
       } else {
         _id.text = PlayerId.steam64(id).toString();
       }
@@ -99,7 +100,7 @@ class _LinkDialogState extends State<_LinkDialog> {
     final desk = AtlasScope.of(context);
     final id = PlayerId.parse(_id.text);
     if (id == null) {
-      setState(() => _problem = '请输入有效的 Steam 数字 ID、好友代码或数字主页链接');
+      setState(() => _problem = context.l10n.enterSteamId);
       return;
     }
     setState(() => _busy = true);
@@ -107,11 +108,11 @@ class _LinkDialogState extends State<_LinkDialog> {
     if (!mounted) return;
     if (ok) {
       Navigator.of(context).pop();
-      notifyUser(context, '已关联到本机 · $id');
+      notifyUser(context, context.l10n.linkedAccount(id));
     } else {
       setState(() {
         _busy = false;
-        _problem = '保存失败，请检查本地存储后重试';
+        _problem = context.l10n.saveDeviceError;
       });
     }
   }
@@ -121,7 +122,9 @@ class _LinkDialogState extends State<_LinkDialog> {
     final linked = AtlasScope.of(context).library.linkedAccount;
     final id = PlayerId.parse(_id.text);
     return AlertDialog(
-      title: Text(linked == null ? '关联 Steam 账号' : '更换关联账号'),
+      title: Text(
+        linked == null ? context.l10n.linkAccount : context.l10n.changeLink,
+      ),
       content: SizedBox(
         width: 450,
         child: SingleChildScrollView(
@@ -129,12 +132,12 @@ class _LinkDialogState extends State<_LinkDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text('确认后将向 Deadlock API 提交该账号的数字 ID。'),
+              Text(context.l10n.accountConsent),
               const SizedBox(height: 18),
               OutlinedButton.icon(
                 onPressed: _busy ? null : _detect,
                 icon: const Icon(Icons.desktop_windows_outlined),
-                label: const Text('识别本机 Steam'),
+                label: Text(context.l10n.detectSteam),
               ),
               const SizedBox(height: 18),
               TextField(
@@ -146,9 +149,9 @@ class _LinkDialogState extends State<_LinkDialog> {
                   _automatic = false;
                 }),
                 decoration: InputDecoration(
-                  labelText: 'Steam ID 或好友代码',
+                  labelText: context.l10n.idOrCode,
                   suffixIcon: IconButton(
-                    tooltip: '如何找到 ID',
+                    tooltip: context.l10n.findId,
                     onPressed: () => steamHelp(context),
                     icon: const Icon(Icons.help_outline_rounded),
                   ),
@@ -165,15 +168,20 @@ class _LinkDialogState extends State<_LinkDialog> {
               if (id != null) ...[
                 const SizedBox(height: 16),
                 Text(
-                  _automatic ? '请核对本机 Steam 账号' : '请核对待关联账号',
+                  _automatic
+                      ? context.l10n.checkLocalAccount
+                      : context.l10n.checkNewAccount,
                   style: context.type.titleSmall,
                 ),
                 const SizedBox(height: 6),
                 SelectableText(
-                  '好友代码   $id\nSteam ID    ${PlayerId.steam64(id)}',
+                  context.l10n.accountInfo(id, PlayerId.steam64(id)),
                 ),
                 if (linked != null && linked != id)
-                  Text('确认后将替换当前关联的 $linked。', style: context.type.bodySmall),
+                  Text(
+                    context.l10n.replaceAccount(linked),
+                    style: context.type.bodySmall,
+                  ),
               ],
               if (_busy) const LinearProgressIndicator(),
             ],
@@ -183,11 +191,11 @@ class _LinkDialogState extends State<_LinkDialog> {
       actions: [
         TextButton(
           onPressed: _busy ? null : () => Navigator.pop(context),
-          child: const Text('取消'),
+          child: Text(context.l10n.cancel),
         ),
         FilledButton(
           onPressed: _busy ? null : _confirm,
-          child: const Text('确认关联'),
+          child: Text(context.l10n.confirmLink),
         ),
       ],
     );
@@ -205,13 +213,13 @@ class ProfilePage extends StatelessWidget {
       return BattleHistory(
         account,
         key: ValueKey(account),
-        title: '我的战绩',
+        title: context.l10n.myMatches,
         accountAction: const _AccountMenu(),
       );
     }
     return ReadingPage(
       children: [
-        const PageHead('我的角色'),
+        PageHead(context.l10n.myProfile),
         LumaPanel(
           padding: EdgeInsets.zero,
           child: Column(
@@ -228,7 +236,10 @@ class ProfilePage extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('关联你的 Steam 账号', style: context.type.headlineSmall),
+                    Text(
+                      context.l10n.linkYourAccount,
+                      style: context.type.headlineSmall,
+                    ),
                     const SizedBox(height: 24),
                     Wrap(
                       spacing: 12,
@@ -237,11 +248,11 @@ class ProfilePage extends StatelessWidget {
                         FilledButton.icon(
                           onPressed: () => linkAccount(context, detect: true),
                           icon: const Icon(Icons.desktop_windows_rounded),
-                          label: const Text('识别本机 Steam'),
+                          label: Text(context.l10n.detectSteam),
                         ),
                         OutlinedButton(
                           onPressed: () => linkAccount(context),
-                          child: const Text('手动填写 ID'),
+                          child: Text(context.l10n.typeId),
                         ),
                       ],
                     ),
@@ -265,27 +276,35 @@ class _AccountMenu extends StatelessWidget {
     final desk = AtlasScope.of(context);
     if (!await ask(
       context,
-      '解除本机关联？',
-      '之后不再自动查询该玩家。已保存的出装不会被删除，战绩缓存可在设置中清理。',
-      '解除关联',
+      context.l10n.unlinkQuestion,
+      context.l10n.unlinkDescription,
+      context.l10n.unlink,
     )) {
       return;
     }
     final ok = await desk.change((lib) => lib.link(null));
-    if (context.mounted) notifyUser(context, ok ? '已解除关联' : '未能保存更改');
+    if (context.mounted) {
+      notifyUser(context, ok ? context.l10n.unlinked : context.l10n.cannotSave);
+    }
   }
 
   @override
   Widget build(BuildContext context) => PopupMenuButton<_AccountAction>(
-    tooltip: '账号管理',
+    tooltip: context.l10n.manageAccount,
     icon: const Icon(Icons.more_horiz_rounded),
     onSelected: (action) => switch (action) {
       _AccountAction.change => linkAccount(context),
       _AccountAction.remove => _remove(context),
     },
-    itemBuilder: (_) => const [
-      PopupMenuItem(value: _AccountAction.change, child: Text('更换账号')),
-      PopupMenuItem(value: _AccountAction.remove, child: Text('解除关联')),
+    itemBuilder: (_) => [
+      PopupMenuItem(
+        value: _AccountAction.change,
+        child: Text(context.l10n.changeAccount),
+      ),
+      PopupMenuItem(
+        value: _AccountAction.remove,
+        child: Text(context.l10n.unlink),
+      ),
     ],
   );
 }
