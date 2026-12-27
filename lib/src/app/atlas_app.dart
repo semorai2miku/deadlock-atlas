@@ -44,7 +44,13 @@ final atlasProvider = Provider<AtlasState>((ref) {
         await launchUrl(uri, mode: LaunchMode.externalApplication),
   );
   ref.onDispose(state.dispose);
-  unawaited(state.start());
+  unawaited(
+    ref.read(appearanceProvider.future).then((preferences) async {
+      if (!ref.mounted) return;
+      state.useLanguage(preferences.value.language);
+      await state.start();
+    }),
+  );
   return state;
 });
 
@@ -67,7 +73,9 @@ class _AtlasAppState extends ConsumerState<AtlasApp> {
     ref.listenManual(
       appearanceProvider.select((state) => state.value?.value.language),
       (_, language) {
-        if (language != null) _desktop.setLanguage(language);
+        if (language == null) return;
+        _desktop.setLanguage(language);
+        ref.read(atlasProvider).useLanguage(language);
       },
       fireImmediately: true,
     );

@@ -5,8 +5,39 @@ import 'package:luma/foundation.dart';
 import 'package:luma/src/atlas/catalog.dart';
 import 'package:luma/src/deadlock/api.dart';
 import 'package:luma/src/deadlock/codec.dart';
+import 'package:luma/src/l10n/language.dart';
 
 import '../support/sample_feeds.dart';
+
+class _BilingualFeeds extends SampleFeeds {
+  @override
+  Object sample(Uri uri) {
+    if (uri.path.endsWith('/assets/heroes')) {
+      return [
+        {
+          'id': 72,
+          'name': uri.queryParameters['language'] == 'english' ? 'Billy' : '比利',
+          'starting_stats': {
+            'max_health': {'value': 765},
+          },
+        },
+      ];
+    }
+    if (uri.path.endsWith('/assets/items')) {
+      return [
+        {
+          'id': 7,
+          'class_name': 'upgrade_hand_warmers',
+          'type': 'upgrade',
+          'name': 'upgrade_hand_warmers',
+          'shopable': true,
+          'item_tier': 1,
+        },
+      ];
+    }
+    return super.sample(uri);
+  }
+}
 
 class _MigratingItems extends SampleFeeds {
   String? receivedTag;
@@ -18,6 +49,32 @@ class _MigratingItems extends SampleFeeds {
 }
 
 void main() {
+  test('按语言隔离目录缓存，在途查询保留原语言，英文不套用中文物品暂译', () async {
+    final feeds = _BilingualFeeds();
+    final api = DeadlockApi(
+      ResourceCache(MemoryDocuments(), GameDocuments(feeds)),
+    );
+    final heroes = api.heroes(), items = api.items();
+    api.useLanguage(AppLanguage.en);
+    expect(api.items().identity, isNot(items.identity));
+    expect((await api.heroes().open().last).value[72]!.name, 'Billy');
+    expect((await heroes.open().last).value[72]!.name, '比利');
+    expect((await items.open().last).value.byId[7]!.name, '暖手宝');
+    expect((await api.items().open().last).value.byId[7]!.name, 'Hand Warmers');
+    expect(feeds.requests, hasLength(4));
+    api.useLanguage(AppLanguage.zh);
+    expect(
+      (await api.heroes().open().last).value[72]!.stats.first.label,
+      '最大生命',
+    );
+    api.useLanguage(AppLanguage.en);
+    expect(
+      (await api.heroes().open().last).value[72]!.stats.first.label,
+      'Max health',
+    );
+    expect(feeds.requests, hasLength(4));
+  });
+
   test('并行打开多个入口时共享图鉴数据，清理缓存后重新获取', () async {
     final feeds = SampleFeeds();
     final api = DeadlockApi(

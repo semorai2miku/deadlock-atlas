@@ -3,18 +3,17 @@ import 'dart:convert';
 import 'package:luma/src/atlas/battle_log.dart';
 import 'package:luma/src/atlas/catalog.dart';
 import 'package:luma/src/atlas/matches.dart';
-
 import 'package:luma/src/deadlock/catalog_codec.dart';
 import 'package:luma/src/deadlock/json_fields.dart';
 import 'package:luma/src/deadlock/leaderboard_codec.dart';
 import 'package:luma/src/deadlock/report_codec.dart';
 import 'package:luma/src/deadlock/statistics_codec.dart';
 import 'package:luma/src/deadlock/updates_codec.dart';
+import 'package:luma/src/l10n/language.dart';
 
 export 'package:luma/src/deadlock/catalog_codec.dart'
-    show heroesFrom, itemsFrom, picture;
+    show heroesFrom, itemsFrom, englishHeroesFrom, englishItemsFrom, picture;
 export 'package:luma/src/deadlock/json_fields.dart' show plain;
-
 export 'package:luma/src/deadlock/report_codec.dart' show kindFrom, reportsFrom;
 
 MatchHistory historyFrom(Object? data, int account) {
@@ -205,7 +204,12 @@ List<Guide> guidesFrom(Object? data, int? selectedHero) {
 }
 
 /// 只保留本功能要用的字段。Steam 好友、真名等从不落库。
-String compactResponse(String body, String path, String? accountIds) {
+String compactResponse(
+  String body,
+  String path,
+  String? accountIds, {
+  AppLanguage language = AppLanguage.zh,
+}) {
   final json = jsonDecode(body);
   if (path == '/events/ajaxgetpartnereventspageable/') {
     return jsonEncode(compactSteamNews(json));
@@ -278,12 +282,12 @@ String compactResponse(String body, String path, String? accountIds) {
   }
   if (path.endsWith('/heroes')) {
     final reduced = compactHeroes(json);
-    heroesFrom(reduced);
+    heroesFrom(reduced, language: language);
     return jsonEncode(reduced);
   }
   if (path.endsWith('/items')) {
-    final reduced = compactItems(json);
-    itemsFrom(reduced);
+    final reduced = compactItems(json, language: language);
+    itemsFrom(reduced, language: language);
     return jsonEncode(reduced);
   }
   rows(json);

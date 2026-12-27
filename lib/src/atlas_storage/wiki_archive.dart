@@ -1,11 +1,22 @@
 import 'dart:convert';
 
 import 'package:luma/src/atlas/wiki.dart';
+import 'package:luma/src/l10n/language.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 /// 只读访问随发行版一起打包的图鉴。按主键读取，页面重建时复用已解码条目。
 final class WikiArchive implements WikiBook {
-  WikiArchive._(this._db, this.updatedAt);
+  WikiArchive._(this._db, this.updatedAt, [this._language = AppLanguage.zh]);
+  final AppLanguage _language;
+  late final WikiArchive _other = WikiArchive._(
+    _db,
+    updatedAt,
+    _language == AppLanguage.zh ? AppLanguage.en : AppLanguage.zh,
+  );
+
+  @override
+  WikiBook localized(AppLanguage language) =>
+      language == _language ? this : _other;
   final Database _db;
   final DateTime updatedAt;
   final _pages = <String, WikiPage?>{};
@@ -43,7 +54,7 @@ final class WikiArchive implements WikiBook {
         SELECT source, revision, body FROM pages
         JOIN sources ON sources.title = pages.source WHERE pages.key = ?
       ''',
-            [key],
+            [_language.pick(key, 'en/$key')],
           )
           .firstOrNull;
       if (row == null) return null;
@@ -99,7 +110,7 @@ final class WikiArchive implements WikiBook {
     if (route != 'assets/heroes' && route != 'assets/items') return null;
     try {
       final row = _db.select('SELECT body FROM catalog WHERE route = ?', [
-        route,
+        _language.pick(route, 'en/$route'),
       ]).firstOrNull;
       final body = row?['body'];
       return body is String ? (body: body, updatedAt: updatedAt) : null;
@@ -124,7 +135,11 @@ final class WikiArchive implements WikiBook {
       ''',
         [needle],
       );
-      _matches = Set.unmodifiable(results.map((row) => row['key'] as String));
+      _matches = Set.unmodifiable(
+        results.map(
+          (row) => (row['key'] as String).replaceFirst(RegExp('^en/'), ''),
+        ),
+      );
       _term = needle;
       return _matches;
     } on SqliteException {

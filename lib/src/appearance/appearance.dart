@@ -1,9 +1,11 @@
+import 'package:luma/src/l10n/language.dart';
+
+export 'package:luma/src/l10n/language.dart' show AppLanguage;
+
 /// 纯 Dart 偏好。使用稳定键而非枚举下标，允许后续调整显示顺序。
 enum Accent { jade, blue, violet, rose, amber }
 
 enum AppearanceMode { system, light, dark }
-
-enum AppLanguage { zh, en }
 
 /// 使用不透明 ARGB 值，共享偏好层无需依赖 Flutter。
 enum ThemeTint {

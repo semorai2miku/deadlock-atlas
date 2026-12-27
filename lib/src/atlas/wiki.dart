@@ -1,5 +1,8 @@
+import 'package:luma/src/l10n/language.dart';
+
 /// 图鉴资料独立于短期网络缓存。只有英雄和物品有随包附带的基础文档。
 abstract interface class WikiBook {
+  WikiBook localized(AppLanguage language);
   WikiPage? page(String key);
   WikiDocument? catalog(String route);
   Set<String> search(String term);

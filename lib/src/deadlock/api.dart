@@ -17,6 +17,7 @@ import 'package:luma/src/deadlock/query.dart';
 import 'package:luma/src/deadlock/statistics_codec.dart';
 import 'package:luma/src/deadlock/update_feed.dart';
 import 'package:luma/src/deadlock/updates_codec.dart';
+import 'package:luma/src/l10n/language.dart';
 
 /// 公开响应在写入缓存前完成校验和字段裁减。
 final class GameDocuments implements DocumentClient {
@@ -33,10 +34,15 @@ final class GameDocuments implements DocumentClient {
     if (raw == null) return response;
     final path = resource.uri.path;
     final account = resource.uri.queryParameters['account_ids'];
+    final language = resource.uri.queryParameters['language'] == 'english'
+        ? AppLanguage.en
+        : AppLanguage.zh;
     try {
       final body = raw.length > 128 * 1024
-          ? await Isolate.run(() => compactResponse(raw, path, account))
-          : compactResponse(raw, path, account);
+          ? await Isolate.run(
+              () => compactResponse(raw, path, account, language: language),
+            )
+          : compactResponse(raw, path, account, language: language);
       return DocumentResponse.modified(
         body,
         etag: response.etag,
@@ -53,8 +59,18 @@ final class GameDocuments implements DocumentClient {
 }
 
 final class DeadlockApi {
-  DeadlockApi(this.cache, {this.wiki});
-  final WikiBook? wiki;
+  DeadlockApi(this.cache, {WikiBook? wiki}) : _book = wiki;
+  final WikiBook? _book;
+  AppLanguage _language = AppLanguage.zh;
+  AppLanguage get language => _language;
+  WikiBook? get wiki => _book?.localized(_language);
+
+  void useLanguage(AppLanguage next) {
+    if (next == _language) return;
+    _language = next;
+    _catalog = null;
+  }
+
   Query<ItemCatalog>? _catalog;
 
   Future<void> clearCache() {
@@ -68,30 +84,37 @@ final class DeadlockApi {
     String route,
     T Function(Object?) parse, [
     Map<String, String>? query,
-  ]) => Query(
-    cache,
-    PublicResource(
-      Uri.https('api.deadlock-api.com', '/v1/$route', query),
-      // 使用独立中文素材缓存键，避免沿用旧版缺少属性的精简文档。
-      language: route.startsWith('assets/') ? 'zh-Hans' : 'zh-CN',
-      // 大型聚合查询在网关回源时可能超过普通请求的 20 秒。
-      receiveTimeout:
-          route.startsWith('analytics/') ||
-              route == 'players/hero-stats' ||
-              route == 'assets/ranked-seasons'
-          ? const Duration(seconds: 35)
+  ]) {
+    final book = wiki;
+    return Query(
+      cache,
+      PublicResource(
+        Uri.https('api.deadlock-api.com', '/v1/$route', query),
+        // 使用独立中文素材缓存键，避免沿用旧版缺少属性的精简文档。
+        language: query?['language'] == 'english'
+            ? 'en'
+            : route.startsWith('assets/')
+            ? 'zh-Hans'
+            : 'zh-CN',
+        // 大型聚合查询在网关回源时可能超过普通请求的 20 秒。
+        receiveTimeout:
+            route.startsWith('analytics/') ||
+                route == 'players/hero-stats' ||
+                route == 'assets/ranked-seasons'
+            ? const Duration(seconds: 35)
+            : null,
+      ),
+      parse,
+      reuseDecoded: route == 'assets/items',
+      bundled:
+          book != null && (route == 'assets/items' || route == 'assets/heroes')
+          ? () => book.catalog(route)
           : null,
-    ),
-    parse,
-    reuseDecoded: route == 'assets/items',
-    bundled:
-        wiki != null && (route == 'assets/items' || route == 'assets/heroes')
-        ? () => wiki!.catalog(route)
-        : null,
-    needsUpgrade: route == 'assets/items'
-        ? (value) => value is ItemCatalog && value.legacy
-        : null,
-  );
+      needsUpgrade: route == 'assets/items'
+          ? (value) => value is ItemCatalog && value.legacy
+          : null,
+    );
+  }
 
   Query<List<GameUpdate>> updates({required bool chinese}) =>
       Query(cache, UpdateFeed.index(chinese), updatesFrom);
@@ -222,12 +245,16 @@ final class DeadlockApi {
     });
   }
 
-  Query<Map<int, HeroEntry>> heroes() => _get('assets/heroes', heroesFrom, {
-    'language': 'schinese',
-    'only_active': 'true',
-  });
-  Query<ItemCatalog> items() =>
-      _catalog ??= _get('assets/items', itemsFrom, {'language': 'schinese'});
+  Query<Map<int, HeroEntry>> heroes() => _get(
+    'assets/heroes',
+    _language == AppLanguage.en ? englishHeroesFrom : heroesFrom,
+    {'language': _language.pick('schinese', 'english'), 'only_active': 'true'},
+  );
+  Query<ItemCatalog> items() => _catalog ??= _get(
+    'assets/items',
+    _language == AppLanguage.en ? englishItemsFrom : itemsFrom,
+    {'language': _language.pick('schinese', 'english')},
+  );
   Map<String, String> _meta(MetaQuery filter) => {
     'min_unix_timestamp': '${filter.period.minTimestamp}',
     if (filter.period.maxTimestamp case final int t) 'max_unix_timestamp': '$t',

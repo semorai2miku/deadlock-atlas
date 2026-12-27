@@ -1,8 +1,10 @@
 import 'package:luma/src/deadlock/json_fields.dart';
 import 'package:luma/src/deadlock/winter_items.dart';
+import 'package:luma/src/l10n/language.dart';
 
 /// 简体中文资源中仍有少量回退到英文的词条，读取旧缓存时也需要转换。
-String localizeTooltip(String text) {
+String localizeTooltip(String text, [AppLanguage language = AppLanguage.zh]) {
+  if (language == AppLanguage.en) return text;
   if (!_latin.hasMatch(text)) return text;
   return _missing[text] ??
       text
@@ -55,21 +57,24 @@ const _missing = {
 };
 
 /// 去掉行内图标留下的换行，保留句末换行和段落。
-String effectText(Object? value) => localizeTooltip(
-  plain(value)
-      .replaceAllMapped(
-        RegExp(r'([^\n。！？：；])\n(?=[^\n])'),
-        (match) => match[1]!,
-      )
-      .replaceAll(RegExp(r'（\s*(?:a b i l i t y\d+\s*)?）'), ''),
-);
+String effectText(Object? value, [AppLanguage language = AppLanguage.zh]) =>
+    language == AppLanguage.en
+    ? plain(value).replaceAll(RegExp(r'\s+'), ' ')
+    : localizeTooltip(
+        plain(value)
+            .replaceAllMapped(
+              RegExp(r'([^\n。！？：；])\n(?=[^\n])'),
+              (match) => match[1]!,
+            )
+            .replaceAll(RegExp(r'（\s*(?:a b i l i t y\d+\s*)?）'), ''),
+      );
 
 /// 属性以可显示的字段裁剪入库，去除模型、图标 SVG 与未使用的引擎参数。
-Json itemProperties(Json item) {
+Json itemProperties(Json item, {AppLanguage language = AppLanguage.zh}) {
   final properties = fields(item['properties']);
   final ability = item['type'] == 'ability';
   final description = fields(item['description']);
-  final desc = effectText(description['desc']);
+  final desc = effectText(description['desc'], language);
   final primary = item['is_active_item'] == true ? 'active' : 'passive';
   final details = <String, String>{};
   final selected = <String, String?>{};
@@ -107,7 +112,7 @@ Json itemProperties(Json item) {
   }
 
   void readBlock(Json block, [String? section]) {
-    final text = effectText(block['loc_string']);
+    final text = effectText(block['loc_string'], language);
     if (text.isNotEmpty && !text.startsWith('#') && text.length > 3) {
       section ??= primary;
       details[text] = section;
@@ -172,19 +177,19 @@ Json itemProperties(Json item) {
       }
       if (!ability && key == 'AbilityCastDelay') continue;
     }
-    final label = _label(property, key);
+    final label = _label(property, key, language);
     if (label.isEmpty) continue;
-    final unit = _unit(property, key);
+    final unit = _unit(property, key, language);
     final note = <String>[];
     if (property['street_brawl_value'] case final brawl?) {
-      note.add('乱斗 ${_format(brawl, unit)}');
+      note.add('${language.pick('乱斗', 'Brawl')} ${_format(brawl, unit)}');
     }
     final scaling = fields(property['scale_function']);
     if (scaling['stat_scale'] case final num scale when scale != 0) {
       final factor = switch (scaling['specific_stat_scale_type']) {
-        'ETechPower' => '元灵力量',
-        'EWeaponPower' => '武器伤害',
-        'EMaxHealth' => '最大生命',
+        'ETechPower' => language.pick('元灵力量', 'Spirit Power'),
+        'EWeaponPower' => language.pick('武器伤害', 'Weapon Damage'),
+        'EMaxHealth' => language.pick('最大生命', 'Max Health'),
         _ => '',
       };
       if (factor.isNotEmpty) note.add('$factor × ${_digits(scale)}');
@@ -216,15 +221,15 @@ Json itemProperties(Json item) {
       final bonus = _numeric(delta);
       if (key.isEmpty || delta == null || bonus == 0) continue;
       final base = _numeric(prop['value']);
-      final label = _label(prop, key);
-      final unit = _unit(prop, key);
+      final label = _label(prop, key, language);
+      final unit = _unit(prop, key, language);
       final formatted = _format(delta, unit, sign: true);
       if (label.isEmpty || formatted.isEmpty) continue;
       if (!skill && base != null && bonus != null) {
         result.add({
           'label': label,
           'value': '${_format(base, unit)} → ${_format(base + bonus, unit)}',
-          'detail': '变化 $formatted',
+          'detail': '${language.pick('变化', 'Change')} $formatted',
         });
       } else {
         result.add({'label': label, 'value': formatted});
@@ -241,7 +246,10 @@ Json itemProperties(Json item) {
   final levels = <List<Json>>[];
   if (ability) {
     for (var n = 0; n < 3; n++) {
-      final tier = localizeTooltip(plain(description['t${n + 1}_desc']));
+      final tier = localizeTooltip(
+        plain(description['t${n + 1}_desc']),
+        language,
+      );
       final group = changes(upgrades.elementAtOrNull(n) ?? {}, skill: true);
       levels.add(
         tier.isEmpty
@@ -274,20 +282,33 @@ Json itemProperties(Json item) {
   };
 }
 
-String _label(Json property, String key) {
+String _label(Json property, String key, AppLanguage language) {
   final raw = plain(property['label']);
-  if (raw.isNotEmpty && !raw.startsWith('#')) return localizeTooltip(raw);
+  if (raw.isNotEmpty && !raw.startsWith('#')) {
+    return localizeTooltip(raw, language);
+  }
   final alt = plain(property['postvalue_label']);
-  if (alt.isNotEmpty && !alt.startsWith('#')) return localizeTooltip(alt);
-  return winterPropertyNames[key] ??
-      _common[key] ??
-      localizeTooltip(
-        key.replaceAllMapped(
-          RegExp(r'([a-z])([A-Z])'),
-          (m) => '${m[1]} ${m[2]}',
-        ),
-      );
+  if (alt.isNotEmpty && !alt.startsWith('#')) {
+    return localizeTooltip(alt, language);
+  }
+  final words = key.replaceAllMapped(
+    RegExp(r'([a-z])([A-Z])'),
+    (m) => '${m[1]} ${m[2]}',
+  );
+  if (language == AppLanguage.en) return _englishLabels[key] ?? words;
+  return winterPropertyNames[key] ?? _common[key] ?? localizeTooltip(words);
 }
+
+const _englishLabels = {
+  'AbilityCooldownBetweenCharge': 'Charge cooldown',
+  'AbilityCharges': 'Charges',
+  'AbilityCastDelay': 'Cast time',
+  'TechPower': 'Spirit Power',
+  'WeaponPower': 'Weapon Damage',
+  'TechRadiusMultiplier': 'Ability radius',
+  'TechRangeMultiplier': 'Ability range',
+  'TechResist': 'Spirit Resist',
+};
 
 const _common = {
   'HealthThreshold': '生命值阈值',
@@ -313,7 +334,7 @@ const _common = {
   'Radius': '半径',
 };
 
-String _unit(Json property, String key) {
+String _unit(Json property, String key, AppLanguage language) {
   final unit = plain(property['postfix']);
   if (unit.isNotEmpty) return unit;
   if (key == 'HealthThreshold' ||
@@ -321,14 +342,16 @@ String _unit(Json property, String key) {
       key.endsWith('Pct')) {
     return '%';
   }
-  if (property['value'].toString().endsWith('m')) return '米';
+  if (property['value'].toString().endsWith('m')) {
+    return language.pick('米', 'm');
+  }
   if (key.endsWith('Duration') ||
       key.endsWith('Cooldown') ||
       key.endsWith('Delay') ||
       key.endsWith('Time') ||
       key.endsWith('Window') ||
       key.endsWith('Lifetime')) {
-    return '秒';
+    return language.pick('秒', 's');
   }
   return '';
 }

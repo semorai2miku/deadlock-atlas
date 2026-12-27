@@ -76,7 +76,7 @@ final class HeroEntry {
   final List<PropertyLine> growth;
 
   bool matches(String text) =>
-      name.contains(text.trim()) ||
+      name.toLowerCase().contains(text.trim().toLowerCase()) ||
       alias.toLowerCase().contains(text.trim().toLowerCase());
 }
 

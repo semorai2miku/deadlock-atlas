@@ -291,14 +291,16 @@ class _Highlights extends StatelessWidget {
             Icons.gps_fixed_rounded,
             itemTone(context, '武器'),
           ),
-          if (stats['最大生命'] case final health?)
+          if (stats[context.isEnglish ? 'Max health' : '最大生命']
+              case final health?)
             (
               context.l10n.health,
               health,
               Icons.favorite_border_rounded,
               itemTone(context, '活力'),
             ),
-          if (stats['移动速度'] case final speed?)
+          if (stats[context.isEnglish ? 'Move speed' : '移动速度']
+              case final speed?)
             (
               context.l10n.movement,
               speed,

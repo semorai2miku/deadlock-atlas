@@ -11,10 +11,11 @@ const _widgets = [
   'package:material_ui/',
   'package:luma/src/l10n/',
 ];
+const _language = 'package:luma/src/l10n/language.dart';
 const _foundation = 'package:luma/foundation.dart';
 const _allowed = {
   'foundation': <String>[],
-  'appearance': [_foundation],
+  'appearance': [_foundation, _language],
   'desk': [
     ..._widgets,
     _foundation,
@@ -23,10 +24,11 @@ const _allowed = {
     'package:luma/src/appearance/appearance.dart',
     'package:luma/src/deadlock/',
   ],
-  'atlas': [_foundation],
-  'deadlock': [_foundation, 'package:luma/src/atlas/'],
+  'atlas': [_foundation, _language],
+  'deadlock': [_foundation, _language, 'package:luma/src/atlas/'],
   'storage': [_foundation, 'package:drift/'],
   'atlas_storage': [
+    _language,
     'package:drift/',
     'package:sqlite3/sqlite3.dart',
     'package:luma/src/storage/database.dart',

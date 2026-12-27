@@ -6,6 +6,7 @@ import 'package:luma/src/atlas/library.dart';
 import 'package:luma/src/atlas/meta.dart';
 import 'package:luma/src/deadlock/api.dart';
 import 'package:luma/src/desk/journal_controller.dart';
+import 'package:luma/src/l10n/language.dart';
 
 enum Section {
   home,
@@ -111,30 +112,46 @@ class AtlasState extends ChangeNotifier {
     unawaited(loadHeroes());
   }
 
+  int _heroGeneration = 0;
+
+  // Changing the catalog must not replace navigation, forms or player queries.
+  void useLanguage(AppLanguage language) {
+    if (_closed || api.language == language) return;
+    api.useLanguage(language);
+    _heroGeneration++;
+    loadingHeroes = false;
+    heroes = const {};
+    if (ready) unawaited(loadHeroes());
+  }
+
   Future<void> loadHeroes() async {
     if (loadingHeroes || _closed) return;
-    final requestedRevision = revision;
+    final requestedRevision = _heroGeneration;
     loadingHeroes = true;
     heroError = false;
     notifyListeners();
     try {
       await for (final data in api.heroes().open()) {
-        if (_closed || revision != requestedRevision) return;
+        if (_closed || _heroGeneration != requestedRevision) return;
         heroes = data.value;
         heroError = data.failure != null;
         notifyListeners();
       }
     } on Exception {
-      if (revision == requestedRevision) heroError = true;
+      if (_heroGeneration == requestedRevision) heroError = true;
     } finally {
-      if (!_closed && revision == requestedRevision) {
+      if (!_closed && _heroGeneration == requestedRevision) {
         loadingHeroes = false;
         notifyListeners();
       }
     }
   }
 
-  String heroName(int id) => heroes[id]?.name ?? (id == 0 ? '未知英雄' : '英雄 #$id');
+  String heroName(int id) =>
+      heroes[id]?.name ??
+      (id == 0
+          ? api.language.pick('未知英雄', 'Unknown hero')
+          : api.language.pick('英雄 #$id', 'Hero #$id'));
 
   void select(Section next) {
     mountedPages.add(next);
@@ -228,6 +245,7 @@ class AtlasState extends ChangeNotifier {
     if (_closed) return;
     heroes = const {};
     loadingHeroes = false;
+    _heroGeneration++;
     _playerVersions.clear();
     heroError = false;
     mountedPages
