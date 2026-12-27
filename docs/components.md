@@ -53,7 +53,7 @@ void main() {
 
 下拉选择器参考 [Windows ComboBox](https://learn.microsoft.com/en-us/windows/apps/develop/ui/controls/combo-box) 的单选和键盘操作，用 Flutter 的 [RawMenuAnchor](https://api.flutter.dev/flutter/widgets/RawMenuAnchor-class.html) 定位弹层。菜单最多同时展示七行。向上或向下移动约 5 个逻辑像素，同时改变不透明度。打开耗时 135 毫秒，收起耗时 85 毫秒，关闭过渡动画时直接显示或隐藏。箭头移动，回车确认，Esc 放弃。传入匹配函数后可以输入关键词筛选。
 
-[首页编辑器](../lib/src/desk/dashboard_editor.dart)直接使用组件预览。拖动开始时记录格子坐标，预览移动期间保持命中区域稳定。其他卡片用 205 毫秒让位，靠近上下边缘会滚动。卡片内容和位置分开更新，指针移动不触发重新查询。草稿内可以连续调整多张卡片，保存时统一写入。
+[首页编辑器](../lib/src/desk/dashboard_editor.dart)在同一棵组件树内切换编辑状态。拖动开始时记录格子坐标，预览移动期间保持命中区域稳定。其他卡片用 195 毫秒让位，靠近上下边缘会滚动。卡片内容和位置分开更新，指针移动不触发重新查询。草稿内可以连续调整多张卡片，保存时统一写入。
 
 ## 弹层返回值
 

@@ -15,11 +15,11 @@
 | 场景 | 入口与数据流 |
 | --- | --- |
 | 导航 | [AtlasShell](../lib/src/desk/shell.dart) 按需挂载，切页只发出导航通知。[LumaRetainedPage](https://github.com/semorai2miku/luma-ui/blob/v0.1.0/lib/src/responsive.dart) 让不可见的页面停用焦点和动画，并沿用上次布局尺寸 |
-| 首页 | [布局模型](../lib/src/atlas/dashboard.dart) 保存模块标识、顺序与宽度。[编辑器](../lib/src/desk/dashboard_editor.dart)在草稿中预览磁吸落位，保存后生效。首页直接复用玩家头部、排名行、更新条目与查询 |
+| 首页 | [布局模型](../lib/src/atlas/dashboard.dart)保存模块标识、顺序与宽度。[编辑器](../lib/src/desk/dashboard_editor.dart)让原有卡片留在同一个滚动视图内，将草稿布局交给 [LumaSnapGrid](https://github.com/semorai2miku/luma-ui/blob/v0.1.0/lib/src/snap_grid.dart) 预览和换位，保存时再写入 |
 | 战绩与单局 | [BattleLog](../lib/src/atlas/battle_log.dart) 先筛选已去重的记录，概览与近期走势使用同一份筛选结果。翻页只切片，输入页码在提交时才触发跳转。[MatchReport](../lib/src/atlas/reports.dart) 根据队伍和采样时刻计算总量。[MatchDetails](../lib/src/desk/report_page.dart) 在比赛号、首页和玩家详情间复用 |
 | 玩家排行 | [LadderFilter 和 LadderPage](../lib/src/atlas/leaderboard.dart) 提供测试赛季 1、2，按英雄和地区独立分页。[LadderQuery](../lib/src/deadlock/leaderboard_query.dart) 每组读 1,000 个世界名次，每批最多查 100 名玩家的常用服务器。地区榜先按账号去重、再按地区计数，保留并列名次。满 100 人后再取一人判断是否有下一页。每轮最多检查 6 组，未满时可继续加载。只有本页需要[批量查询玩家资料](../lib/src/desk/leaderboard_rows.dart) |
 | 版本与段位 | [PatchPeriod 和 RankSpan](../lib/src/atlas/meta.dart) 决定开局时间与段位闭区间。相同的 MetaQuery 生成英雄、装备统计两组参数，避免分母错配。默认跟随最新公告，手选版本与段位保留到本次退出 |
-| 图鉴与装备 | [素材映射](../lib/src/deadlock/catalog_codec.dart) 和 [属性转换](../lib/src/deadlock/item_properties.dart) 解析中文素材。图鉴、实战装备、社区出装、统计面板共享同一份 ItemCatalog。对局内的技能与物品使用 [Loadout](../lib/src/atlas/loadout.dart) 区分 |
+| WIKI 和装备 | [素材映射](../lib/src/deadlock/catalog_codec.dart) 和 [属性转换](../lib/src/deadlock/item_properties.dart) 按语言解析素材。图鉴、实战装备、社区出装、统计面板共享同一份 ItemCatalog。对局内的技能与物品使用 [Loadout](../lib/src/atlas/loadout.dart) 区分 |
 | 公告 | [JournalController](../lib/src/desk/journal_controller.dart) 合并启动检查。[UpdateFeed](../lib/src/deadlock/update_feed.dart) 请求固定来源，[解析器](../lib/src/deadlock/updates_codec.dart) 校验游戏、发布方和事件编号。[Journal](../lib/src/atlas/updates.dart) 按事件归并不同语言的正文 |
 
 [玩家战绩](../lib/src/desk/profile.dart)从记分板、单局个人详情或排行打开时，向现有路由栈压入独立页面。返回只关闭最上面一层，搜索状态与关联账号互相独立。英雄排行传递天梯模式和所选英雄，个人页仍可清空筛选。两种列表共用[页码输入](../lib/src/desk/page_jump.dart)。战绩有本机总页数，排行按起始名次查询，不推算总人数。
@@ -38,7 +38,9 @@
 
 ## 桌面设置与组件画廊
 
-[设置页](../lib/src/desk/settings_page.dart)分为通用、外观和本地数据。关闭窗口时可选择退出、最小化到任务栏或收进系统托盘。[WindowsDesktop](../lib/src/app/windows_desktop.dart)向宿主传递关闭行为，并监听系统强调色。自动颜色与跟随系统明暗分开设置。桌面和组件画廊使用同一套偏好存储。
+[设置页](../lib/src/desk/settings_page.dart)分为通用、外观和本地数据。[WindowsDesktop](../lib/src/app/windows_desktop.dart)向宿主传递关闭行为、置顶与托盘菜单语言，并监听系统强调色。启用「退出时最小化」时，关闭键隐藏窗口，最小化键保留任务栏入口。恢复窗口时保持托盘图标。置顶只影响当前窗口。
+
+[关于页检查](../lib/src/desk/release_check.dart)由用户触发。[ReleaseFeed](../lib/src/deadlock/release_feed.dart)查询 GitHub 最新正式发行版，受限时读取项目固定发布页的重定向。只打开[项目声明](../lib/src/atlas/release.dart)中可构造的地址，附件须匹配版本和平台。没有自动运行安装包的逻辑。
 
 1. [画廊](../lib/src/gallery/gallery.dart)把外观值与回调交给调色带和设置行。选项变化时，组件返回一份新的不可变 `Appearance`。
 2. [应用入口](../lib/src/app/luma_app.dart)把回调连接到 [AppearanceController](../lib/src/app/appearance_controller.dart)。控制器先更新界面，再按提交顺序保存。旧请求的失败不能覆盖较新的选择。
@@ -57,7 +59,7 @@
 | `desk` | 界面状态、领域模型、查询、外观与通用组件 | 注册表、Dio、Drift 和依赖装配 |
 | `network` | Dio、HTTPS 请求和响应头解析 | 页面、Drift 表和业务计算 |
 | `storage` | Drift 表、事务、查询、文件数据库和内存执行器 | 网络请求和组件状态 |
-| `atlas_storage` | [DriftJournal](../lib/src/atlas_storage/update_journal.dart) 批量归档公告，[WikiArchive](../lib/src/atlas_storage/wiki_archive.dart) 只读访问随包提供的图鉴 | 网络请求、UI 和加载策略 |
+| `atlas_storage` | [DriftJournal](../lib/src/atlas_storage/update_journal.dart) 批量归档公告，[WikiArchive](../lib/src/atlas_storage/wiki_archive.dart) 只读访问随包或经校验的本机 WIKI | 网络请求、UI 和加载策略 |
 | `luma_ui` 组件包 | Flutter、官方 `material_ui` 和本模块的视觉规范 | 业务、存储、网络和 Riverpod |
 | `gallery` | 自有 UI、外观值与演示用的局部状态 | 实际数据库和网络客户端 |
 | `app` | 平台目录、生命周期、用例与具体依赖装配 | 具体业务规则 |
@@ -76,19 +78,27 @@
 
 需要原子提交时，用 `TransactionalHandler(unit, handler)` 组合本地写用例。`LumaDatabase` 实现了 `UnitOfWork`。完整示例见[事务回滚测试](../test/foundation/database_test.dart)。先完成网络等待和计算，再开本地事务。异常应传出事务边界以触发回滚。
 
-## 中文图鉴
+## 语言与社区出装
 
-[图鉴页](../lib/src/desk/catalog_page.dart)默认先显示物品。英雄和物品共用[只读图鉴](../lib/src/atlas/wiki.dart)，通过内部名称关联 Wiki 修订、中文介绍和机制。搜索在本地按字面匹配，输入技能或武器名可找到所属英雄。资料采集、校对与授权见[图鉴维护说明](wiki.md)。
+主界面通过 [简中](../lib/l10n/atlas_zh.arb)和[英语](../lib/l10n/atlas_en.arb)资源生成类型安全的文案接口。修改 ARB 后运行 `flutter gen-l10n`。无 Flutter 依赖的逻辑使用 [AppLanguage](../lib/src/l10n/language.dart)。用户笔记、出装标题、分组和作者名保留原文。
+
+[社区出装](../lib/src/deadlock/community_feed.dart)按英雄取得使用样本，再批量读取原始发布数据。匹配键包含英雄和出装 ID。翻页位置以服务端候选集计算，筛除无效方案不会造成重复翻页。收藏与最近更新支持直接查找。作者资料和段位独立加载。
+
+[私人方案](../lib/src/atlas/private_build.dart)负责组织装备和加点，[编码器](../lib/src/deadlock/drafts)处理已有文件的结构。Windows 桥接只在用户确认后访问目标账号的文件。[宿主](../windows/runner/steam_builds.cpp)先检查账号、游戏状态与文件内容，保留备份后原子替换。其他平台不提供写入入口。
+
+## 双语 WIKI
+
+[WIKI](../lib/src/desk/catalog_page.dart)横向排列物品、英雄、战斗、地图与对局。首次访问时才构建该栏目，切换后保留选中条目与滚动位置。隐藏页面暂停动画、焦点和悬浮提示。英雄和物品通过内部名称关联[笔记和修订](../lib/src/atlas/wiki.dart)。查找时同时匹配中英文。同步、校对与署名见[维护说明](wiki.md)。
 
 - [ItemShelf](../lib/src/atlas/item_shelf.dart)按售价分组，组内并排展示武器、元灵与活力。非卖品改用物品类型和阶级分组。筛选在本地完成，选中某一类时仍保留其他类别的数量。
 - [ItemBoard](../lib/src/desk/item_board.dart)以同一价格下的一排物品为构建单位，只构建可见区域和相邻的行。窗口缩放时只在列数或图标尺寸变化时重新分行，同一显示缩放下复用一份按最大尺寸解码的图标。
-- [物品详情](../lib/src/desk/item_details.dart)在同一弹窗内切换合成材料和升级目标，返回时恢复之前选择的基础、增强或异化状态。[属性卡片](../lib/src/desk/wiki_metrics.dart)按数值类型着色，数值和触发条件分开显示。
+- [物品详情](../lib/src/desk/item_details.dart)在右侧阅读区或窄窗单层弹窗内切换合成材料和升级目标，返回时恢复之前选择的基础、增强或异化状态。[属性卡片](../lib/src/desk/wiki_metrics.dart)按数值类型着色，数值和触发条件分开显示。
 - [英雄详情](../lib/src/desk/hero_details.dart)将英雄简介、基础属性和武器放在技能前面。宽窗并排展示技能与机制，窄窗上下排列。每个技能按游戏顺序展示三级强化。
 - [只读资料库](../lib/src/atlas_storage/wiki_archive.dart)可在首次断网时提供英雄和物品清单。在线时优先使用新版 API 属性，缺少新字段的旧缓存会请求完整正文。清理缓存不删除随包图鉴。参见[数据库校验](../test/atlas/wiki_test.dart)和[详情交互与全量布局测试](../test/ui/wiki_test.dart)。
 
 ## 本地数据与请求
 
-`DriftPreferences` 保存长期偏好，`DriftDocuments` 保存可重新下载的公开 JSON。两者分表。缓存按最近校验时间保留，读取不更新排序字段。默认最多保留 512 条和 32 MiB 正文，可通过构造参数调小。SQLite 的空闲页可复用，数据库文件大小还包含索引与页面开销。
+`DriftPreferences` 保存长期偏好，`DriftDocuments` 保存可重新下载的公开 JSON。两者分表。缓存按最近校验时间保留，读取不更新排序字段。默认最多保留 512 条和 32 MiB 正文，可通过构造参数调小。SQLite 的空闲页可复用，数据库文件大小还包含索引与页面开销。「管理本机数据」仅统计能由清除缓存操作移除的正文和最近查询字节数。
 
 计量使用 [SQLite 的 octet_length](https://sqlite.org/lang_corefunc.html#octet_length) 读取列的字节长度。若自行替换原生 SQLite 库，需要支持该函数的版本。项目使用锁文件对应的原生构建。
 
@@ -139,12 +149,33 @@ Get-Content -LiteralPath .\build\windows-frame-times.json -Encoding utf8
 | `minimize` | 调整大小后最小化并等待回收定时器到期，再还原并检查布局与预留空间 |
 | `busy` | 在计时器到期前向本进程窗口发送鼠标移动消息，核对操作中和停止后的绘制区域 |
 | `steady` | 跨页导航、侧栏收展、战绩滚动、两组连续拖动、出装下拉菜单、紧凑布局。战绩每页显示 50 场 |
-| `items` | 切换到物品图鉴，记录普通物品数量，再执行相同的两组拖动 |
+| `items` | 打开 WIKI，从实际挂载的网格读取普通物品数，核对已加载随包目录，再执行两组拖动 |
+| `desktop` | 检查关闭策略、任务栏最小化、托盘恢复与会话置顶 |
 | `review` | 在英雄榜上下滚动两轮，从第一名的战绩进入一场比赛，在应用内快速来回拖动装备时间条。记录帧时序、实际到达的秒数和附加请求数 |
 | `rank` | 打开英雄榜段位选择器，约每 8 毫秒发送一次指针移动，共 240 次，往返 4 轮。记录拖动帧耗时、滑块位置和快捷选项是否复用 |
 | `all` | 默认模式。先测试最大化和拖动，再执行 `steady` 的操作。系统最大化会改变窗口状态，单测连续操作时使用 `steady` |
 
 每次运行先核对 `complete` 和 `errors`。首次操作将原生客户区尺寸与 Flutter 实际布局逐次比对。以帧号关联 `FrameTiming`，从系统命令发出计时到目标尺寸的第一帧完成光栅化，记为 `frameMs`。`ms` 只记录原生调用返回时间。松手时尺寸未变，不产生新的 `frameMs`。`frameTrace` 记录预留和回收时的额外帧。隐藏窗口测量不包括实际鼠标输入、桌面合成和显示器呈现。
+
+### 0.7.3 复测
+
+窗口为 1457 × 991，使用随包双语资料和预览图片。表中单位为毫秒，构建与光栅化分别计时。最后一列按两个阶段分别计算超过 16.67 毫秒的帧数。
+
+| 场景 | 采样帧 | 构建 P95 | 光栅化 P95 | 超时帧（构建 / 光栅化） |
+| --- | ---: | ---: | ---: | ---: |
+| 156 件常规商店装备，缩小 | 230 | 4.34 | 1.96 | 0 / 0 |
+| 同一商店，放大 | 201 | 7.23 | 2.99 | 0 / 0 |
+| 战绩页缩小 | 147 | 12.21 | 2.62 | 1 / 0 |
+| 战绩页放大 | 152 | 9.00 | 2.98 | 0 / 0 |
+| 战绩滚动 | 529 | 0.91 | 2.42 | 0 / 0 |
+| 侧栏收展 | 378 | 4.08 | 2.61 | 0 / 0 |
+| 出装英雄菜单 | 512 | 0.52 | 1.34 | 0 / 0 |
+| 紧凑布局 | 452 | 1.36 | 1.21 | 0 / 0 |
+| 段位滑块 | 321 | 0.91 | 2.36 | 0 / 0 |
+| 英雄榜滚动 | 682 | 1.30 | 2.40 | 0 / 0 |
+| 对局时间条 | 284 | 3.19 | 2.41 | 0 / 0 |
+
+战绩页缩小时构建最长一帧为 18.13 毫秒。两次商店拖动都没有重建原生绘制表面。模拟英雄榜滚动仅查询一次排行榜，装备与加点回放从 13 秒拖至全场 1694 秒，额外请求为零。以上为同一台测试机上的单轮结果，不含桌面显示延迟。以下为较早版本测量。
 
 ### 快速拖动段位区间
 

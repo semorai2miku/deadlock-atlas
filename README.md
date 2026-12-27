@@ -1,24 +1,28 @@
 # 异锁图鉴 · Deadlock Atlas
 
-**Windows x64 预览版 0.7.2**。用 Flutter 查看赛后战绩和玩家排行，按比赛时间复盘装备与技能，按补丁和段位统计英雄表现，离线查阅中文图鉴和武器资料。应用直接访问 [Deadlock API](https://api.deadlock-api.com/docs) 和 [Steam 官方公告](https://store.steampowered.com/news/app/1422450?l=schinese)，通过本机 SQLite 复用公开数据，无需自建服务器。
+非官方玩家数据工具，数据来自 [Deadlock API](https://api.deadlock-api.com/docs/)。查看个人战绩、对比玩家段位、复盘装备和技能，或离线阅读中英文 WIKI。Windows x64 版使用 Flutter 和本机 SQLite，无需注册账号。
+
+**[下载 0.7.3](https://github.com/semorai2miku/deadlock-atlas/releases/tag/v0.7.3)** · [Setup](https://github.com/semorai2miku/deadlock-atlas/releases/download/v0.7.3/Deadlock-Atlas-0.7.3-Setup-x64.exe) · [ZIP](https://github.com/semorai2miku/deadlock-atlas/releases/download/v0.7.3/Deadlock-Atlas-0.7.3-windows-x64.zip) · [SHA-256](https://github.com/semorai2miku/deadlock-atlas/releases/download/v0.7.3/SHA256SUMS.txt)
+
+Windows builds are unsigned. Select English in **设置 → 通用 → 语言**. [Luma UI](https://github.com/semorai2miku/luma-ui) is available separately.
 
 ![异锁图鉴的个人战绩](docs/previews/atlas-dark.png)
 
-[首页](docs/previews/atlas-home.png) · [组件吸附](docs/previews/atlas-snap.png) · [出装选英雄](docs/previews/atlas-guide-menu.png) · [更新日志](docs/previews/atlas-updates.png) · [收起侧栏](docs/previews/atlas-collapsed.png) · [浅色战绩](docs/previews/atlas-profile.png) · [整场记分板](docs/previews/atlas-match.png) · [经济走势](docs/previews/atlas-trend.png) · [英雄胜率](docs/previews/atlas-stats.png) · [筛选段位](docs/previews/atlas-stats-range.png)
+[首页](docs/previews/atlas-home-dark.png) · [原位编辑](docs/previews/atlas-edit-dark.png) · [磁吸换位](docs/previews/atlas-snap.png) · [社区出装](docs/previews/atlas-community-list.png) · [自定义方案](docs/previews/atlas-community-editor.png) · [游戏公告](docs/previews/atlas-updates.png) · [整场记分板](docs/previews/atlas-match.png) · [经济走势](docs/previews/atlas-trend.png) · [英雄胜率](docs/previews/atlas-stats.png)
 
 [亚洲榜](docs/previews/atlas-asia.png) · [全局段位榜](docs/previews/atlas-ranks-global.png) · [英雄玩家榜](docs/previews/atlas-ranks-hero.png) · [装备与技能回放](docs/previews/atlas-playback-wide.png) · [浅色回放](docs/previews/atlas-loadout-middle.png)
 
 [物品图鉴](docs/previews/atlas-items.png) · [宽屏](docs/previews/atlas-items-wide.png) · [浅色](docs/previews/atlas-items-light.png) · [窄窗](docs/previews/atlas-items-narrow.png) · [被动效果](docs/previews/atlas-item-detail.png) · [主动效果](docs/previews/atlas-item-active.png) · [合成材料](docs/previews/atlas-item-components.png)
 
-[英雄技能与机制](docs/previews/atlas-wiki-billy.png) · [武器](docs/previews/atlas-wiki-weapon.png) · [物品机制](docs/previews/atlas-wiki-item.png) · [外观](docs/previews/atlas-appearance.png) · [关于](docs/previews/atlas-about.png) · [安装](docs/previews/atlas-setup-tasks.png) · [卸载](docs/previews/atlas-uninstall.png)
+[技能与特性](docs/previews/atlas-wiki-billy.png) · [武器](docs/previews/atlas-wiki-weapon.png) · [物品机制](docs/previews/atlas-wiki-item.png) · [战斗](docs/previews/atlas-wiki-combat.png) · [地图](docs/previews/atlas-wiki-map.png) · [对局 · English](docs/previews/atlas-wiki-modes-en.png) · [外观](docs/previews/atlas-appearance.png) · [关于](docs/previews/atlas-about.png) · [安装](docs/previews/atlas-setup-tasks.png) · [卸载](docs/previews/atlas-uninstall.png)
 
 应用截图来自 Windows 上的 Flutter 界面，玩家、比赛、统计和公告使用示例数据与公开素材。安装和卸载截图来自 WPF 向导，系统标题栏由 Windows 绘制。发行包不预填账号。
 
 ## 第一次使用
 
-1. 运行 Setup 完成安装，从开始菜单或安装目录启动 `DeadlockAtlas.exe`。
-2. 在[「我的」](docs/previews/atlas-connect.png)里选择「识别本机 Steam」，核对好友代码和 Steam ID 后确认关联。也可以手动填入好友代码、Steam ID 或数字主页链接。只在主动识别时读取当前 Windows 用户下 Steam 的 `ActiveUser` 数字值，不读取密码、令牌或登录文件。关联仅用于选择默认玩家，不能验证所有权。
-3. 在「首页 → 编辑首页」拖动卡片，松开后吸附到蓝框所在位置。按 `Ctrl+S` 保存，按 `Esc` 放弃修改。用 `Ctrl+B` 收展侧栏，用 `Ctrl+K` 临时查询玩家或比赛。在[通用设置](docs/previews/atlas-settings.png)选择关闭窗口时是否最小化，在[外观](docs/previews/atlas-appearance.png)中选择明暗、主题色、过渡动画和紧凑布局。
+1. 运行 Setup 安装，或将 ZIP 完整解压到单独目录，启动 `DeadlockAtlas.exe`。当前版本未签名，文件可对照发布页的 SHA-256 校验。
+2. 在[「我的」](docs/previews/atlas-connect.png)选择「识别本机 Steam」，核对好友代码和 Steam ID 后确认关联。也可手动填入好友代码、Steam ID 或数字主页链接。识别使用当前用户 Steam 的 `ActiveUser` 数字值。关联仅用于选择默认玩家，不能验证所有权。
+3. 点[首页右上角的铅笔](docs/previews/atlas-edit-dark.png)原位编辑，拖动卡片到预览位置，点勾或按 `Ctrl+S` 保存，按 `Esc` 取消。用 `Ctrl+B` 收展侧栏，用 `Ctrl+K` 查询玩家或比赛。在[通用设置](docs/previews/atlas-settings.png)选择语言、布局、动画和关闭行为，在[外观](docs/previews/atlas-appearance.png)中选择主题色。
 
 | 页面 | 可以做什么 |
 | --- | --- |
@@ -27,18 +31,20 @@
 | 搜索 | 通过昵称选择同名用户，或按数字 ID 查看玩家。按比赛号打开与战绩行相同的对局详情 |
 | 数据 | 按补丁、平均段位和模式查询英雄胜率。选择英雄查看装备使用率、胜率、场次与购买时间 |
 | 排行 | 选择测试赛季 1 或 2，查看全局或英雄榜。切换地区后按本区重新排名，每页最多 100 人，可跳页或在当页按昵称、账号筛选 |
-| 图鉴 | 默认展示物品，支持按机制查找、对比变体、沿合成关系跳转。英雄页可按技能或武器搜索，查看初始属性、成长、弹道、技能数值和三级强化 |
-| 出装 | 按头像、名称或拼音选择英雄，结合近期修改、收藏和实战样本查看社区方案。保存副本后可独立调整顺序和备注 |
+| WIKI | 横向切换物品、英雄、战斗、地图和对局。支持双语查找、选择复制、对照物品合成及英雄特性、武器与技能 |
+| 出装 | 按英雄查看社区热门、总收藏或最近更新，保留原名、作者与段位。复制出装 ID，或编辑自己的装备分组与技能顺序 |
 | 更新 | 启动时检查 Steam 官方简体中文公告，缺少译文时显示英文。可本地检索、离线阅读，同一事件的中英文支持切换 |
-| 设置与关于 | 选择最小化目标、切换主题、管理缓存，在关于页查看软件版本 |
+| 设置与关于 | 关闭到托盘、选择主题和语言、查看缓存用量。关于页提供检查更新、作者联系方式和源码入口 |
 
 **从排行看出装**　在「排行 → 英雄排行」选择英雄，点玩家，再从天梯战绩打开对局。记分板左侧头像和名字打开玩家战绩，第二列为入场段位或近期天梯徽章，悬停可查看口径。点击徽章、数值或空白处进入本局明细。拖动时间条查看当时的装备和技能，切换玩家可对比同一时刻的选择。返回键按打开顺序逐层返回。
 
 **统计口径**　个人胜率按所选范围内去重且胜负明确的对局计算。最近胜率只看这个范围内最近 20 场中的明确结果。翻页不改变统计范围。英雄胜率榜默认跟随最新官方补丁，按相邻补丁公告的时间划分版本，并向内取整到小时。对局开局时间决定归属，未单独公告的热修无法精确拆分。段位滑块按双方平均段位过滤。筛选范围与缺失数据的处理见 [Windows 使用说明](docs/windows.md)。
 
-**中文图鉴**　随包提供 44 位英雄、44 把主武器、176 个技能和 242 条物品资料。正文与数值可离线查阅，图片按需缓存。Wiki 资料由 [The Deadlock Wiki](https://deadlock.wiki/) 贡献者编写，中文选编依 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans) 共享。详情、来源与更新方法见[中文资料库](docs/wiki.md)。
+**社区出装**　按实际开局选用场次显示已发布方案。复制的是原方案 ID。自己编辑的版本可存到本机。Windows 上关闭游戏并确认目标 Steam 账号后，可以将编辑结果写入游戏的私人出装。操作前会备份原文件，详见[写入与恢复](docs/windows.md#社区出装与私人方案)。
 
-**网络与本机数据**　首次查询战绩和统计需要网络，API 可能延迟、限频或缺少记录。查询会向 `api.deadlock-api.com` 发送玩家昵称或数字 ID、比赛号与筛选条件。图片来自官方素材接口、`assets-bucket.deadlock-api.com` 和 `avatars.steamstatic.com`。公告请求发往 `store.steampowered.com`，不携带玩家身份。昵称候选列表不入库。可分别清理最近查询和缓存，保留关联、首页布局、外观、个人出装和公告归档。应用不读取游戏内存，不注入游戏进程。
+**双语 WIKI**　随包提供 44 位英雄、44 把主武器、176 个技能、242 条物品资料和 25 篇机制文章。正文与数值可离线查阅，图片按需缓存。维护者可单独修改 [wiki/atlas.json](wiki/README.md) 发布资料。取材、翻译和同步流程见[资料库说明](docs/wiki.md)。
+
+**网络与本机数据**　战绩和统计首次查询需要网络，公开 API 可能延迟、限频或缺少记录。昵称、玩家 ID、比赛号和统计条件会发送给 Deadlock API。图标和头像来自游戏素材服务及 Steam，公告来自 [Steam](https://store.steampowered.com/news/app/1422450?l=schinese)。WIKI 从 GitHub 读取公开资料，关于页可手动查询 GitHub Releases。清除缓存会一并移除最近查询，保留账号关联、首页布局、外观、个人出装和公告归档。应用不读取游戏内存，不注入游戏进程。
 
 ## 运行
 
@@ -91,7 +97,7 @@ flutter test --no-pub
 
 ## 本地构建
 
-每次交付递增一个补丁号和一个构建号，例如 `0.7.2+9` → `0.7.3+10`。准备下一版时执行一次 `pwsh -File tool/release_version.ps1 -Next`，加 `-WhatIf` 可预览。普通提交、重复编译和打包均不升版。版本以 [pubspec.yaml](pubspec.yaml) 为准。
+每次交付递增一个补丁号和一个构建号，例如 `0.7.3+10` → `0.7.4+11`。准备下一版时执行一次 `pwsh -File tool/release_version.ps1 -Next`，加 `-WhatIf` 可预览。普通提交、重复编译和打包均不升版。版本以 [pubspec.yaml](pubspec.yaml) 为准。
 
 ```sh
 flutter build windows --release
@@ -113,13 +119,17 @@ pwsh -File tool/verify_windows_package.ps1
 
 从 Windows「已安装的应用」或安装目录的 `Uninstall.exe` 打开同一个[卸载向导](docs/previews/atlas-uninstall.png)。默认保留数据。取消勾选、单独确认并成功卸载后，才清理当前 Windows 用户的应用数据库。**同一用户的免安装版也使用这份数据**。升级和直接用 MSI 移除程序都保留数据。详见[卸载范围](docs/windows.md#安装与卸载)。
 
-[校验脚本](tool/verify_windows_package.ps1)执行向导导航与关闭事件测试，用临时文件验证卸载的数据保留选项。随后检查 Windows 卸载入口、直接从 Setup 提取的 MSI、Flutter Release 文件、只读图鉴和运行库签名。验证不会安装应用或访问真实用户数据库。预览在 `build/installer/previews`，解压与日志在 `build/installer/verify-*`。正式发布前仍需要签名及实际安装、升级和卸载验证。
+[校验脚本](tool/verify_windows_package.ps1)执行向导导航与关闭事件测试，用临时文件验证卸载的数据保留选项。随后检查 Windows 卸载入口、直接从 Setup 提取的 MSI、Flutter Release 文件、随包 WIKI 和运行库签名。验证不会安装应用或访问真实用户数据库。预览在 `build/installer/previews`，解压与日志在 `build/installer/verify-*`。0.7.3 为未签名构建，验证范围不含在真实用户环境安装、升级和卸载。
 
 准备 GitHub Release 时，给打包和校验命令都追加 `-ForGitHubRelease`，额外生成并校验同版本 Windows ZIP。ZIP 不含卸载器。Android 等平台在完成适配、签名和验证后单独构建，再随同一版本发布。上述命令只生成本地文件。
 
 [Inno Setup 备用配置](tool/windows_setup.iss)使用另一套安装标识，不支持本向导的数据清理选项。默认构建无需 Inno Setup，两种渠道请勿混装。
 
-## 开源与凭据
+## 许可与贡献
+
+作者 [semorai2miku](https://github.com/semorai2miku)。异锁图鉴与 [Luma UI](https://github.com/semorai2miku/luma-ui) 的自有代码均以 [GPL-3.0-only](LICENSE) 发布。取材自 [The Deadlock Wiki](https://deadlock.wiki/) 的选编和翻译内容使用 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)。游戏素材及其他第三方内容另见[第三方声明](THIRD_PARTY_NOTICES.md)。
+
+## 发布凭据
 
 发布时保留[图鉴署名和非商业共享条件](docs/wiki.md)。公开内容域名、GitHub Releases 地址和验签公钥可随客户端分发。即使通过 `--dart-define` 注入，编译进客户端的值也应视为公开。不要在客户端放入发布令牌、管理员凭据、付费 API 的私密密钥或签名私钥。
 
