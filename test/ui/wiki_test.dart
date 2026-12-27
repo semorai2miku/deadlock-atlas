@@ -157,6 +157,27 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('短注释和单独的适用对象都跟在效果下方，详细机制保留左右分栏', (tester) async {
+    await open(tester);
+    for (final (item, label) in [
+      ('upgrade_pristine_emblem', '适用对象'),
+      ('upgrade_headshot_booster', '机制说明'),
+    ]) {
+      await show(tester, catalog.byName[item]!);
+      expect(
+        tester.getTopLeft(find.text(label)).dy,
+        greaterThan(tester.getBottomLeft(find.text('被动效果')).dy),
+      );
+      await close(tester);
+    }
+    await show(tester, catalog.byName['upgrade_ricochet']!);
+    expect(
+      tester.getTopLeft(find.text('机制说明')).dx,
+      greaterThan(tester.getTopRight(find.text('被动效果')).dx),
+    );
+    await close(tester);
+  });
+
   testWidgets('窄窗放大字体保留物品合成跳转和返回，长说明可以完整滚动', (tester) async {
     await open(tester);
     tester.view.physicalSize = const Size(340, 420);

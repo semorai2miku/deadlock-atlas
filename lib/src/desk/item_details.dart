@@ -56,9 +56,15 @@ class _ItemDetailsState extends State<_ItemDetails> {
   Widget build(BuildContext context) {
     final (:item, :mode) = _current;
     final article = AtlasScope.read(context).api.wiki?.page(item.key);
-    final side =
+    final hasDetails =
         article != null &&
         (article.notes.isNotEmpty || article.tags.isNotEmpty);
+    // 一条短注释或一组适用对象放在效果下方，避免为一个标签单独开栏。
+    final wide =
+        hasDetails &&
+        (item.isAbility ||
+            article.notes.length > 1 ||
+            (article.notes.isNotEmpty && article.tags.isNotEmpty));
     final small = MediaQuery.sizeOf(context).width < 530;
     final gap = small ? 15.0 : 22.0;
     final accent = itemTone(context, item.category);
@@ -77,7 +83,7 @@ class _ItemDetailsState extends State<_ItemDetails> {
       clipBehavior: Clip.antiAlias,
       insetPadding: EdgeInsets.all(small ? 10 : 24),
       backgroundColor: context.luma.panel,
-      constraints: BoxConstraints(maxWidth: side ? 862 : 524),
+      constraints: BoxConstraints(maxWidth: wide ? 862 : 524),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -132,7 +138,7 @@ class _ItemDetailsState extends State<_ItemDetails> {
                                 mode: mode,
                                 accent: accent,
                               ),
-                              aside: side
+                              aside: hasDetails
                                   ? WikiNotes(
                                       notes: article.notes,
                                       tags: article.tags,
