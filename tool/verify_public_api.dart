@@ -131,6 +131,13 @@ void main() {
         .first;
     final match = (await read(api.match(game.id))).single;
     final player = match.players.firstWhere((p) => p.account == top.account);
+    expect(match.players.any((p) => p.entryRank?.badge != null), isTrue);
+    final ranks = await read(api.participantRanks(match.accounts));
+    expect(ranks.keys, everyElement(isIn(match.accounts)));
+    expect(ranks.values.any((r) => r.badge != null), isTrue);
+    debugPrint(
+      '入场段位 ${match.players.where((p) => p.entryRank != null).length} 人，批量段位 ${ranks.length} 人',
+    );
     final catalog = await read(api.items());
     final log = Loadout(player.items, catalog);
     expect(log.skills, isNotEmpty);

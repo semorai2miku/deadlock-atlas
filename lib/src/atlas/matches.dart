@@ -229,6 +229,14 @@ final class PlayerRank {
 
   static bool validBadge(int badge) =>
       badge >= 11 && badge <= 116 && badge % 10 >= 1 && badge % 10 <= 6;
+
+  /// 0 表示未定级。缺失或无效的徽章不能推断成未定级。
+  static PlayerRank? fromBadge(int? badge) {
+    if (badge == 0) return const PlayerRank(0, 0, null);
+    if (badge == null || !validBadge(badge)) return null;
+    return PlayerRank(badge ~/ 10, badge % 10, null);
+  }
+
   int? get badge => subrank >= 1 && subrank <= 6 && tier >= 1 && tier <= 11
       ? tier * 10 + subrank
       : null;

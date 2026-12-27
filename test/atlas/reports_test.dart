@@ -151,6 +151,52 @@ void main() {
     expect(player.items.first.removed, 36);
     expect(player.items.last.removed, isNull);
   });
+  test('对局缓存保留入场段位，未定级、无效、缺失与队伍平均段位互不混用', () {
+    final sample = SampleFeeds().sample(
+      Uri.https('api.deadlock-api.com', '/v1/matches/metadata', {
+        'match_ids': '1024',
+      }),
+    ) as List;
+    final json = jsonDecode(jsonEncode(sample)) as List;
+    final players = json.single['players'] as List;
+    players[1]['player_rank_initial_display_rank'] = 0;
+    players[2]['player_rank_initial_display_rank'] = 97;
+    players[3].remove('player_rank_initial_display_rank');
+    players[3]['average_badge'] = 116;
+    final cache = compactResponse(
+      jsonEncode(json),
+      '/v1/matches/metadata',
+      null,
+    );
+    final match = reportsFrom(jsonDecode(cache)).single;
+    expect(match.players.first.entryRank?.badge, 92);
+    expect(match.players[1].entryRank?.tier, 0);
+    expect(match.players[2].entryRank, isNull);
+    expect(match.players[3].entryRank, isNull);
+    expect(cache, isNot(contains('average_badge')));
+  });
+  test('批量段位按账号匹配，未请求的账号、额外字段和无效段位不显示', () {
+    final cache = compactResponse(
+      jsonEncode([
+        {'account_id': 44, 'badge': 0},
+        {
+          'account_id': 42,
+          'badge': 115,
+          'last_match': {'match_id': 812},
+        },
+        {'account_id': 41, 'badge': 11},
+        {'account_id': 45, 'badge': 19},
+      ]),
+      '/v1/players/rank',
+      '42,43,44,45',
+    );
+    final ranks = participantRanksFrom(jsonDecode(cache));
+    expect(ranks.keys, unorderedEquals([42, 44]));
+    expect(ranks[42]?.badge, 115);
+    expect(ranks[44]?.tier, 0);
+    expect(cache, isNot(contains('last_match')));
+    expect(cache, isNot(contains('41')));
+  });
   test('按真实时刻合并双方采样，缺值不补零，两个指标独立', () {
     final match = reportsFrom([brawl()]).single;
     final economy = match.trend(TrendMetric.economy);

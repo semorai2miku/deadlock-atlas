@@ -45,10 +45,7 @@ class MatchDetails extends StatelessWidget {
               ),
             );
           }
-          final accounts = match.players
-              .map((p) => p.account)
-              .whereType<int>()
-              .toSet();
+          final accounts = match.accounts;
           Widget details(Map<int, PublicProfile> profiles) => _ReportBody(
             key: ValueKey(match.id),
             data: ReportData(

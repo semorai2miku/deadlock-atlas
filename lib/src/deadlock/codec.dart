@@ -53,6 +53,12 @@ PlayerRank rankFrom(Object? value) {
   );
 }
 
+Map<int, PlayerRank> participantRanksFrom(Object? data) => {
+  for (final row in rows(data))
+    if (number(row['account_id']) case final int id when PlayerId.valid(id))
+      id: ?PlayerRank.fromBadge(number(row['badge'])),
+};
+
 RankDistribution distributionFrom(Object? data) {
   final counts = <int, int>{};
   for (final row in rows(data)) {
@@ -209,6 +215,14 @@ String compactResponse(String body, String path, String? accountIds) {
       matchTime(row['start_time']);
     }
     return body;
+  }
+  if (path == '/v1/players/rank') {
+    final ids = accountIds?.split(',').toSet() ?? const <String>{};
+    return jsonEncode([
+      for (final row in rows(json))
+        if (ids.contains(row['account_id'].toString()))
+          pick(row, const ['account_id', 'badge']),
+    ]);
   }
   if (path.endsWith('/rank')) {
     rankFrom(json);

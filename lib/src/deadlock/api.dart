@@ -108,6 +108,14 @@ final class DeadlockApi {
     return _profiles(ids);
   }
 
+  /// 匹配与乱斗没有入场段位，全场只补一次近期天梯资料。
+  Query<Map<int, PlayerRank>> participantRanks(Iterable<int> accounts) {
+    final ids = _accounts(accounts, limit: 24);
+    return _get('players/rank', participantRanksFrom, {
+      'account_ids': ids.join(','),
+    });
+  }
+
   List<int> _accounts(
     Iterable<int> accounts, {
     int limit = LadderFilter.limit,

@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:luma/src/atlas/library.dart';
 import 'package:luma/src/desk/home_page.dart';
+import 'package:luma/src/desk/rank_icon.dart';
 import 'package:luma/src/desk/report_page.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:material_ui/material_ui.dart';
@@ -16,7 +17,93 @@ Future<void> _tap(WidgetTester tester, Finder target) async {
   await tester.pumpAndSettle();
 }
 
+class _CasualFeeds extends SampleFeeds {
+  _CasualFeeds({required this.brawl});
+  final bool brawl;
+
+  @override
+  Object sample(Uri uri) {
+    if (uri.path == '/v1/players/rank') {
+      return [
+        {'account_id': 44, 'badge': 0},
+        {'account_id': 42, 'badge': 115},
+      ];
+    }
+    final input = super.sample(uri);
+    if (uri.path != '/v1/matches/metadata' || input is! List) return input;
+    return [
+      for (final match in input.cast<Map<String, Object?>>())
+        {
+          ...match,
+          'match_mode': 'Unranked',
+          'game_mode': brawl ? 'StreetBrawl' : 'Normal',
+          'players': [
+            for (final player
+                in (match['players']! as List).cast<Map<String, Object?>>())
+              {...player}..remove('player_rank_initial_display_rank'),
+          ],
+        },
+    ];
+  }
+}
+
 void main() {
+  testWidgets('天梯两队第二列为入场徽章，点徽章进入本局详情，不额外查询段位', (tester) async {
+    final sample = SampleFeeds();
+    await openAtlas(tester, sample: sample, size: const Size(1340, 980));
+    openReport(tester.element(find.byType(HomePage)), 12345);
+    await tester.pumpAndSettle();
+    expect(find.text('段位'), findsNWidgets(2));
+    expect(find.byType(RankIcon), findsNWidgets(12));
+    expect(sample.paths, isNot(contains('/v1/players/rank')));
+    final first = find.byKey(const ValueKey('report-rank-0'));
+    final last = find.byKey(const ValueKey('report-rank-11'));
+    final x = tester.getCenter(first).dx;
+    expect(x, tester.getCenter(last).dx);
+    expect(x, tester.getCenter(find.text('段位').first).dx);
+    expect(x, greaterThan(tester.getTopRight(find.text('参赛者42')).dx));
+    expect(x, lessThan(tester.getTopLeft(find.text('K / D / A').first).dx));
+    expect(find.byTooltip('入场段位 · 幽虚影 II'), findsNWidgets(2));
+    await _tap(tester, first);
+    expect(find.text('玩家战绩'), findsOneWidget);
+    expect(find.text('参赛者42'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final brawl in [false, true]) {
+    testWidgets('${brawl ? "乱斗" : "匹配"}缺少入场段位时批量补齐，隐藏账号保持占位', (tester) async {
+      final sample = _CasualFeeds(brawl: brawl);
+      await openAtlas(tester, sample: sample, size: const Size(1250, 950));
+      openReport(tester.element(find.byType(HomePage)), 12345);
+      await tester.pumpAndSettle();
+      final calls = sample.requests.where((r) => r.path == '/v1/players/rank');
+      expect(
+        calls.single.queryParameters['account_ids']!.split(','),
+        hasLength(12),
+      );
+      expect(find.byTooltip('近期天梯 · 不朽之星 V'), findsOneWidget);
+      expect(find.byTooltip('近期天梯 · 未定级'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('report-rank-0')),
+          matching: find.byTooltip('近期天梯 · 不朽之星 V'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('report-rank-1')),
+          matching: find.text('—'),
+        ),
+        findsOneWidget,
+      );
+      await _tap(tester, find.text('经济与伤害'));
+      await _tap(tester, find.text('战绩总览'));
+      expect(calls, hasLength(1));
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('对局分栏共用数据，装备、趋势、击杀与玩家跳转不覆盖当前关联', (tester) async {
     final prefs = MemoryPreferences();
     await LocalLibrary(prefs).save(const Library(linkedAccount: 42));

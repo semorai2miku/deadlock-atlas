@@ -1,7 +1,10 @@
 import 'package:luma/luma_ui.dart';
+import 'package:luma/src/atlas/matches.dart';
 import 'package:luma/src/atlas/reports.dart';
 import 'package:luma/src/desk/profile.dart';
+import 'package:luma/src/desk/rank_icon.dart';
 import 'package:luma/src/desk/report_widgets.dart';
+import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/desk/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -14,6 +17,20 @@ class MatchBoard extends StatelessWidget {
   Widget build(BuildContext context) {
     final match = data.match;
     if (match.players.isEmpty) return const ReportEmpty('暂未公开参赛者数据');
+    if ((match.kind == MatchKind.casual || match.kind == MatchKind.brawl) &&
+        match.accounts.isNotEmpty &&
+        match.accounts.length <= 24) {
+      return QueryView<Map<int, PlayerRank>>(
+        query: AtlasScope.of(context).api.participantRanks(match.accounts),
+        builder: (context, ranks, _) => _board(context, ranks.value),
+        fallback: (context, _, _) => _board(context, const {}),
+      );
+    }
+    return _board(context, const {});
+  }
+
+  Widget _board(BuildContext context, Map<int, PlayerRank> recentRanks) {
+    final match = data.match;
     return ListView(
       padding: const EdgeInsets.only(bottom: 20),
       children: [
@@ -26,7 +43,7 @@ class MatchBoard extends StatelessWidget {
           if (match.team(side).isNotEmpty)
             Padding(
               padding: EdgeInsets.only(bottom: context.luma.gap),
-              child: _TeamTable(data, side, inspect),
+              child: _TeamTable(data, side, inspect, recentRanks),
             ),
       ],
     );
@@ -34,7 +51,8 @@ class MatchBoard extends StatelessWidget {
 }
 
 class _TeamTable extends StatelessWidget {
-  const _TeamTable(this.data, this.side, this.inspect);
+  const _TeamTable(this.data, this.side, this.inspect, this.recentRanks);
+  final Map<int, PlayerRank> recentRanks;
   final ReportData data;
   final int side;
   final ValueChanged<Participant> inspect;
@@ -83,7 +101,8 @@ class _TeamTable extends StatelessWidget {
           LayoutBuilder(
             builder: (context, limits) {
               final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
-              final width = limits.maxWidth / scale;
+              final rankWidth = (50 * scale).clamp(40.0, 82.0);
+              final width = (limits.maxWidth - rankWidth) / scale;
               final columns = _columns(width, match);
               final cells = columns.fold(0.0, (sum, c) => sum + c.width);
               // 姓名区域不随大窗口无限延伸，空白和数值都属于本场明细。
@@ -94,24 +113,46 @@ class _TeamTable extends StatelessWidget {
               return Column(
                 children: [
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(9, 7, 0, 5),
+                    padding: const EdgeInsets.only(top: 7, bottom: 5),
                     child: Row(
                       children: [
-                        Expanded(
+                        SizedBox(
+                          width: nameWidth,
+                          child: Padding(
+                            padding: const EdgeInsets.only(left: 9),
+                            child: Text(
+                              '玩家 / 英雄',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: context.type.bodySmall,
+                            ),
+                          ),
+                        ),
+                        SizedBox(
+                          width: rankWidth,
                           child: Text(
-                            '玩家 / 英雄',
+                            '段位',
+                            textAlign: TextAlign.center,
                             maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                             style: context.type.bodySmall,
                           ),
                         ),
+                        const Spacer(),
                         for (final column in columns) _Cell(column: column),
                         const SizedBox(width: 40),
                       ],
                     ),
                   ),
                   for (final player in players)
-                    _BoardLine(data, player, columns, inspect, nameWidth),
+                    _BoardLine(
+                      data,
+                      player,
+                      columns,
+                      inspect,
+                      nameWidth,
+                      rankWidth,
+                      recentRanks[player.account],
+                    ),
                 ],
               );
             },
@@ -197,8 +238,12 @@ class _BoardLine extends StatelessWidget {
     this.columns,
     this.inspect,
     this.nameWidth,
+    this.rankWidth,
+    this.recentRank,
   );
   final double nameWidth;
+  final double rankWidth;
+  final PlayerRank? recentRank;
   final ReportData data;
   final Participant player;
   final List<_Column> columns;
@@ -245,8 +290,15 @@ class _BoardLine extends StatelessWidget {
                   onTap: () => inspect(player),
                   borderRadius: radius,
                   child: Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
                     children: [
+                      SizedBox(
+                        key: ValueKey('report-rank-$index'),
+                        width: rankWidth,
+                        child: Center(
+                          child: _RankBadge(player.entryRank, recentRank),
+                        ),
+                      ),
+                      const Spacer(),
                       for (final column in columns)
                         _Cell(column: column, player: player),
                       SizedBox(
@@ -268,5 +320,22 @@ class _BoardLine extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+class _RankBadge extends StatelessWidget {
+  const _RankBadge(this.entry, this.recent);
+  final PlayerRank? entry;
+  final PlayerRank? recent;
+
+  @override
+  Widget build(BuildContext context) {
+    final rank = entry ?? recent;
+    if (rank == null) {
+      return Text('—', style: context.type.bodySmall, semanticsLabel: '暂无段位资料');
+    }
+    final source = entry == null ? '近期天梯' : '入场段位';
+    final name = rank.tier == 0 ? '未定级' : rank.name;
+    return Tooltip(message: '$source · $name', child: RankIcon(rank, size: 34));
   }
 }

@@ -32,6 +32,7 @@ final class Participant {
     required this.performance,
     this.slot,
     this.level,
+    this.entryRank,
     this.combat = const CombatStats(),
     this.taken,
     this.healing,
@@ -52,6 +53,7 @@ final class Participant {
   final int team;
   final int? slot;
   final int? level;
+  final PlayerRank? entryRank;
   final Performance performance;
   final CombatStats combat;
   int? get damage => combat.damage;
@@ -101,6 +103,7 @@ final class MatchReport {
   final int? winner;
   final int? seconds;
   final List<Participant> players;
+  late final accounts = players.map((p) => p.account).whereType<int>().toSet();
   final TeamValues? rounds;
   final List<Objective> objectives;
   final List<MidBoss> midBosses;

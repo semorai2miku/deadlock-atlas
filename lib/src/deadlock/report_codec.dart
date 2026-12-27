@@ -80,6 +80,7 @@ List<Json> compactReports(Object? data) => [
               'account_id',
               'player_slot',
               'hero_id',
+              'player_rank_initial_display_rank',
               'team',
               'player_level',
               'kills',
@@ -166,6 +167,9 @@ Participant _participant(Json player) {
     team: _team(player['team']) ?? -1,
     slot: _nonnegative(player['player_slot']),
     level: _nonzero(player['player_level']),
+    entryRank: PlayerRank.fromBadge(
+      number(player['player_rank_initial_display_rank']),
+    ),
     performance: Performance(
       kills: number(player['kills']),
       deaths: number(player['deaths']),
