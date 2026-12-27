@@ -7,7 +7,9 @@ using System.Linq;
 // Only the unelevated wizard touches the initiating user's roaming profile.
 internal static class PersonalData {
     private static readonly string[] Databases = {
-        "luma.sqlite-wal", "luma.sqlite-shm", "luma.sqlite-journal", "luma.sqlite"
+        "luma.sqlite-wal", "luma.sqlite-shm", "luma.sqlite-journal", "luma.sqlite",
+        "atlas-wiki-0.sqlite", "atlas-wiki-1.sqlite", "atlas-wiki.lock",
+        "atlas-wiki.tmp", "atlas-wiki.tmp-journal"
     };
 
     internal static bool ShouldErase(bool keep, bool confirmed, int exitCode) {

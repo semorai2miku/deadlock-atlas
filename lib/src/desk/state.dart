@@ -6,6 +6,7 @@ import 'package:luma/src/atlas/library.dart';
 import 'package:luma/src/atlas/meta.dart';
 import 'package:luma/src/atlas/private_build.dart';
 import 'package:luma/src/atlas/release.dart';
+import 'package:luma/src/atlas/wiki.dart';
 import 'package:luma/src/deadlock/api.dart';
 import 'package:luma/src/desk/journal_controller.dart';
 import 'package:luma/src/l10n/language.dart';
@@ -63,6 +64,7 @@ class AtlasState extends ChangeNotifier {
     required this.detectAccount,
     this.openArticle,
     this.checkRelease,
+    this.checkWiki,
     this.drafts,
   });
   final DeadlockApi api;
@@ -72,6 +74,7 @@ class AtlasState extends ChangeNotifier {
   final Future<int?> Function() detectAccount;
   final Future<bool> Function(Uri)? openArticle;
   final Future<AppRelease?> Function()? checkRelease;
+  final Future<WikiCheck> Function()? checkWiki;
   Library library = const Library();
   Map<int, HeroEntry> heroes = const {};
   bool ready = false;
@@ -119,6 +122,18 @@ class AtlasState extends ChangeNotifier {
   }
 
   int _heroGeneration = 0;
+
+  void replaceWiki(WikiBook book) {
+    if (_closed) return;
+    api.replaceWiki(book);
+    _heroGeneration++;
+    loadingHeroes = false;
+    if (ready) {
+      unawaited(loadHeroes());
+    } else {
+      notifyListeners();
+    }
+  }
 
   // Changing the catalog must not replace navigation, forms or player queries.
   void useLanguage(AppLanguage language) {

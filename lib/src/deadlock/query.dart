@@ -31,8 +31,10 @@ final class Query<T> implements QuerySource<T> {
     this.reuseDecoded = false,
     this.needsUpgrade,
     this.bundled,
+    this.bundledRevision,
   });
   final ({String body, DateTime updatedAt})? Function()? bundled;
+  final int? bundledRevision;
   final bool Function(T value)? needsUpgrade;
   bool _upgradeAttempted = false;
   final bool reuseDecoded;
@@ -42,7 +44,7 @@ final class Query<T> implements QuerySource<T> {
   final T Function(Object? json) parse;
 
   @override
-  Object get identity => (cache, resource.key);
+  Object get identity => (cache, resource.key, bundledRevision);
 
   /// 只为跨页面共享的大型素材表保留最后一次解析。是否需要联网仍由缓存层决定。
   Future<T> _decode(String body) {

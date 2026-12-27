@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:luma/foundation.dart';
 import 'package:luma/network.dart';
+import 'package:luma/src/app/wiki_sync.dart';
 import 'package:luma/src/atlas/catalog.dart';
 import 'package:luma/src/atlas/leaderboard.dart';
 import 'package:luma/src/atlas/loadout.dart';
@@ -14,7 +15,10 @@ import 'package:luma/src/atlas/matches.dart';
 import 'package:luma/src/atlas/meta.dart';
 import 'package:luma/src/atlas/release.dart';
 import 'package:luma/src/atlas/statistics.dart';
+import 'package:luma/src/atlas/wiki.dart';
 import 'package:luma/src/atlas_storage/update_journal.dart';
+import 'package:luma/src/atlas_storage/wiki_edition.dart';
+import 'package:luma/src/atlas_storage/wiki_shelf.dart';
 import 'package:luma/src/deadlock/api.dart';
 import 'package:luma/src/deadlock/community_feed.dart';
 import 'package:luma/src/deadlock/query.dart';
@@ -284,6 +288,44 @@ void main() {
       await file.writeAsString(jsonEncode(data));
     }
   }, timeout: const Timeout(Duration(minutes: 3)));
+
+  test('GitHub WIKI 首次安装、内容摘要与条件请求', () async {
+    final directory = await Directory.systemTemp.createTemp(
+      'atlas-public-wiki-',
+    );
+    addTearDown(() => directory.delete(recursive: true));
+    final http = DioDocumentClient();
+    addTearDown(http.close);
+    final db = LumaDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final shelf = WikiShelf(() async => directory);
+    final responses = <bool>[];
+    final checks = WikiSync(shelf, DriftPreferences(db), (
+      resource, {
+      required maxBytes,
+      etag,
+    }) async {
+      final reply = await http.publicFile(
+        resource,
+        maxBytes: maxBytes,
+        etag: etag,
+      );
+      responses.add(reply.body != null);
+      return reply;
+    }, api.replaceWiki);
+    addTearDown(checks.dispose);
+    final expected = WikiEdition.parse(
+      File('wiki/atlas.json').readAsStringSync(),
+    );
+    expect(await checks.check(), WikiCheck.updated);
+    expect(shelf.current?.digest, expected.digest);
+    expect(api.wiki?.topics(WikiChapter.map), isNotEmpty);
+    expect(await checks.check(manual: true), WikiCheck.current);
+    expect(responses, [true, false]);
+    debugPrint(
+      'WIKI ${expected.revision} · ${expected.pages.length} 条 · 200 / 304',
+    );
+  }, timeout: const Timeout(Duration(minutes: 2)));
 
   test('GitHub 正式发布检查', () async {
     final http = DioDocumentClient();

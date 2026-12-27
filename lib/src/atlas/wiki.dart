@@ -10,6 +10,8 @@ abstract interface class WikiBook {
   Set<String> search(String term);
 }
 
+enum WikiCheck { current, updated, unavailable }
+
 enum WikiChapter { combat, map, match }
 
 typedef WikiParagraph = ({String heading, String body});

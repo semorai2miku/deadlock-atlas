@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
+import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:luma/foundation.dart';
@@ -39,6 +40,56 @@ final class DioDocumentClient implements DocumentClient {
       return location == null ? null : Uri.tryParse(location);
     } on DioException {
       throw const ResourceFailure(FailureKind.offline);
+    }
+  }
+
+  /// Files are decoded and parsed by the importer, outside the UI isolate.
+  /// Enforce the limit while receiving, even for chunked or compressed bodies.
+  Future<DocumentResponse> publicFile(
+    PublicResource resource, {
+    required int maxBytes,
+    String? etag,
+  }) async {
+    final token = CancelToken();
+    try {
+      final result = await _dio.getUri<ResponseBody>(
+        resource.uri,
+        cancelToken: token,
+        options: Options(
+          responseType: ResponseType.stream,
+          headers: {'if-none-match': ?etag},
+          receiveTimeout: resource.receiveTimeout,
+        ),
+      );
+      final status = result.statusCode;
+      if (status != 200 && status != 304) {
+        throw _failure(status, result.headers);
+      }
+      final headers = CacheHeaders(result.headers);
+      if (!headers.anonymousFileStorable) {
+        throw const ResourceFailure(FailureKind.restricted);
+      }
+      if (status == 304) {
+        if (etag == null) throw const ResourceFailure(FailureKind.invalid);
+        return DocumentResponse.notModified(etag: headers.etag ?? etag);
+      }
+      final bytes = BytesBuilder(copy: false);
+      await for (final chunk in result.data!.stream) {
+        if (bytes.length + chunk.length > maxBytes) {
+          throw const ResourceFailure(FailureKind.invalid);
+        }
+        bytes.add(chunk);
+      }
+      if (bytes.isEmpty) throw const ResourceFailure(FailureKind.invalid);
+      final data = bytes.takeBytes();
+      final text = await Isolate.run(() => utf8.decode(data));
+      return DocumentResponse.modified(text, etag: headers.etag);
+    } on FormatException {
+      throw const ResourceFailure(FailureKind.invalid);
+    } on DioException {
+      throw const ResourceFailure(FailureKind.offline);
+    } finally {
+      token.cancel();
     }
   }
 

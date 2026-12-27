@@ -249,7 +249,10 @@ internal static class VerifySetup {
         var db = Path.Combine(app, "luma.sqlite");
         var sentry = Path.Combine(app, "unrelated.txt");
         var sibling = Path.Combine(root, "dev.semorai", "luma.sqlite");
-        var files = new[] { db, db + "-wal", db + "-shm", db + "-journal" };
+        var files = new[] { db, db + "-wal", db + "-shm", db + "-journal",
+            Path.Combine(app,"atlas-wiki-0.sqlite"), Path.Combine(app,"atlas-wiki-1.sqlite"),
+            Path.Combine(app,"atlas-wiki.lock"), Path.Combine(app,"atlas-wiki.tmp"),
+            Path.Combine(app,"atlas-wiki.tmp-journal") };
         foreach (var file in files) File.WriteAllText(file, "test");
         File.WriteAllText(sentry, "keep");
         File.WriteAllText(sibling, "keep");

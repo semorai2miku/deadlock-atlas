@@ -76,10 +76,15 @@ final class GameDocuments implements DocumentClient {
 
 final class DeadlockApi {
   DeadlockApi(this.cache, {WikiBook? wiki}) : _book = wiki;
-  final WikiBook? _book;
+  WikiBook? _book;
   AppLanguage _language = AppLanguage.zh;
   AppLanguage get language => _language;
   WikiBook? get wiki => _book?.localized(_language);
+
+  void replaceWiki(WikiBook next) {
+    _book = next;
+    _catalog = null;
+  }
 
   void useLanguage(AppLanguage next) {
     if (next == _language) return;
@@ -101,7 +106,8 @@ final class DeadlockApi {
     T Function(Object?) parse, [
     Map<String, String>? query,
   ]) {
-    final book = wiki;
+    final locale = _language;
+    final bundled = route == 'assets/items' || route == 'assets/heroes';
     return Query(
       cache,
       PublicResource(
@@ -122,10 +128,8 @@ final class DeadlockApi {
       ),
       parse,
       reuseDecoded: route == 'assets/items',
-      bundled:
-          book != null && (route == 'assets/items' || route == 'assets/heroes')
-          ? () => book.catalog(route)
-          : null,
+      bundledRevision: bundled ? _book?.revision : null,
+      bundled: bundled ? () => _book?.localized(locale).catalog(route) : null,
       needsUpgrade: route == 'assets/items'
           ? (value) => value is ItemCatalog && value.legacy
           : null,

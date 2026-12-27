@@ -38,6 +38,14 @@ final class CacheHeaders {
         }.contains,
       );
 
+  // GitHub Raw also varies on credentials. Only the separate anonymous file
+  // downloader can use this exception. The document cache keeps its policy.
+  bool get anonymousFileStorable =>
+      !_directives.containsKey('no-store') &&
+      _vary.every(
+        const {'authorization', 'accept-encoding', 'accept', 'origin'}.contains,
+      );
+
   Duration? get lifetime => _directives.containsKey('no-cache')
       ? Duration.zero
       : seconds(_directives['max-age']);

@@ -6,6 +6,7 @@ import 'package:luma/src/app/appearance_controller.dart';
 import 'package:luma/src/app/providers.dart';
 import 'package:luma/src/app/steam_account.dart';
 import 'package:luma/src/app/steam_draft.dart';
+import 'package:luma/src/app/wiki_sync.dart';
 import 'package:luma/src/app/window_caption.dart';
 import 'package:luma/src/app/windows_desktop.dart';
 import 'package:luma/src/app/windows_viewport.dart';
@@ -29,11 +30,17 @@ import 'package:url_launcher/url_launcher.dart';
 
 final atlasProvider = Provider<AtlasState>((ref) {
   final web = ref.watch(publicJsonProvider);
-  final state = AtlasState(
-    api: DeadlockApi(
-      ref.watch(resourceCacheProvider),
-      wiki: ref.watch(wikiProvider),
-    ),
+  final shelf = createWikiShelf();
+  final preferences = DriftPreferences(ref.watch(databaseProvider));
+  late final AtlasState state;
+  final wiki = WikiSync(
+    shelf,
+    preferences,
+    web.publicFile,
+    (book) => state.replaceWiki(book),
+  );
+  state = AtlasState(
+    api: DeadlockApi(ref.watch(resourceCacheProvider), wiki: shelf.current),
     updates: JournalController(
       DriftJournal(ref.watch(databaseProvider)),
       UpdateFeed(
@@ -41,7 +48,8 @@ final atlasProvider = Provider<AtlasState>((ref) {
         legacy: ref.watch(resourceCacheProvider),
       ),
     ),
-    local: LocalLibrary(DriftPreferences(ref.watch(databaseProvider))),
+    local: LocalLibrary(preferences),
+    checkWiki: () => wiki.check(manual: true),
     detectAccount: detectSteamAccount,
     drafts: SteamDraftGateway.current,
     checkRelease: ReleaseFeed(web, redirect: web.redirect).check,
@@ -52,6 +60,8 @@ final atlasProvider = Provider<AtlasState>((ref) {
         await launchUrl(uri, mode: LaunchMode.externalApplication),
   );
   ref.onDispose(state.dispose);
+  ref.onDispose(wiki.dispose);
+  unawaited(wiki.check());
   unawaited(
     ref.read(appearanceProvider.future).then((preferences) async {
       if (!ref.mounted) return;
