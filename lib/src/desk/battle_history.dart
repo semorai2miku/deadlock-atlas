@@ -147,129 +147,186 @@ class _HistoryViewState extends State<_HistoryView> {
     final refresh = desk.versionOf(account);
     final empty = history.games.isEmpty;
     final gap = context.luma.gap;
-    final historyList = LumaResponsive(
-      select: (width) => (
-        columns: battleColumns(width),
-        inline: width >= 748,
-        roomy: width >= 880,
-      ),
-      builder: (layout) => CustomScrollView(
-        key: const Key('history-scroll'),
-        controller: _scroll,
-        slivers: [
-          SliverToBoxAdapter(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                PlayerHeader(
-                  account,
-                  refresh: refresh,
-                  trend: history.rankedTrend,
-                  title: widget.title,
-                  leading: widget.onBack == null
-                      ? null
-                      : IconButton(
-                          tooltip: context.l10n.backToSearch,
-                          onPressed: widget.onBack,
-                          icon: const Icon(Icons.arrow_back_rounded),
-                        ),
-                  action: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (!empty)
-                        IconButton(
-                          tooltip: context.l10n.mostPlayed,
-                          onPressed: () => showHeroResults(context, history),
-                          icon: const Icon(Icons.groups_outlined),
-                        ),
-                      IconButton(
-                        tooltip: context.l10n.refreshHistory,
-                        onPressed: widget.data.refreshing
-                            ? null
-                            : () => desk.refreshPlayer(account),
-                        icon: const Icon(Icons.refresh_rounded),
-                      ),
-                      ?widget.accountAction,
-                    ],
-                  ),
-                ),
-                SizedBox(height: gap),
-                const Divider(),
-                if (!empty) ...[
-                  Padding(
-                    padding: EdgeInsets.symmetric(vertical: gap + 5),
-                    child: _Overview(
-                      _log.selection,
-                      filtered: _filter != noFilters,
-                      account: account,
-                      inline: layout.inline,
-                      roomy: layout.roomy,
-                    ),
-                  ),
-                  Row(
-                    children: [
-                      Text(
-                        context.l10n.recentMatches,
-                        style: context.type.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Align(
-                          alignment: Alignment.centerRight,
-                          child: SyncLine(widget.data),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  BattleFilters(
-                    history: history,
-                    value: _filter,
-                    onChanged: _setFilter,
-                  ),
-                  const SizedBox(height: 12),
-                ],
-              ],
-            ),
-          ),
-          if (_page.games.isEmpty)
+    final filters = BattleFilters(
+      history: history,
+      value: _filter,
+      onChanged: _setFilter,
+    );
+    Widget list(BattleDensity density) {
+      final short =
+          density == BattleDensity.short || density == BattleDensity.tight;
+      final normal = density == BattleDensity.normal;
+      return LumaResponsive(
+        select: (width) => (
+          columns: battleColumns(width),
+          inline: width >= 748,
+          roomy: width >= 880,
+        ),
+        builder: (layout) => CustomScrollView(
+          key: const Key('history-scroll'),
+          controller: _scroll,
+          slivers: [
             SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 30),
-                child: Column(
-                  children: [
-                    LumaStatus.empty(
-                      title: empty
-                          ? context.l10n.noPublicHistory
-                          : context.l10n.noFilteredMatches,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  PlayerHeader(
+                    account,
+                    refresh: refresh,
+                    trend: history.rankedTrend,
+                    title: widget.title,
+                    leading: widget.onBack == null
+                        ? null
+                        : IconButton(
+                            tooltip: context.l10n.backToSearch,
+                            onPressed: widget.onBack,
+                            icon: const Icon(Icons.arrow_back_rounded),
+                          ),
+                    action: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (!empty)
+                          IconButton(
+                            tooltip: context.l10n.mostPlayed,
+                            onPressed: () => showHeroResults(context, history),
+                            icon: const Icon(Icons.groups_outlined),
+                          ),
+                        IconButton(
+                          tooltip: context.l10n.refreshHistory,
+                          onPressed: widget.data.refreshing
+                              ? null
+                              : () => desk.refreshPlayer(account),
+                          icon: const Icon(Icons.refresh_rounded),
+                        ),
+                        ?widget.accountAction,
+                      ],
                     ),
-                    TextButton(
-                      onPressed: empty
-                          ? () => desk.refreshPlayer(account)
-                          : () => _setFilter(noFilters),
-                      child: Text(
-                        empty
-                            ? context.l10n.searchAgain
-                            : context.l10n.resetFilters,
+                  ),
+                  SizedBox(
+                    height: normal
+                        ? gap
+                        : short
+                        ? 4
+                        : 8,
+                  ),
+                  const Divider(),
+                  if (!empty) ...[
+                    Padding(
+                      padding: EdgeInsets.symmetric(
+                        vertical: normal
+                            ? gap + 5
+                            : short
+                            ? 5
+                            : 10,
+                      ),
+                      child: _Overview(
+                        _log.selection,
+                        filtered: _filter != noFilters,
+                        account: account,
+                        inline: layout.inline,
+                        roomy: layout.roomy,
                       ),
                     ),
+                    if (short)
+                      Row(
+                        children: [
+                          filters,
+                          const SizedBox(width: 10),
+                          Expanded(
+                            flex: 1,
+                            child: Align(
+                              alignment: Alignment.centerRight,
+                              child: SyncLine(widget.data),
+                            ),
+                          ),
+                        ],
+                      )
+                    else ...[
+                      Row(
+                        children: [
+                          Text(
+                            context.l10n.recentMatches,
+                            style: context.type.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: Align(
+                              alignment: Alignment.centerRight,
+                              child: SyncLine(widget.data),
+                            ),
+                          ),
+                        ],
+                      ),
+                      SizedBox(height: normal ? 10 : 6),
+                      filters,
+                    ],
+                    SizedBox(height: short ? 6 : 12),
                   ],
-                ),
+                ],
               ),
-            )
-          else
-            BattleTable(
-              api: desk.api,
-              account: account,
-              page: _page,
-              columns: layout.columns,
-              refresh: refresh,
             ),
-          const SliverToBoxAdapter(child: SizedBox(height: 10)),
-        ],
-      ),
+            if (_page.games.isEmpty)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 30),
+                  child: Column(
+                    children: [
+                      LumaStatus.empty(
+                        title: empty
+                            ? context.l10n.noPublicHistory
+                            : context.l10n.noFilteredMatches,
+                      ),
+                      TextButton(
+                        onPressed: empty
+                            ? () => desk.refreshPlayer(account)
+                            : () => _setFilter(noFilters),
+                        child: Text(
+                          empty
+                              ? context.l10n.searchAgain
+                              : context.l10n.resetFilters,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              )
+            else
+              BattleTable(
+                api: desk.api,
+                account: account,
+                page: _page,
+                columns: layout.columns,
+                density: density,
+                refresh: refresh,
+              ),
+            SliverToBoxAdapter(child: SizedBox(height: normal ? 10 : 4)),
+          ],
+        ),
+      );
+    }
+
+    // 只在可用高度跨档时改变间距，不在拖动窗口时逐帧重建表格。
+    BattleDensity? previous;
+    Widget? content;
+    final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+    final historyList = LayoutBuilder(
+      builder: (_, box) {
+        final density =
+            _size != 10 || box.maxWidth < 748 * scale || box.maxHeight >= 756
+            ? BattleDensity.normal
+            : box.maxHeight >= 670
+            ? BattleDensity.compact
+            : box.maxHeight >= 610
+            ? BattleDensity.short
+            : BattleDensity.tight;
+        if (previous != density) {
+          content = list(density);
+          previous = density;
+        }
+        return content!;
+      },
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

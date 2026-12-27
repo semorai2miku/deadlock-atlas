@@ -564,7 +564,37 @@ Future<void> main() async {
     _measurements['fixtures'] = previews.existsSync();
     // SC_MAXIMIZE changes the hidden window's presentation state. The steady
     // run skips it to preserve the same conditions as older frame samples.
-    if (mode == 'editor') {
+    if (mode == 'history') {
+      keepProbeHidden();
+      state.select(Section.profile);
+      await _wait(1550);
+      for (final language in AppLanguage.values) {
+        await container
+            .read(appearanceProvider.notifier)
+            .apply(appearance.copyWith(language: language));
+        await _wait(650);
+        final view = _widget<CustomScrollView>(const Key('history-scroll'));
+        final position = view.controller!.position;
+        final rows = <Element>[];
+        void collect(Element element) {
+          if ((element.widget.key?.toString() ?? '').contains('match-1'))
+            rows.add(element);
+          element.visitChildren(collect);
+        }
+
+        collect(_element((w) => w == view));
+        final pager = _element((w) => w is BattlePager).size!;
+        final client = _element((w) => w is WindowCaption).size!;
+        _measurements[language.name] = {
+          'viewport': position.viewportDimension,
+          'needScroll': position.maxScrollExtent,
+          'rowCount': rows.length,
+          'last': rows.isEmpty ? null : rows.last.widget.key.toString(),
+          'pagerHeight': pager.height,
+          'client': [client.width, client.height],
+        };
+      }
+    } else if (mode == 'editor') {
       keepProbeHidden();
       await _editorOpen(state);
     } else if (mode == 'calculator') {

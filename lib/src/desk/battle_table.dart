@@ -12,6 +12,8 @@ import 'package:luma/src/desk/widgets.dart';
 import 'package:luma/src/l10n/strings.dart';
 import 'package:material_ui/material_ui.dart';
 
+enum BattleDensity { normal, compact, short, tight }
+
 typedef BattleColumns = ({
   bool wide,
   bool details,
@@ -36,12 +38,14 @@ class BattleTable extends StatefulWidget {
     required this.api,
     required this.columns,
     required this.refresh,
+    this.density = BattleDensity.normal,
     super.key,
   });
   final int account;
   final BattlePage page;
   final DeadlockApi api;
   final BattleColumns columns;
+  final BattleDensity density;
   final int refresh;
 
   @override
@@ -131,8 +135,12 @@ class _BattleTableState extends State<BattleTable> {
     final now = DateTime.now();
     final wide = widget.columns.wide;
     final compact = context.luma.gap < 16;
-    // 行高只反映布局偏好，拉动窗口底边不重建整批战绩。
-    final rowPadding = compact ? 3.0 : 5.0;
+    final short = widget.density == BattleDensity.tight;
+    final rowPadding = short
+        ? 1.5
+        : compact || widget.density != BattleDensity.normal
+        ? 3.0
+        : 5.0;
     return SliverMainAxisGroup(
       slivers: [
         if (_failure != null && widget.columns.details)
@@ -211,6 +219,7 @@ class _BattleTableState extends State<BattleTable> {
                       ),
                       child: wide
                           ? _Columns(
+                              smallIcon: short,
                               columns: widget.columns,
                               game: game,
                               stats: _stats[game.id],
@@ -310,6 +319,7 @@ class _ModeLabel extends StatelessWidget {
 /// 表头和行共用相同的列定义。宽度为计入系统字号后的逻辑宽度。
 class _Columns extends StatelessWidget {
   const _Columns({
+    this.smallIcon = false,
     required this.columns,
     required this.now,
     this.game,
@@ -317,6 +327,7 @@ class _Columns extends StatelessWidget {
   });
   final BattleColumns columns;
   final DateTime now;
+  final bool smallIcon;
   final PlayedGame? game;
   final CombatStats? stats;
 
@@ -386,7 +397,7 @@ class _Columns extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 9),
-                    HeroIcon(g.hero, size: 32),
+                    HeroIcon(g.hero, size: smallIcon ? 27 : 32),
                     if (withName) ...[
                       const SizedBox(width: 8),
                       Expanded(

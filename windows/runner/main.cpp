@@ -26,7 +26,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
 
   FlutterWindow window(project);
   Win32Window::Point origin(32, 32);
-  Win32Window::Size size(1180, 800);
+  Win32Window::Size size(1330, 900);
   if (!window.Create(L"\u5F02\u9501\u56FE\u9274 \u00B7 Deadlock Atlas", origin, size)) {
     return EXIT_FAILURE;
   }

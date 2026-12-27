@@ -46,6 +46,38 @@ Future<void> choose(WidgetTester tester, String id, String label) async {
 }
 
 void main() {
+  testWidgets('Windows 默认大小和常见缩放下首屏可见 10 条与分页', (tester) async {
+    final history = find.byKey(const Key('history-scroll'));
+    final sample = SampleFeeds()..games = 155;
+    await openHistory(tester, sample: sample, size: const Size(1315, 892));
+    for (final size in const [
+      Size(1315, 892),
+      Size(1180, 800),
+      Size(1280, 754),
+      Size(1150, 680),
+    ]) {
+      tester.view.physicalSize = size;
+      await settleStats(tester);
+      final area = tester.getRect(history);
+      final last = tester.getRect(find.byKey(const Key('match-100145')));
+      final pager = tester.getRect(find.byType(BattlePager));
+      expect(last.bottom, lessThanOrEqualTo(area.bottom), reason: '$size');
+      expect(pager.top, greaterThanOrEqualTo(last.bottom), reason: '$size');
+      expect(pager.bottom, lessThanOrEqualTo(size.height), reason: '$size');
+      expect(
+        tester
+            .widget<CustomScrollView>(history)
+            .controller!
+            .position
+            .maxScrollExtent,
+        0,
+        reason: '$size',
+      );
+    }
+    expect(sample.battleDetails, hasLength(1));
+    expect(tester.takeException(), isNull);
+  }, variant: TargetPlatformVariant(<TargetPlatform>{TargetPlatform.windows}));
+
   testWidgets('个人页和临时战绩的滚动条均独占右侧留白，底部时间列可见', (tester) async {
     final sample = SampleFeeds()..games = 55;
     await openHistory(tester, sample: sample, size: const Size(1340, 800));
