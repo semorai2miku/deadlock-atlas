@@ -2,6 +2,7 @@ import 'dart:isolate';
 
 import 'package:luma/foundation.dart';
 import 'package:luma/src/atlas/battle_log.dart';
+import 'package:luma/src/atlas/build_advice.dart';
 import 'package:luma/src/atlas/catalog.dart';
 import 'package:luma/src/atlas/leaderboard.dart';
 import 'package:luma/src/atlas/matches.dart';
@@ -249,6 +250,20 @@ final class DeadlockApi {
         ..._meta(filter),
         'hero_ids': '$hero',
       });
+
+  Query<List<SkillPath>> skillPaths(int hero, MetaQuery filter) =>
+      _get('analytics/ability-order-stats', skillPathsFrom, {
+        ..._meta(filter),
+        'hero_id': '$hero',
+        'min_ability_upgrades': '15',
+        'min_matches': '${BuildAdvice.minimumGames}',
+      });
+
+  Query<Map<int, Results>> firstMaxed(int hero, MetaQuery filter) => _get(
+    'analytics/ability-max-first-stats',
+    firstMaxedFrom,
+    {..._meta(filter), 'hero_id': '$hero', 'min_matches': '1'},
+  );
 
   Query<Map<int, Results>> buildStats(
     int hero,

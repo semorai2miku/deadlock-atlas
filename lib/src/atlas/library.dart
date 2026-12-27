@@ -15,6 +15,7 @@ final class SavedGuide {
     this.sections, {
     this.unlocks = const [],
     this.levels = const [],
+    this.sequence = const [],
   });
   factory SavedGuide.copy(Guide guide) => SavedGuide(
     guide.hero,
@@ -34,6 +35,9 @@ final class SavedGuide {
   final List<int> unlocks;
   final List<int> levels;
 
+  /// 仅实战推荐有交错的解锁与升级轨迹，旧副本继续使用原来的两个字段。
+  final List<int> sequence;
+
   Map<String, Object> toJson() => {
     'hero': hero,
     'id': id,
@@ -41,6 +45,7 @@ final class SavedGuide {
     'note': note,
     'unlocks': unlocks,
     'levels': levels,
+    if (sequence.isNotEmpty) 'sequence': sequence,
     'sections': [
       for (final section in sections)
         {'name': section.name, 'items': section.items, 'note': section.note},
@@ -79,6 +84,7 @@ final class SavedGuide {
         result,
         unlocks: abilities('unlocks'),
         levels: abilities('levels'),
+        sequence: abilities('sequence'),
       );
     }
     return null;

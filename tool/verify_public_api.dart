@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:luma/foundation.dart';
 import 'package:luma/network.dart';
+import 'package:luma/src/atlas/build_advice.dart';
 import 'package:luma/src/atlas/catalog.dart';
 import 'package:luma/src/atlas/leaderboard.dart';
 import 'package:luma/src/atlas/loadout.dart';
@@ -15,6 +16,7 @@ import 'package:luma/src/atlas/meta.dart';
 import 'package:luma/src/atlas/statistics.dart';
 import 'package:luma/src/atlas_storage/update_journal.dart';
 import 'package:luma/src/deadlock/api.dart';
+import 'package:luma/src/deadlock/build_query.dart';
 import 'package:luma/src/deadlock/query.dart';
 import 'package:luma/src/deadlock/update_feed.dart';
 import 'package:luma/src/desk/journal_controller.dart';
@@ -281,6 +283,39 @@ void main() {
       await file.writeAsString(jsonEncode(data));
     }
   }, timeout: const Timeout(Duration(minutes: 3)));
+
+  test('实战推荐取回比利的同版本购买和技能顺序并精简缓存', () async {
+    final hero = (await read(api.heroes()))[72]!;
+    final items = await read(api.items());
+    final patches = PatchPeriod.from(await read(api.updates(chinese: false)));
+    final filter = MetaQuery(
+      patches.firstWhere(
+        (p) => p.started(DateTime.now().subtract(const Duration(hours: 6))),
+      ),
+    );
+    final query = BuildQuery(api, hero.id, filter);
+    final data = await read(query);
+    expect(data.hero?.hero, hero.id);
+    expect(data.items, isNotEmpty);
+    expect(data.paths, isNotEmpty);
+    expect(data.firstMaxed, isNotEmpty);
+    final plan = BuildAdvice(
+      catalog: items,
+      hero: hero,
+      sample: data.hero,
+      purchases: data.items!,
+      paths: data.paths!,
+      firstMaxed: data.firstMaxed!,
+    );
+    expect(plan.route, isNotEmpty);
+    expect(plan.paths.first.steps.length, inInclusiveRange(15, 16));
+    expect(plan.priority, isNotEmpty);
+    final cached = await cache.read(api.skillPaths(hero.id, filter).resource);
+    expect(cached!.body.length, lessThan(4800));
+    debugPrint(
+      '比利 ${data.hero!.results.total} 场，${plan.route.length} 件常用装备，${plan.options.length} 件备选，${plan.paths.length} 组加点，技能缓存 ${cached.body.length} 字符',
+    );
+  }, timeout: const Timeout(Duration(minutes: 2)));
 
   test('英雄、装备统计和近期社区方案', () async {
     final catalog = await read(api.items());
