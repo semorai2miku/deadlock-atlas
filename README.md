@@ -4,11 +4,11 @@
 
 **[下载 0.7.4](https://github.com/semorai2miku/deadlock-atlas/releases/tag/v0.7.4)** · [Windows Setup](https://github.com/semorai2miku/deadlock-atlas/releases/download/v0.7.4/Deadlock-Atlas-0.7.4-Setup-x64.exe) · [Android APK](https://github.com/semorai2miku/deadlock-atlas/releases/download/v0.7.4/Deadlock-Atlas-0.7.4-android.apk) · [Windows ZIP](https://github.com/semorai2miku/deadlock-atlas/releases/download/v0.7.4/Deadlock-Atlas-0.7.4-windows-x64.zip) · [SHA-256](https://github.com/semorai2miku/deadlock-atlas/releases/download/v0.7.4/SHA256SUMS.txt)
 
-**Windows**　从 0.7.3 升级请先保存编辑中的内容，直接运行新版 Setup。向导自动定位已安装目录并请求客户端退出。已安装早期 0.7.4 且无法启动时，请重新下载 Setup，选择同版修复，无需卸载。
+**Windows**　从 0.7.3 升级请先保存编辑中的内容，直接运行新版 Setup。向导自动定位已安装目录并请求客户端退出。已安装早期 0.7.4 时，请重新下载 Setup，选择同版修复，无需卸载。
 
-**Android 7.0+**　下载通用 APK，按系统提示安装。以后直接打开新版 APK 覆盖安装，保留本机账号、出装和偏好。详见[手机使用与签名说明](docs/android.md)。
+**Android 7.0+**　下载通用 APK，已安装 0.7.4 时也可直接覆盖安装，保留本机账号、出装和偏好。详见[手机使用与签名说明](docs/android.md)。
 
-[手机战绩](docs/previews/atlas-android-profile.png) · [底部导航编辑](docs/previews/atlas-android-navigation.png) · [手机出装](docs/previews/atlas-android-builds.png)
+[手机战绩](docs/previews/atlas-android-profile.png) · [编辑手机首页](docs/previews/atlas-android-home-edit.png) · [底部导航编辑](docs/previews/atlas-android-navigation.png) · [手机出装](docs/previews/atlas-android-builds.png)
 
 The Android APK is signed. Windows builds are unsigned. Select English in Setup or in **设置 → 通用 → 语言**. Existing preferences are preserved. [Luma UI](https://github.com/semorai2miku/luma-ui) is available separately.
 

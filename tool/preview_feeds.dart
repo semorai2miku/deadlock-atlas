@@ -7,6 +7,19 @@ class PreviewFeeds extends SampleFeeds {
   ItemCatalog? catalog;
   @override
   Object sample(Uri uri) {
+    if (uri.path.endsWith('/hero-build-stats') && catalog != null) {
+      return [
+        for (var i = 0; i < 15; i++)
+          {
+            'hero_id': int.parse(uri.queryParameters['hero_ids']!),
+            'hero_build_id': 2772 + i,
+            'matches': 3500 - i * 100,
+            'players': 360 - i * 10,
+            'wins': 1865 - i * 50,
+            'losses': 1635 - i * 50,
+          },
+      ];
+    }
     final input = super.sample(uri);
     if (uri.path.endsWith('/steam') && input is List && input.length > 24) {
       const names = [
@@ -65,13 +78,14 @@ class PreviewFeeds extends SampleFeeds {
           'Billy / Spirit & sustain',
           'Gun Billy – Fast reload',
           'Flex • 先锋',
+          for (var n = 4; n <= 15; n++) 'Community build $n',
         ].indexed)
           {
-            'num_favorites': 621 - i * 153,
+            'num_favorites': 621 - i * 37,
             'hero_build': {
               'hero_id': hero,
               'hero_build_id': 2772 + i,
-              'author_account_id': 77 + i,
+              'author_account_id': 77 + (i % 3),
               'name': title,
               'description': '示例方案',
               'last_updated_timestamp':
@@ -81,7 +95,7 @@ class PreviewFeeds extends SampleFeeds {
                   {
                     'name': 'Start',
                     'mods': [
-                      for (final item in items.shop.skip(i * 6).take(6))
+                      for (final item in items.shop.skip((i % 3) * 6).take(6))
                         {'ability_id': item.id},
                     ],
                   },
@@ -91,7 +105,9 @@ class PreviewFeeds extends SampleFeeds {
                       'optional': k == 1,
                       'mods': [
                         for (final item
-                            in items.shop.skip(i * 5 + 10 + k * 7).take(5 + k))
+                            in items.shop
+                                .skip((i % 3) * 5 + 10 + k * 7)
+                                .take(5 + k))
                           {'ability_id': item.id},
                       ],
                     },

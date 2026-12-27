@@ -130,10 +130,50 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    if (phone) {
+    if (const bool.fromEnvironment('ATLAS_PREVIEW_PAGING')) {
       await desk.change((library) => library.link(42));
       desk.select(Section.profile);
+      await shot('windows-history');
+      tester.view.physicalSize = const Size(1330, 900);
+      await shot('dark');
+      await tester.tap(find.byKey(const Key('filter-size')));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find
+            .descendant(
+              of: find.byKey(const Key('luma-options')),
+              matching: find.textContaining('50'),
+            )
+            .hitTestable()
+            .first,
+      );
+      await tester.pumpAndSettle();
+      await tester.drag(
+        find.byKey(const Key('history-scroll')),
+        const Offset(0, -380),
+      );
+      await shot('windows-history-scroll');
+      desk.select(Section.leaderboard);
+      await shot('windows-ladder');
+      desk.select(Section.guides);
+      await shot('windows-builds');
+      return;
+    }
+    if (phone) {
+      await desk.change((library) => library.link(42));
+      await tester.tap(find.byKey(const Key('edit-home')));
+      await shot('android-home-edit');
+      await tester.tap(find.byKey(const Key('save-home')));
+      await tester.pumpAndSettle();
+      desk.select(Section.profile);
       await shot('android-profile');
+      await tester.drag(
+        find.byKey(const Key('history-scroll')),
+        const Offset(0, -950),
+      );
+      await shot('android-history-end');
+      desk.select(Section.leaderboard);
+      await shot('android-ladder');
       desk.select(Section.settings);
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('edit-bottom-navigation')));
