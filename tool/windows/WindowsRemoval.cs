@@ -1,7 +1,6 @@
 using System;
 using System.Diagnostics;
 using System.IO;
-using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 
 // Only the registered MSI product requires elevation. The caller owns both
@@ -14,13 +13,7 @@ internal interface IRemovalService {
 }
 
 internal sealed class WindowsRemoval : IRemovalService {
-    [DllImport("msi.dll", CharSet = CharSet.Unicode)]
-    private static extern int MsiQueryProductState(string productCode);
-
-    public bool Installed(string version) {
-        const int installed = 5;
-        return MsiQueryProductState(InstallPlan.ProductCode(version)) == installed;
-    }
+    public bool Installed(string version) { return InstallPlan.Installed(version); }
 
     public Task<bool> CloseClient() { return Task.Run(() => ClientExit.CloseForRemoval()); }
 

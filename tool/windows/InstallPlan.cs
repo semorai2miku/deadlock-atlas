@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -31,15 +32,27 @@ internal sealed class InstallPlan {
         return Id("machine/version/" + version);
     }
 
+    [DllImport("msi.dll", CharSet = CharSet.Unicode)]
+    private static extern int MsiQueryProductState(string productCode);
+
+    internal static bool Installed(string version) {
+        const int installed = 5;
+        return MsiQueryProductState(ProductCode(version)) == installed;
+    }
+
     internal static InstallPlan Registered() {
-        using (var key = Registry.LocalMachine.OpenSubKey(InstallPlan.RegistryKey)) {
-            if (key != null) {
-                try {
-                    return new InstallPlan(key.GetValue("InstallDir") as string,
-                        key.GetValue(InstallPlan.DesktopLink) != null,
-                        key.GetValue(InstallPlan.StartLink) != null);
-                } catch (ArgumentException) { /* Ignore a stale registration. */ }
-            }
+        using (var key = Registry.LocalMachine.OpenSubKey(RegistryKey))
+        using (var apps = Registry.LocalMachine.OpenSubKey(UninstallKey)) {
+            string folder = key == null ? null : key.GetValue("InstallDir") as string;
+            if (String.IsNullOrWhiteSpace(folder) && apps != null)
+                folder = apps.GetValue("InstallLocation") as string;
+            if (String.IsNullOrWhiteSpace(folder)) return null;
+            try {
+                return new InstallPlan(folder,
+                    key == null || key.GetValue(DesktopLink) != null,
+                    key == null || key.GetValue(StartLink) != null,
+                    key != null && String.Equals(key.GetValue("Language") as string, "en", StringComparison.Ordinal));
+            } catch (ArgumentException) { /* Ignore a stale registration. */ }
         }
         return null;
     }
@@ -53,9 +66,10 @@ internal sealed class InstallPlan {
     internal static readonly string DefaultFolder =
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), Product);
     internal readonly string Folder;
-    internal readonly bool Desktop, StartMenu;
+    internal readonly bool Desktop, StartMenu, English;
 
-    internal InstallPlan(string path, bool desktop, bool startMenu) {
+    internal InstallPlan(string path, bool desktop, bool startMenu, bool english = false) {
+        English = english;
         Folder = Normalize(path);
         Desktop = desktop;
         StartMenu = startMenu;
@@ -68,11 +82,12 @@ internal sealed class InstallPlan {
             ? name : Path.Combine(path, Product);
     }
 
-    private static string Normalize(string path) {
-        const string invalid = "请选择有效的本地安装目录。";
+    private string Normalize(string path) {
+        string invalid = English ? "Choose a valid local folder." : "请选择有效的本地安装目录。";
         string value = (path ?? "").Trim().Replace('/', '\\').TrimEnd('\\');
         if (!Regex.IsMatch(value, @"^[a-zA-Z]:\\") || value.Length > 180)
-            throw new ArgumentException(value.Length > 180 ? "路径过长，请选择较短的目录。" : invalid);
+            throw new ArgumentException(value.Length > 180 ?
+                (English ? "The path is too long. Choose a shorter path." : "路径过长，请选择较短的目录。") : invalid);
         foreach (string part in value.Substring(3).Split('\\')) {
             if (part.Length == 0 || part.EndsWith(".") || part.EndsWith(" ") ||
                 part.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 ||
@@ -89,18 +104,20 @@ internal sealed class InstallPlan {
                  Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
                  Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory) }) {
             if (String.Equals(full, reserved, StringComparison.OrdinalIgnoreCase))
-                throw new ArgumentException("请选择单独的应用文件夹。");
+                throw new ArgumentException(English ? "Choose a dedicated application folder." : "请选择单独的应用文件夹。");
         }
         return full;
     }
 
-    internal string Arguments(string package) {
+    internal string Arguments(string package, bool reinstall = false) {
         var add = new List<string> { "Main" };
         var remove = new List<string>();
         (Desktop ? add : remove).Add(DesktopLink);
         (StartMenu ? add : remove).Add(StartLink);
         return "/i \"" + package + "\" /qn /norestart ATLAS=\"" + Folder +
-            "\" ADDLOCAL=" + String.Join(",", add) +
+            "\" ATLASLANG=" + (English ? "en" : "zh") +
+            (reinstall ? " REINSTALL=Main REINSTALLMODE=vamus" : "") +
+            " ADDLOCAL=" + String.Join(",", add) +
             (remove.Count == 0 ? "" : " REMOVE=" + String.Join(",", remove));
     }
 }

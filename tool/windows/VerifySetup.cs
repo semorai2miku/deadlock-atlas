@@ -26,6 +26,10 @@ internal static class VerifySetup {
             "Action layout " + view.Primary.RenderSize);
         Check(view.Find<TextBlock>("Heading").ActualHeight > 10, "Heading layout");
         Check(root.Background.ToString() == "#FFFFFFFF", "White background");
+        WriteImage(root, size, file, scale);
+    }
+
+    private static void WriteImage(Border root, Size size, string file, double scale) {
         var image = new RenderTargetBitmap((int)Math.Ceiling(size.Width * scale),
             (int)Math.Ceiling(size.Height * scale), 96*scale, 96*scale, PixelFormats.Pbgra32);
         image.Render(root);
@@ -65,7 +69,11 @@ internal static class VerifySetup {
             var plan = new InstallPlan(folder + "\\", (bits & 1) != 0, (bits & 2) != 0);
             string command = plan.Arguments(@"C:\temp files\app.msi");
             Check(command == "/i \"C:\\temp files\\app.msi\" /qn /norestart ATLAS=\"" +
-                folder + "\" " + features[bits], "Path or shortcut arguments");
+                folder + "\" ATLASLANG=zh " + features[bits], "Path or shortcut arguments");
+            var upgrade = new InstallPlan(folder, plan.Desktop, plan.StartMenu, true);
+            string repair = upgrade.Arguments(@"C:\temp files\app.msi", true);
+            Check(repair.EndsWith(" ATLASLANG=en REINSTALL=Main REINSTALLMODE=vamus " + features[bits]),
+                "Refresh installed files for this version only");
         }
         foreach (string invalid in new[] { "", @"D:\", "..", @"..\folder", "relative", @"\\host\share",
             @"C:\bad?path", @"C:\..\app", "D:\\app\" REMOVE=ALL", @"C:\app\NUL.txt",
@@ -74,6 +82,7 @@ internal static class VerifySetup {
             try { new InstallPlan(invalid, false, false); } catch (ArgumentException) { rejected = true; }
             Check(rejected, "Unexpected path: " + invalid);
         }
+        VerifyLanguages(output, folder);
         VerifyCloseEvents();
         var setup = new Setup(new InstallPlan(InstallPlan.DefaultFolder, true, true));
         var view = setup.View;
@@ -141,7 +150,62 @@ internal static class VerifySetup {
         Check(InstallPlan.ProductCode(view.Version) != InstallPlan.ProductCode("0.0.0"), "Product identity");
         VerifyUninstallActions();
         VerifyData(output);
-        Console.WriteLine("Verified wizard navigation, exit decisions, data retention, four shortcuts and 13 renderings.");
+        Console.WriteLine("Verified both languages, new and same-version installs, navigation, confirmation, data retention and four shortcut options.");
+    }
+
+    private static void VerifyLanguages(string output, string folder) {
+        foreach (var locale in new[] { "zh-CN", "zh-TW", "en-US", "de-DE" }) {
+            var language = new SetupLanguage(new System.Globalization.CultureInfo(locale));
+            Check(language.English == !locale.StartsWith("zh"), "Default language " + locale);
+            Check(language.Languages.Items.Count == 2 && language.Accept.IsDefault && language.Cancel.IsCancel,
+                "Language options and safe dismissal");
+            language.Languages.SelectedIndex = language.English ? 0 : 1;
+            Check(language.English == locale.StartsWith("zh"), "Switch language");
+            Check((string)language.Accept.Content == (language.English ? "OK" : "确定"), "Live button language");
+            if (locale == "zh-CN" || locale == "en-US") {
+                var root = language.Root;
+                root.Measure(new Size(Double.PositiveInfinity, Double.PositiveInfinity));
+                root.Arrange(new Rect(root.DesiredSize));
+                root.UpdateLayout();
+                Check(language.Languages.ActualWidth > 240, "Language selector layout");
+                WriteImage(root, root.DesiredSize, Path.Combine(output,
+                    language.English ? "setup-language-en.png" : "setup-language.png"), 1.5);
+            }
+        }
+        var prior = new InstallPlan(folder, true, true);
+        var repair = new Setup(prior, true, true).View;
+        Check(repair.Find<TextBox>("Directory").IsReadOnly &&
+            repair.Find<Button>("Browse").Visibility == Visibility.Collapsed &&
+            repair.Window.Title.Contains("Deadlock Atlas"), "In-place repair");
+        Render(repair, Path.Combine(output, "setup-repair-en.png"), 1.5);
+        var view = new Setup(prior, true).View;
+        var path = view.Find<TextBox>("Directory");
+        Check(!path.IsReadOnly && view.English && (string)view.Primary.Content == "_Next",
+            "Fresh install location");
+        path.Text = "relative";
+        Click(view.Primary);
+        Check(view.Find<TextBlock>("Problem").Text.Contains("folder"), "English validation");
+        path.Text = folder;
+        Click(view.Primary);
+        Check(((string)view.Find<CheckBox>("StartMenu").Content).Contains("Start menu"), "English shortcuts");
+        Render(view, Path.Combine(output, "setup-tasks-en.png"), 1.5);
+        Click(view.Primary);
+        Check(view.Find<TextBox>("Review").Text.Contains("Desktop and Start menu"), "English summary");
+        Render(view, Path.Combine(output, "setup-review-en.png"), 1.5);
+        view.Working();
+        Check(view.Find<TextBlock>("Activity").Text.Contains("Installing"), "English progress");
+        view.Complete(false, "Deadlock Atlas has been installed.");
+        Check((string)view.Primary.Content == "_Finish" && Installer.Failure(1618, true).Contains("progress"),
+            "English finish and failures");
+        var product = new TestProduct();
+        var remove = new Uninstall(product, () => true, true).View;
+        Check(remove.RemovalPrompt.Contains("kept"), "English retention confirmation");
+        remove.Find<CheckBox>("KeepData").IsChecked = false;
+        Check(remove.RemovalPrompt.Contains("permanently"), "English deletion confirmation");
+        Render(remove, Path.Combine(output, "uninstall-en.png"), 1.5);
+        Click(remove.Primary);
+        Check(remove.Page == Step.Finish && remove.Find<TextBlock>("Outcome").Text.Contains("removed") &&
+            product.Cleanups == 1, "English uninstall");
     }
 
     private static void Click(Button button) {

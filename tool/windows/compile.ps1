@@ -34,7 +34,7 @@ if ($Entry -eq 'Setup') {
     $arguments += "$PSScriptRoot\Uninstall.cs","$PSScriptRoot\PersonalData.cs","$PSScriptRoot\WindowsRemoval.cs"
 }
 if ($Entry -ne 'Uninstall') {
-    $arguments += "$PSScriptRoot\Installer.cs","$PSScriptRoot\FolderPicker.cs"
+    $arguments += "$PSScriptRoot\Installer.cs","$PSScriptRoot\FolderPicker.cs","$PSScriptRoot\SetupLanguage.cs"
 }
 & (Join-Path $framework 'csc.exe') @arguments
 if ($LASTEXITCODE -ne 0) { throw "Failed to compile $Entry." }

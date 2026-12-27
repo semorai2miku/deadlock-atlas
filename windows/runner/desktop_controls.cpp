@@ -17,6 +17,34 @@ constexpr UINT kIconId = 1;
 constexpr UINT kShow = 1;
 constexpr UINT kQuit = 2;
 
+// A portable client beside an installed copy must not inherit its setup choice.
+Value InstallLanguage() {
+  constexpr auto key = L"Software\\dev.semorai\\Deadlock Atlas";
+  wchar_t folder[MAX_PATH]{}, module[MAX_PATH]{}, language[3]{};
+  DWORD bytes = sizeof(folder);
+  const DWORD count = GetModuleFileNameW(nullptr, module, MAX_PATH);
+  if (count == 0 || count >= MAX_PATH ||
+      RegGetValueW(HKEY_LOCAL_MACHINE, key, L"InstallDir", RRF_RT_REG_SZ,
+                   nullptr, folder, &bytes) != ERROR_SUCCESS) {
+    return Value();
+  }
+  const std::wstring path(module, count);
+  const auto end = path.find_last_of(L'\\');
+  std::wstring installed(folder);
+  if (!installed.empty() && installed.back() == L'\\') installed.pop_back();
+  if (end == std::wstring::npos ||
+      _wcsicmp(path.substr(0, end).c_str(), installed.c_str()) != 0) {
+    return Value();
+  }
+  bytes = sizeof(language);
+  if (RegGetValueW(HKEY_LOCAL_MACHINE, key, L"Language", RRF_RT_REG_SZ,
+                   nullptr, language, &bytes) == ERROR_SUCCESS) {
+    if (wcscmp(language, L"en") == 0) return Value("en");
+    if (wcscmp(language, L"zh") == 0) return Value("zh");
+  }
+  return Value();
+}
+
 int64_t ReadAccent() {
   using namespace ABI::Windows::UI::ViewManagement;
   using namespace Microsoft::WRL;
@@ -72,6 +100,8 @@ DesktopControls::DesktopControls(HWND window, HWND view,
         if (call.method_name() == "accent") {
           accent_ = ReadAccent();
           result->Success(Value(accent_));
+        } else if (call.method_name() == "installLanguage") {
+          result->Success(InstallLanguage());
         } else if (call.method_name() == "copyImage") {
           const auto* data = std::get_if<flutter::EncodableList>(call.arguments());
           if (!data || data->size() != 3) {

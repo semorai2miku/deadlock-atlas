@@ -40,7 +40,7 @@ internal static class FolderPicker {
     private static extern int SHCreateItemFromParsingName(string path, IntPtr context, ref Guid iid,
         out IShellItem item);
 
-    internal static string Browse(IntPtr owner, string current) {
+    internal static string Browse(IntPtr owner, string current, bool english) {
         const uint pickFolders = 0x20, fileSystem = 0x40, exists = 0x800, skipRecent = 0x2000000;
         const int cancelled = unchecked((int)0x800704C7);
         var dialog = (IFileDialog)new FileOpenDialog();
@@ -49,7 +49,8 @@ internal static class FolderPicker {
             uint options;
             dialog.GetOptions(out options);
             dialog.SetOptions(options | pickFolders | fileSystem | exists | skipRecent);
-            dialog.SetTitle("选择安装位置");
+            dialog.SetTitle(english ? "Choose Install Location" : "选择安装位置");
+            dialog.SetOkButtonLabel(english ? "Select Folder" : "选择文件夹");
             var id = typeof(IShellItem).GUID;
             string folder = Directory.Exists(current) ? current : Path.GetDirectoryName(current);
             if (Directory.Exists(folder) && SHCreateItemFromParsingName(folder, IntPtr.Zero, ref id, out start) == 0)

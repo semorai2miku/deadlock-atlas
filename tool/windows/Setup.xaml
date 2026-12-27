@@ -36,7 +36,7 @@
 
     <Border BorderBrush="#C8C8C8" BorderThickness="0,0,0,1">
       <DockPanel Margin="21,0,12,0">
-        <Viewbox DockPanel.Dock="Right" Width="40" Height="40" AutomationProperties.Name="安装程序">
+        <Viewbox DockPanel.Dock="Right" Width="40" Height="40" x:Name="BoxIcon">
           <Canvas Width="44" Height="44">
             <Path Stroke="#1686D1" StrokeThickness="1.5" StrokeLineJoin="Round"
                   Data="M7,12 L21,7 36,12 22,18 Z M7,12 L2,6 16,2 21,7
@@ -60,32 +60,27 @@
                  Visibility="Collapsed" AutomationProperties.LiveSetting="Assertive"/>
       <Grid>
         <StackPanel x:Name="Location" Visibility="Collapsed">
-          <TextBlock Text="选择安装目录，然后单击“下一步”。"/>
-          <Grid Margin="0,21,0,0">
+          <Grid Margin="0,8,0,0">
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="*"/>
               <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
             <TextBox x:Name="Directory" VerticalContentAlignment="Center" Padding="4,0"
-                     MaxLength="260" AutomationProperties.Name="安装位置"/>
-            <Button Grid.Column="1" x:Name="Browse" Content="浏览(_R)…" Margin="9,0,0,0"/>
+                     MaxLength="260"/>
+            <Button Grid.Column="1" x:Name="Browse" Margin="9,0,0,0"/>
           </Grid>
         </StackPanel>
         <StackPanel x:Name="Shortcuts" Visibility="Collapsed">
-          <TextBlock Text="选择额外的任务，然后单击“下一步”。"/>
-          <TextBlock Text="附加快捷方式：" Margin="0,15,0,9"/>
-          <CheckBox x:Name="Desktop" Content="创建桌面快捷方式(_D)" IsChecked="True"/>
-          <CheckBox x:Name="StartMenu" Content="创建开始菜单快捷方式(_S)" IsChecked="True"/>
+          <CheckBox x:Name="Desktop" IsChecked="True"/>
+          <CheckBox x:Name="StartMenu" IsChecked="True"/>
         </StackPanel>
         <StackPanel x:Name="Summary" Visibility="Collapsed">
-          <TextBlock Text="安装时将自动关闭正在运行的异锁图鉴，请先保存修改。"/>
+          <TextBlock x:Name="SaveNotice"/>
           <TextBox x:Name="Review" IsReadOnly="True" Background="White" Margin="0,13,0,0"
-                   Height="150" Padding="8,6" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
-                   AutomationProperties.Name="安装选项"/>
+                   Height="150" Padding="8,6" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"/>
         </StackPanel>
         <StackPanel x:Name="Removal" Visibility="Collapsed">
-          <TextBlock Text="卸载时将自动关闭正在运行的异锁图鉴。"/>
-          <CheckBox x:Name="KeepData" Content="保留个人数据(_K)" IsChecked="True" Margin="0,22,0,7"/>
+          <CheckBox x:Name="KeepData" IsChecked="True" Margin="0,0,0,7"/>
           <TextBlock x:Name="Scope" Margin="21,0,0,0" LineHeight="19"/>
         </StackPanel>
         <StackPanel x:Name="Working" Visibility="Collapsed">
@@ -94,16 +89,16 @@
         </StackPanel>
         <StackPanel x:Name="Finish" Visibility="Collapsed">
           <TextBlock x:Name="Outcome" LineHeight="19"/>
-          <CheckBox x:Name="Launch" Content="运行异锁图鉴(_R)" IsChecked="True" Margin="0,20,0,0"/>
+          <CheckBox x:Name="Launch" IsChecked="True" Margin="0,20,0,0"/>
         </StackPanel>
       </Grid>
     </DockPanel>
 
     <Border Grid.Row="2" Background="#F0F0F0" BorderBrush="#B8B8B8" BorderThickness="0,1,0,0">
       <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0">
-        <Button x:Name="Previous" Content="上一步(_B)"/>
+        <Button x:Name="Previous"/>
         <Button x:Name="Primary"/>
-        <Button x:Name="Cancel" Content="取消" Margin="12,0,0,0"/>
+        <Button x:Name="Cancel" Margin="12,0,0,0"/>
       </StackPanel>
     </Border>
   </Grid>

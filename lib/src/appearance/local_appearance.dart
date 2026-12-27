@@ -5,14 +5,21 @@ import 'package:luma/src/appearance/appearance.dart';
 
 /// 每个字段单独容错。未知颜色或格式损坏不会阻止下次启动。
 final class LocalAppearance implements AppearanceRepository {
-  const LocalAppearance(this.store);
+  const LocalAppearance(this.store, {this.initialLanguage});
+  final Future<AppLanguage?> Function()? initialLanguage;
   final PreferenceStore store;
   static const key = 'appearance.v1';
 
   @override
   Future<Appearance> load() async {
     final raw = await store.read(key);
-    if (raw == null) return const Appearance();
+    if (raw == null) {
+      final language = await initialLanguage?.call();
+      if (language == null) return const Appearance();
+      final initial = Appearance(language: language);
+      await save(initial);
+      return initial;
+    }
     try {
       final data = jsonDecode(raw);
       if (data is! Map<String, dynamic>) return const Appearance();

@@ -73,7 +73,8 @@ internal sealed class Package {
         Add("Property","ARPSYSTEMCOMPONENT","1");
         Add("Property","ARPNOMODIFY","1");
         Add("Property","ARPPRODUCTICON","Atlas.ico");
-        Add("Property","SecureCustomProperties","ATLAS;PREVIOUSATLAS;NEWERATLAS");
+        Add("Property","ATLASLANG","zh");
+        Add("Property","SecureCustomProperties","ATLAS;ATLASLANG;PREVIOUSATLAS;NEWERATLAS");
         Create("Icon","Name CHAR(72) NOT NULL,Data OBJECT NOT NULL","Name");
         Add("Icon","Atlas.ico",icon);
         Create("Upgrade","UpgradeCode CHAR(38) NOT NULL,VersionMin CHAR(20),VersionMax CHAR(20),Language CHAR(255),Attributes LONG NOT NULL,Remove CHAR(255),ActionProperty CHAR(72) NOT NULL",
@@ -149,6 +150,7 @@ internal sealed class Package {
             if (String.Equals(names[i],InstallPlan.Executable,StringComparison.OrdinalIgnoreCase)) {
                 program = key;
                 Add("Registry","ApplicationFolder",2,InstallPlan.RegistryKey,"InstallDir","[ATLAS]",key);
+                Add("Registry","ApplicationLanguage",2,InstallPlan.RegistryKey,"Language","[ATLASLANG]",key);
             }
             if (String.Equals(names[i],"Uninstall.exe",StringComparison.OrdinalIgnoreCase)) launcher = key;
             Add("File",key,key,key+".BIN|"+file.Name,checked((int)file.Length),null,null,512,i+1);

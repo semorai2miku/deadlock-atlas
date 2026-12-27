@@ -27,6 +27,31 @@ class _DelayedRepository implements AppearanceRepository {
 }
 
 void main() {
+  test('安装语言只应用于首次启动，升级后继续使用用户选择的语言', () async {
+    final db = LumaDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final preferences = DriftPreferences(db);
+    var calls = 0;
+    final repository = LocalAppearance(
+      preferences,
+      initialLanguage: () async {
+        calls++;
+        return AppLanguage.en;
+      },
+    );
+    final first = await repository.load();
+    expect(first.language, AppLanguage.en);
+    expect(first.mode, AppearanceMode.dark);
+    expect(first.tint, ThemeTint.blue);
+    expect(
+      (await LocalAppearance(preferences).load()).language,
+      AppLanguage.en,
+    );
+    await repository.save(first.copyWith(language: AppLanguage.zh));
+    expect((await repository.load()).language, AppLanguage.zh);
+    expect(calls, 1);
+  });
+
   test('SQLite 中的外观可重新读取，未知字段与损坏数据不会阻止启动', () async {
     final db = LumaDatabase(NativeDatabase.memory());
     addTearDown(db.close);

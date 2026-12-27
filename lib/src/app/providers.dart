@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:luma/foundation.dart';
 import 'package:luma/network.dart';
+import 'package:luma/src/app/windows_desktop.dart';
 import 'package:luma/src/appearance/appearance.dart';
 import 'package:luma/src/appearance/local_appearance.dart';
 import 'package:luma/src/atlas_storage/wiki_shelf.dart';
@@ -28,7 +29,10 @@ final databaseProvider = Provider<LumaDatabase>((ref) {
 });
 
 final appearanceRepositoryProvider = Provider<AppearanceRepository>((ref) {
-  return LocalAppearance(DriftPreferences(ref.watch(databaseProvider)));
+  return LocalAppearance(
+    DriftPreferences(ref.watch(databaseProvider)),
+    initialLanguage: WindowsDesktop.installLanguage,
+  );
 });
 
 /// Windows directly reads the packaged SQLite. On platforms with a compressed

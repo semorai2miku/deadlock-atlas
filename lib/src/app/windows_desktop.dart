@@ -21,6 +21,12 @@ final class WindowsDesktop extends ValueNotifier<int> {
       !kIsWeb && defaultTargetPlatform == TargetPlatform.windows;
   final supported = available;
 
+  static Future<AppLanguage?> installLanguage() async {
+    if (!available) return null;
+    final code = await _channel.invokeMethod<String>('installLanguage');
+    return AppLanguage.values.asNameMap()[code];
+  }
+
   static Future<bool> copyImage(ui.Image image) async {
     final data = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
     if (data == null) return false;

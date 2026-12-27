@@ -33,18 +33,21 @@ internal static class Installer {
         return false;
     }
 
-    private static void ValidateTarget(string folder) {
+    private static void ValidateTarget(InstallPlan plan) {
+        string folder = plan.Folder;
         var drive = new DriveInfo(Path.GetPathRoot(folder));
         if (!drive.IsReady || drive.DriveType == DriveType.Network || drive.DriveType == DriveType.CDRom)
-            throw new ArgumentException("请选择可用的本地磁盘。");
+            throw new ArgumentException(plan.English ? "Choose an available local drive." : "请选择可用的本地磁盘。");
         if (File.Exists(folder) || (Directory.Exists(folder) &&
                 !File.Exists(Path.Combine(folder, InstallPlan.Executable)) &&
                 Directory.EnumerateFileSystemEntries(folder).Any()))
-            throw new ArgumentException("目录已被占用，请选择单独的应用文件夹。");
+            throw new ArgumentException(plan.English ? "Choose an empty application folder." :
+                "目录已被占用，请选择单独的应用文件夹。");
     }
 
     internal static int Run(InstallPlan plan, IntPtr owner) {
-        ValidateTarget(plan.Folder);
+        ValidateTarget(plan);
+        bool reinstall = InstallPlan.Installed(Assembly.GetExecutingAssembly().GetName().Version.ToString(3));
         string directory = Path.Combine(Path.GetTempPath(), "DeadlockAtlas-" + Guid.NewGuid().ToString("N"));
         string package = Path.Combine(directory, "DeadlockAtlas.msi");
         Directory.CreateDirectory(directory);
@@ -58,13 +61,15 @@ internal static class Installer {
                 using (var hash = SHA256.Create()) {
                     embedded.Position = 0;
                     if (!hash.ComputeHash(embedded).SequenceEqual(hash.ComputeHash(locked)))
-                        throw new InvalidDataException("安装包校验失败。");
+                        throw new InvalidDataException(plan.English ? "The installer failed verification." : "安装包校验失败。");
                     if (!ClientExit.CloseInstalled(plan.Folder))
-                        throw new InvalidDataException("异锁图鉴尚未退出。请检查是否有未保存的修改，然后重试。");
+                        throw new InvalidDataException(plan.English ?
+                            "Could not close Deadlock Atlas. Save any changes and try again." :
+                            "异锁图鉴尚未退出。请检查是否有未保存的修改，然后重试。");
                     var start = new ProcessStartInfo {
                         FileName = Path.Combine(Environment.SystemDirectory, "msiexec.exe"),
                         WorkingDirectory = Environment.SystemDirectory,
-                        Arguments = plan.Arguments(package),
+                        Arguments = plan.Arguments(package, reinstall),
                         UseShellExecute = true, Verb = "runas",
                         ErrorDialogParentHandle = owner
                     };
@@ -86,7 +91,16 @@ internal static class Installer {
         }
     }
 
-    internal static string Failure(int code) {
+    internal static string Failure(int code, bool english) {
+        if (english) {
+            switch (code) {
+                case Cancelled: return "Installation was cancelled.";
+                case 1618: return "Another installation is in progress. Try again later.";
+                case 1638: return "This version or a newer version is already installed.";
+                case 112: return "Not enough disk space.";
+                default: return "Installation failed with error " + code + ".";
+            }
+        }
         switch (code) {
             case Cancelled: return "安装已取消。";
             case 1618: return "其他安装正在进行，请稍后重试。";
