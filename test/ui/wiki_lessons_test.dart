@@ -9,6 +9,7 @@ import 'package:luma/src/desk/field/terrain.dart';
 import 'package:luma/src/desk/lesson/elements.dart';
 import 'package:luma/src/desk/lesson/lesson.dart';
 import 'package:luma/src/desk/state.dart';
+import 'package:luma/src/desk/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/atlas_host.dart';
@@ -100,6 +101,20 @@ void main() {
       Navigator.of(tester.element(find.byType(WikiLesson))).canPop(),
       isFalse,
     );
+  });
+
+  testWidgets('中文战术布阵下拉框可用英文搜索英雄', (tester) async {
+    await open(tester, AppLanguage.zh);
+    await tap(tester, key('wiki-map'));
+    await tap(tester, key('field-plan'));
+    await tap(tester, key('plan-position'));
+    await tap(tester, find.byType(HeroChoice));
+    await tester.enterText(key('guide-hero-search'), 'BiLLy');
+    await tester.pumpAndSettle();
+    expect(key('hero-option-72'), findsOneWidget);
+    expect(key('hero-option-1'), findsNothing);
+    await tap(tester, key('hero-option-72'));
+    expect(find.text('比利'), findsOneWidget);
   });
 
   testWidgets('兵线和资源图可重复点击取消筛选，也能直接切回全部', (tester) async {

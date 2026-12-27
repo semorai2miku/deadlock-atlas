@@ -83,7 +83,7 @@ class _StatsPageState extends State<StatsPage> {
       data.value.where((r) {
         final hero = desk.heroes[r.hero];
         if (hero == null && desk.heroes.isNotEmpty) return false;
-        return _search.isEmpty || (hero?.matches(_search) ?? false);
+        return desk.matchesHero(r.hero, _search);
       }),
       _order,
     );

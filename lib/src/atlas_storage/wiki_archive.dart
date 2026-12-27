@@ -186,6 +186,28 @@ final class WikiArchive implements WikiBook {
     }
   }
 
+  @override
+  late final Map<int, Set<String>> heroNames = _readHeroNames();
+
+  Map<int, Set<String>> _readHeroNames() {
+    final names = <int, Set<String>>{};
+    try {
+      for (final row in _db.select(
+        "SELECT key, name, source FROM pages WHERE kind = 'hero'",
+      )) {
+        final id = int.tryParse((row['key'] as String).split('/').last);
+        if (id != null) {
+          (names[id] ??= <String>{})
+            ..add(row['name'] as String)
+            ..add(row['source'] as String);
+        }
+      }
+    } on SqliteException {
+      return const {};
+    }
+    return Map.unmodifiable(names);
+  }
+
   /// 仅在检索词变化时查询。instr 按字面匹配，百分号不会被当作通配符。
   @override
   Set<String> search(String term) {

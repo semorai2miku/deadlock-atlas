@@ -83,7 +83,24 @@ class AtlasState extends ChangeNotifier {
   late final releases = ReleaseController(local.store, checkRelease);
   final Future<WikiCheck> Function()? checkWiki;
   Library library = const Library();
-  Map<int, HeroEntry> heroes = const {};
+  Map<int, HeroEntry> _heroes = const {};
+  Map<int, HeroEntry> get heroes => _heroes;
+  HeroSearch? _heroSearch;
+
+  void _setHeroes(Map<int, HeroEntry> data) {
+    _heroes = data;
+    _heroSearch = null;
+  }
+
+  bool matchesHero(int id, String term) {
+    if (term.isEmpty) return true;
+    final index = _heroSearch ??= HeroSearch(
+      heroes,
+      api.wiki?.heroNames ?? const {},
+    );
+    return index.matches(id, term);
+  }
+
   bool ready = false;
   bool libraryError = false;
   bool loadingHeroes = false;
@@ -156,6 +173,7 @@ class AtlasState extends ChangeNotifier {
   void replaceWiki(WikiBook book) {
     if (_closed) return;
     api.replaceWiki(book);
+    _heroSearch = null;
     _heroGeneration++;
     loadingHeroes = false;
     if (ready) {
@@ -171,7 +189,7 @@ class AtlasState extends ChangeNotifier {
     api.useLanguage(language);
     _heroGeneration++;
     loadingHeroes = false;
-    heroes = const {};
+    _setHeroes(const {});
     if (ready) unawaited(loadHeroes());
   }
 
@@ -184,7 +202,7 @@ class AtlasState extends ChangeNotifier {
     try {
       await for (final data in api.heroes().open()) {
         if (_closed || _heroGeneration != requestedRevision) return;
-        heroes = data.value;
+        _setHeroes(data.value);
         heroError = data.failure != null;
         notifyListeners();
       }
@@ -294,7 +312,7 @@ class AtlasState extends ChangeNotifier {
     }
     await api.clearCache();
     if (_closed) return;
-    heroes = const {};
+    _setHeroes(const {});
     loadingHeroes = false;
     _heroGeneration++;
     _playerVersions.clear();

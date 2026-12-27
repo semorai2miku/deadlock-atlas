@@ -44,7 +44,7 @@ class _HeroBrowserState extends State<HeroBrowser> {
     final heroes = desk.heroes.values
         .where(
           (hero) =>
-              hero.matches(term) ||
+              desk.matchesHero(hero.id, term) ||
               matches.contains('hero/${hero.id}') ||
               hero.skills.any(matches.contains),
         )

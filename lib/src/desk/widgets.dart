@@ -384,9 +384,7 @@ class HeroChoice extends StatelessWidget {
       optionKey: (id) => Key('hero-option-$id'),
       searchKey: Key(includeAll ? 'filter-hero-search' : 'guide-hero-search'),
       searchHint: context.l10n.searchHero,
-      matches: (id, text) =>
-          id != null &&
-          (desk.heroes[id]?.matches(text) ?? desk.heroName(id).contains(text)),
+      matches: (id, text) => id != null && desk.matchesHero(id, text),
       onChanged: onChanged,
     );
   }

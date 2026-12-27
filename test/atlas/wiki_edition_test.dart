@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:luma/src/atlas/catalog.dart';
 import 'package:luma/src/atlas/wiki.dart';
 import 'package:luma/src/atlas_storage/wiki_archive.dart';
 import 'package:luma/src/atlas_storage/wiki_edition.dart';
@@ -12,6 +13,40 @@ import 'package:luma/src/l10n/language.dart';
 void main() {
   final document = File('wiki/atlas.json').readAsStringSync();
   final edition = WikiEdition.parse(document);
+
+  test('所有英雄都能用中英文名称离线检索，忽略大小写、间隔和连接符', () {
+    final book = WikiArchive.open('assets/wiki/atlas.sqlite')!;
+    addTearDown(book.close);
+    for (final language in AppLanguage.values) {
+      final data = jsonDecode(
+        book.localized(language).catalog('assets/heroes')!.body,
+      );
+      final heroes = heroesFrom(data, language: language);
+      final index = HeroSearch(heroes, book.heroNames);
+      for (final entry in heroes.entries) {
+        final names = book.heroNames[entry.key]!;
+        expect(
+          names.any((n) => RegExp('[A-Za-z]').hasMatch(n)),
+          isTrue,
+          reason: entry.value.name,
+        );
+        for (final name in names) {
+          expect(
+            index.matches(entry.key, '  ${name.toUpperCase()}  '),
+            isTrue,
+            reason: name,
+          );
+        }
+      }
+      int id(String name) =>
+          book.heroNames.entries.singleWhere((e) => e.value.contains(name)).key;
+      expect(index.matches(id('Mo & Krill'), 'Mo and Krill'), isTrue);
+      expect(index.matches(id('Grey Talon'), 'grey-talon'), isTrue);
+      expect(index.matches(id('Lady Geist'), 'ladygeist'), isTrue);
+      expect(index.matches(id('Billy'), 'GRAVES'), isFalse);
+      expect(index.matches(id('Billy'), '比利'), isTrue);
+    }
+  });
 
   test('仓库与离线库相同版次必须同一份资料，允许单独发布新版 WIKI', () {
     final directory = Directory.systemTemp.createTempSync('atlas-edition-');

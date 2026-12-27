@@ -7,6 +7,7 @@ abstract interface class WikiBook {
   List<WikiTopic> topics(WikiChapter chapter);
   WikiBook localized(AppLanguage language);
   WikiPage? page(String key);
+  Map<int, Set<String>> get heroNames;
   WikiDocument? catalog(String route);
   Set<String> search(String term);
 

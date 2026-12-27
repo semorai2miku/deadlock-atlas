@@ -74,10 +74,36 @@ final class HeroEntry {
   final int? complexity;
   final List<PropertyLine> stats;
   final List<PropertyLine> growth;
+}
 
-  bool matches(String text) =>
-      name.toLowerCase().contains(text.trim().toLowerCase()) ||
-      alias.toLowerCase().contains(text.trim().toLowerCase());
+/// 组合当前接口的名称、拼音和本地双语资料。索引随英雄资料或 WIKI 版次重建。
+final class HeroSearch {
+  HeroSearch(Map<int, HeroEntry> heroes, Map<int, Set<String>> names) {
+    for (final id in {...heroes.keys, ...names.keys}) {
+      final entry = heroes[id];
+      _keys[id] = {
+        if (entry != null) ...[entry.name, entry.alias],
+        ...?names[id],
+      }.map(_key).where((v) => v.isNotEmpty).toSet().join('\n');
+    }
+  }
+
+  final _keys = <int, String>{};
+  static final _separators = RegExp(r"\band\b|[\s&._'’·-]+");
+  static String _key(String name) =>
+      name.toLowerCase().replaceAll(_separators, '');
+
+  String? _term;
+  String _needle = '';
+  bool matches(int id, String term) {
+    if (term.isEmpty) return true;
+    if (_term != term) {
+      _needle = _key(term);
+      _term = term;
+    }
+    if (_needle.isEmpty) return term.trim().isEmpty;
+    return (_keys[id] ?? '#$id').contains(_needle);
+  }
 }
 
 /// 数值与说明按触发条件归组。同一件物品可以同时拥有主动和被动效果。
