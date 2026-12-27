@@ -54,7 +54,7 @@ void main() {
     final wiki = WikiArchive.open('assets/wiki/atlas.sqlite')!;
     addTearDown(wiki.close);
     const guide = bool.fromEnvironment('ATLAS_PREVIEW_WIKI');
-    if (guide) seedGuide(documents, wiki);
+    seedGuide(documents, wiki);
     final desk = await openAtlas(
       tester,
       key: key,
@@ -62,11 +62,9 @@ void main() {
       sample: samples,
       wiki: wiki,
     );
-    if (guide || icons.existsSync()) {
-      samples.catalog = await tester.runAsync(
-        () async => (await desk.api.items().open().last).value,
-      );
-    }
+    samples.catalog = await tester.runAsync(
+      () async => (await desk.api.items().open().last).value,
+    );
     Future<void> shot(String name) async {
       // 首帧订阅资料后让真实 isolate 的 Future 有机会返回，再等待界面动画结束。
       await tester.pump();
@@ -269,7 +267,7 @@ void main() {
       await shot('updates');
     }
     desk.select(Section.catalog);
-    await tester.pumpAndSettle();
+    await shot('items-first');
     await tester.tap(find.text('英雄'));
     await shot('catalog');
     await tester.tap(find.text('物品'));
@@ -278,7 +276,7 @@ void main() {
       final tile = find
           .byWidgetPredicate((w) => w is Text && w.data == item)
           .hitTestable();
-      if (tile.evaluate().isEmpty) return;
+      expect(tile, findsWidgets, reason: '缺少物品预览：$item');
       await tester.tap(tile.first);
       await shot(name);
       await tester.tap(find.byKey(const Key('close-item')));
