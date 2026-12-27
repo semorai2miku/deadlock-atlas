@@ -5,14 +5,82 @@ enum SitePhase { fixed, waiting, available, scheduled, possible }
 /// 一个时间点的推演结果。固定刷新、随机事件与清完后重生有不同的语义。
 typedef SiteState = ({SitePhase phase, int? next});
 
+typedef FieldMoment = ({int second, SiteKind? kind, FieldSite? site});
+
 final class FieldClock {
   FieldClock(this.map);
 
   final FieldMap map;
   final _clears = <FieldSite, List<int>>{};
 
+  // 清空和撤销会改变后续的计时点，拖动或播放只需要查已排序的时间表。
+  List<FieldMoment>? _moments;
+  static const duration = 90 * 60;
+
   bool get modified => _clears.isNotEmpty;
-  void reset() => _clears.clear();
+  void reset() {
+    _clears.clear();
+    _moments = null;
+  }
+
+  List<FieldMoment> get moments => _moments ??= _schedule();
+
+  List<FieldMoment> _schedule() {
+    final bySecond = <int, FieldMoment>{0: (second: 0, kind: null, site: null)};
+    // 同秒的事件共用一个停靠点，优先选中手动计时的具体地点。
+    for (final entry in _clears.entries) {
+      final site = entry.key;
+      for (final at in entry.value) {
+        final second = at + map.timers[site.kind]!.interval;
+        if (second <= duration) {
+          bySecond[second] = (second: second, kind: site.kind, site: site);
+        }
+      }
+    }
+    void add(int second, SiteKind kind) {
+      if (second > duration) return;
+      bySecond.putIfAbsent(
+        second,
+        () => (second: second, kind: kind, site: null),
+      );
+    }
+
+    for (final kind in highlights) {
+      final rule = map.timers[kind];
+      if (rule != null) add(rule.first, kind);
+    }
+    for (final entry in map.timers.entries) {
+      final kind = entry.key;
+      final rule = entry.value;
+      add(rule.first, kind);
+      if (kind.respawnsOnClear || kind == SiteKind.rift) continue;
+      for (
+        var at = rule.first + rule.interval;
+        at <= duration;
+        at += rule.interval
+      ) {
+        add(at, kind);
+      }
+    }
+    final sorted = bySecond.values.toList()
+      ..sort((a, b) => a.second.compareTo(b.second));
+    return List.unmodifiable(sorted);
+  }
+
+  static const highlights = [
+    SiteKind.weak,
+    SiteKind.crate,
+    SiteKind.bridge,
+    SiteKind.strong,
+    SiteKind.urn,
+    SiteKind.rift,
+  ];
+
+  FieldMoment? next(int second) =>
+      moments.where((m) => m.second > second).firstOrNull;
+
+  FieldMoment? previous(int second) =>
+      moments.reversed.where((m) => m.second < second).firstOrNull;
   bool canUndo(FieldSite site) => _clears.containsKey(site);
 
   SiteState read(FieldSite site, int second) {
@@ -59,6 +127,7 @@ final class FieldClock {
     // 回到较早时间重新清理后，舍弃该点原先的后续操作。
     history.removeWhere((t) => t >= second);
     history.add(second);
+    _moments = null;
     return true;
   }
 
@@ -66,6 +135,7 @@ final class FieldClock {
     final history = _clears[site];
     if (history == null) return;
     history.removeLast();
+    _moments = null;
     if (history.isEmpty) _clears.remove(site);
   }
 }

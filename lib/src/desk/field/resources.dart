@@ -1,11 +1,9 @@
 import 'package:luma/luma_ui.dart';
 import 'package:luma/src/atlas/field_clock.dart';
 import 'package:luma/src/atlas/field_map.dart';
-import 'package:luma/src/atlas/wiki.dart';
 import 'package:luma/src/desk/field/board.dart';
 import 'package:luma/src/desk/field/labels.dart';
 import 'package:luma/src/desk/field/layout.dart';
-import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/desk/widgets.dart';
 import 'package:luma/src/l10n/strings.dart';
 import 'package:material_ui/material_ui.dart';
@@ -25,17 +23,15 @@ class _FieldResourcesState extends State<FieldResources> {
       .firstOrNull;
   int _time = 480;
   int _jump = 0;
-  static const _milestones = [
-    SiteKind.weak,
-    SiteKind.crate,
-    SiteKind.bridge,
-    SiteKind.strong,
-    SiteKind.urn,
-    SiteKind.rift,
-  ];
+  List<FieldSite>? _sites;
+
+  List<FieldSite> get sites => _sites ??=
+      widget.map.sites.where((s) => layers.contains(s.kind.layer)).toList()
+        ..sort((a, b) => b.kind.layer.index.compareTo(a.kind.layer.index));
 
   void _toggle(FieldLayer layer) {
     setState(() {
+      _sites = null;
       if (!layers.add(layer)) {
         layers.remove(layer);
         if (_focus?.kind.layer == layer) _focus = null;
@@ -43,23 +39,55 @@ class _FieldResourcesState extends State<FieldResources> {
     });
   }
 
-  void _select(SiteKind kind) {
-    final candidates = widget.map.sites.where((s) => s.kind == kind);
-    if (candidates.isEmpty) return;
+  void _jumpTo(FieldMoment moment) {
+    final kind = moment.kind;
     setState(() {
-      layers.add(kind.layer);
-      _focus = candidates.first;
-      _time = widget.map.timers[kind]!.first;
+      _time = moment.second;
       _jump++;
+      if (kind == null) {
+        _focus = null;
+        return;
+      }
+      if (layers.add(kind.layer)) _sites = null;
+      _focus =
+          moment.site ??
+          sites
+              .where(
+                (s) =>
+                    s.kind == kind &&
+                    (kind != SiteKind.urn ||
+                        clock.read(s, _time).phase != SitePhase.waiting),
+              )
+              .firstOrNull;
     });
   }
 
   @override
   Widget build(BuildContext context) {
     final t = context.l10n;
-    final sites =
-        widget.map.sites.where((s) => layers.contains(s.kind.layer)).toList()
-          ..sort((a, b) => b.kind.layer.index.compareTo(a.kind.layer.index));
+    Widget jumpButton({required bool forward}) {
+      final event = forward ? clock.next(_time) : clock.previous(_time);
+      final title = forward ? t.fieldNextMoment : t.fieldPreviousMoment;
+      final kind = event?.kind;
+      final tooltip = event == null
+          ? title
+          : [
+              title,
+              '${kind == SiteKind.rift ? '≈ ' : ''}${durationText(event.second)}',
+              if (kind != null) t.site(kind),
+            ].join(' · ');
+      return IconButton(
+        key: Key(forward ? 'field-next-moment' : 'field-previous-moment'),
+        tooltip: tooltip,
+        icon: Icon(
+          forward ? Icons.skip_next_rounded : Icons.skip_previous_rounded,
+          size: 22,
+        ),
+        onPressed: event == null ? null : () => _jumpTo(event),
+      );
+    }
+
+    final generation = _jump;
     return FieldSplit(
       board: FieldBoard(
         map: widget.map,
@@ -70,11 +98,16 @@ class _FieldResourcesState extends State<FieldResources> {
         onSelect: (site) => setState(() => _focus = site),
       ),
       footer: FieldTimeline(
-        key: ValueKey(_jump),
+        pauseSignal: _jump,
+        previous: jumpButton(forward: false),
+        next: jumpButton(forward: true),
         second: _time,
-        duration: 5400,
+        duration: FieldClock.duration,
         initialSpeed: 15,
-        seek: (v) => setState(() => _time = v),
+        seek: (v) {
+          // 跳转与下一帧之间可能还有一次旧播放回调。
+          if (generation == _jump && _time != v) setState(() => _time = v);
+        },
       ),
       panel: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -121,11 +154,12 @@ class _FieldResourcesState extends State<FieldResources> {
               }),
             ),
           ),
-          for (final kind in _milestones)
+          for (final kind in FieldClock.highlights)
             if (widget.map.timers[kind] case final timing?)
               InkWell(
                 key: ValueKey('time-${kind.name}'),
-                onTap: () => _select(kind),
+                onTap: () =>
+                    _jumpTo((second: timing.first, kind: kind, site: null)),
                 borderRadius: BorderRadius.circular(12),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
@@ -196,29 +230,6 @@ class _SiteInfo extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.l10n;
     final kind = site.kind;
-    final (topic, index) = switch (kind) {
-      SiteKind.guardian => ('defenses', 0),
-      SiteKind.walker => ('defenses', 1),
-      SiteKind.sentry => ('defenses', 2),
-      SiteKind.core => ('patron', 2),
-      SiteKind.titan => ('patron', 1),
-      SiteKind.weak || SiteKind.medium || SiteKind.strong => ('camps', 0),
-      SiteKind.vault => ('camps', 1),
-      SiteKind.crate || SiteKind.reinforced => ('pickups', 0),
-      SiteKind.statue => ('pickups', 1),
-      SiteKind.bridge => ('pickups', 2),
-      SiteKind.boss => ('midboss', 0),
-      SiteKind.jump || SiteKind.rope || SiteKind.vent => ('transit', 2),
-      SiteKind.delivery => ('urn', 2),
-      _ => ('', 0),
-    };
-    final chapters = AtlasScope.read(context).api.wiki?.topics(WikiChapter.map);
-    final note = chapters
-        ?.where((a) => a.id == topic)
-        .firstOrNull
-        ?.parts
-        .elementAtOrNull(index)
-        ?.body;
     final rule = clock.map.timers[kind];
     final status = clock.read(site, time);
     final phase = switch (status.phase) {
@@ -303,16 +314,19 @@ class _SiteInfo extends StatelessWidget {
               child: Wrap(
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  FilledButton.tonalIcon(
-                    key: const Key('field-clear-site'),
-                    onPressed: status.phase == SitePhase.available
-                        ? () {
-                            clock.clear(site, time);
-                            changed();
-                          }
-                        : null,
-                    icon: const Icon(Icons.task_alt_rounded, size: 18),
-                    label: Text(t.fieldClear),
+                  Tooltip(
+                    message: t.fieldClearHint,
+                    child: FilledButton.tonalIcon(
+                      key: const Key('field-clear-site'),
+                      onPressed: status.phase == SitePhase.available
+                          ? () {
+                              clock.clear(site, time);
+                              changed();
+                            }
+                          : null,
+                      icon: const Icon(Icons.task_alt_rounded, size: 18),
+                      label: Text(t.fieldClear),
+                    ),
                   ),
                   if (clock.canUndo(site))
                     IconButton(
@@ -330,17 +344,6 @@ class _SiteInfo extends StatelessWidget {
         ],
         if (site.objective case final target?)
           row(t.fieldDefenses, target.team == 0 ? t.firstTeam : t.secondTeam),
-        if (note != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: SelectableText(
-              note,
-              style: context.type.bodyMedium?.copyWith(
-                color: context.colors.onSurfaceVariant,
-                height: 1.55,
-              ),
-            ),
-          ),
       ],
     );
   }

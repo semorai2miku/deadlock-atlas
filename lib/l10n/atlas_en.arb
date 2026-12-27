@@ -760,8 +760,8 @@
   "fieldTimepoints": "Key timings",
   "fieldNext": "Next",
   "fieldRemaining": "Remaining",
-  "fieldRiftNote": "Around 11 minutes, then roughly every 7 minutes. The time and side vary.",
-  "fieldUrnNote": "The first urn is on yellow. Sides alternate, but delivery can delay the next spawn.",
+  "fieldRiftNote": "Time and location can vary.",
+  "fieldUrnNote": "Starts in the yellow lane and alternates sides. Delivery can delay the next spawn.",
   "fieldZoomIn": "Zoom in",
   "fieldZoomOut": "Zoom out",
   "fieldFit": "Fit map",
@@ -855,5 +855,8 @@
   "wikiEligible": "Eligible",
   "wikiRiftWindow": "First window ≈ 10–12 min",
   "wikiSimulation": "Calculator",
-  "wikiPointRule": "2 points per win, 1 per loss"
+  "wikiPointRule": "2 points per win, 1 per loss",
+  "fieldNextMoment": "Next key time",
+  "fieldPreviousMoment": "Previous key time",
+  "fieldClearHint": "Start the respawn timer here at the current map time."
 }

@@ -1610,8 +1610,8 @@
   "fieldTimepoints": "关键时间",
   "fieldNext": "下一次",
   "fieldRemaining": "剩余",
-  "fieldRiftNote": "首次约 11 分钟，之后约 7 分钟一次。时间浮动，出现在哪侧不固定。",
-  "fieldUrnNote": "首罐在黄线，随后两侧轮换。运送会推迟下一次出现。",
+  "fieldRiftNote": "时间和出现位置均有浮动。",
+  "fieldUrnNote": "黄线首发，之后交替出现。运送可能延后刷新。",
   "fieldZoomIn": "放大",
   "fieldZoomOut": "缩小",
   "fieldFit": "复位地图",
@@ -1712,5 +1712,8 @@
   "wikiEligible": "已满足",
   "wikiRiftWindow": "首次约 10–12 分钟",
   "wikiSimulation": "试算",
-  "wikiPointRule": "每胜 2 分，每负 1 分"
+  "wikiPointRule": "每胜 2 分，每负 1 分",
+  "fieldNextMoment": "下一关键点",
+  "fieldPreviousMoment": "上一关键点",
+  "fieldClearHint": "从当前时间开始计算此处的重生倒计时"
 }

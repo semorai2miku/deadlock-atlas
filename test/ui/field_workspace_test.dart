@@ -128,6 +128,45 @@ void main() {
     expect(find.byTooltip('播放'), findsOneWidget);
   });
 
+  testWidgets('关键点按时间前后跳转，暂停时保留倍速并能定位手动计时的营地', (tester) async {
+    await open(tester);
+    await tap(tester, 'field-reset-clock');
+    expect(
+      tester.widget<IconButton>(key('field-previous-moment')).onPressed,
+      isNull,
+    );
+    await tap(tester, 'field-next-moment');
+    expect(board(tester).second, 120);
+    final camp = board(tester).selected!;
+    expect(camp.kind, SiteKind.weak);
+    await tap(tester, 'field-clear-site');
+    await tap(tester, 'field-speed');
+    await tap(tester, 'field-next-moment');
+    expect(board(tester).second, 180);
+    await tap(tester, 'field-next-moment');
+    expect(board(tester).second, 205);
+    expect(board(tester).selected, same(camp));
+    await tap(tester, 'field-previous-moment');
+    expect(board(tester).second, 180);
+    await tester.tap(key('field-play'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(board(tester).second, 210);
+    await tester.tap(key('field-next-moment'));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 2));
+    expect(board(tester).second, 300);
+    expect(find.text('30×'), findsOneWidget);
+    expect(find.byTooltip('播放'), findsOneWidget);
+    tester.view.physicalSize = const Size(340, 540);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpAndSettle();
+    await tap(tester, 'field-previous-moment');
+    expect(board(tester).second, 205);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('战术沙盘拖动英雄不平移，路线、标记、视野与撤销保留到切栏后', (tester) async {
     await open(tester);
     await tap(tester, 'field-plan');

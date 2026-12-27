@@ -45,6 +45,34 @@ void main() {
     expect(() => WikiEdition.parse(jsonEncode(doc)), throwsFormatException);
   });
 
+  test('停靠点合并同秒事件并按重生记录编排，不推断没有清理的营地', () {
+    final clock = FieldClock(map);
+    final times = clock.moments.map((m) => m.second).toList();
+    expect(times.take(7), [0, 120, 180, 300, 480, 600, 660]);
+    expect(times.toSet().length, times.length);
+    expect(clock.next(120)?.second, 180);
+    expect(clock.previous(120)?.second, 0);
+    expect(clock.previous(0), isNull);
+    expect(clock.next(FieldClock.duration), isNull);
+    expect(clock.next(660)?.second, 900);
+    expect(times.last, FieldClock.duration);
+    expect(clock.moments, same(clock.moments));
+
+    final site = one(SiteKind.weak);
+    expect(clock.clear(site, 130), isTrue);
+    expect(clock.next(180), (second: 215, kind: SiteKind.weak, site: site));
+    expect(clock.previous(300)?.second, 215);
+    clock.undo(site);
+    expect(clock.next(180)?.second, 300);
+    expect(clock.clear(site, 215), isTrue);
+    expect(clock.next(180)?.site, site);
+    expect(clock.moments.where((e) => e.second == 300), hasLength(1));
+    clock.reset();
+    expect(clock.next(180)?.site, isNull);
+    expect(clock.clear(site, 5399), isTrue);
+    expect(clock.next(FieldClock.duration), isNull);
+  });
+
   test('每个营地独立计时，回退改写一处记录不会重置其余点位', () {
     final clock = FieldClock(map);
     final weak = one(SiteKind.weak);

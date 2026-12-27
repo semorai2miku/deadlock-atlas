@@ -174,12 +174,18 @@ class FieldTimeline extends StatefulWidget {
     required this.duration,
     required this.seek,
     this.initialSpeed = 5,
+    this.pauseSignal = 0,
+    this.previous,
+    this.next,
     super.key,
   });
   final int second;
   final int duration;
   final ValueChanged<int> seek;
   final int initialSpeed;
+  final int pauseSignal;
+  final Widget? previous;
+  final Widget? next;
   @override
   State<FieldTimeline> createState() => _FieldTimelineState();
 }
@@ -223,7 +229,10 @@ class _FieldTimelineState extends State<FieldTimeline>
   @override
   void didUpdateWidget(FieldTimeline oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.duration != widget.duration) _pause();
+    if (oldWidget.duration != widget.duration ||
+        oldWidget.pauseSignal != widget.pauseSignal) {
+      _pause();
+    }
   }
 
   @override
@@ -253,6 +262,10 @@ class _FieldTimelineState extends State<FieldTimeline>
       ),
       onPressed: () => setState(_running ? _pause : _play),
     );
+    final controls = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [?widget.previous, play, ?widget.next],
+    );
     final speed = TextButton(
       key: const Key('field-speed'),
       onPressed: () {
@@ -278,24 +291,30 @@ class _FieldTimelineState extends State<FieldTimeline>
       padding: const EdgeInsets.only(top: 6),
       child: LayoutBuilder(
         builder: (context, b) {
-          if (b.maxWidth < 400 ||
-              MediaQuery.textScalerOf(context).scale(14) > 18) {
+          final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+          final steps = widget.previous != null;
+          if (b.maxWidth < (steps ? 485 : 400) || scale > 1.28) {
+            final fitsStamp = b.maxWidth >= (steps ? 230 : 140) + 130 * scale;
             return Column(
               children: [
                 Row(
                   children: [
-                    play,
-                    Expanded(child: Center(child: stamp)),
+                    controls,
+                    if (fitsStamp)
+                      Expanded(child: Center(child: stamp))
+                    else
+                      const Spacer(),
                     speed,
                   ],
                 ),
+                if (!fitsStamp) stamp,
                 slider,
               ],
             );
           }
           return Row(
             children: [
-              play,
+              controls,
               Expanded(child: slider),
               stamp,
               speed,

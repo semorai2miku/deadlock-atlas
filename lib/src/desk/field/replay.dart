@@ -187,6 +187,7 @@ class _PlaybackState extends State<_Playback> {
     final replay = widget.replay;
     final l = context.l10n;
     final desk = AtlasScope.read(context);
+    final generation = _jump;
     final previous = replay.deaths.reversed
         .where((e) => e.second < _second)
         .firstOrNull;
@@ -206,10 +207,12 @@ class _PlaybackState extends State<_Playback> {
         deaths: _deaths,
       ),
       footer: FieldTimeline(
-        key: ValueKey(_jump),
+        pauseSignal: _jump,
         second: _second,
         duration: replay.duration,
-        seek: _seek,
+        seek: (v) {
+          if (generation == _jump && _second != v) _seek(v);
+        },
       ),
       panel: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
