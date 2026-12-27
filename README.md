@@ -25,7 +25,7 @@ Windows builds are unsigned. Select English in **设置 → 通用 → 语言**.
 ## 第一次使用
 
 1. 运行 Setup 安装，或将 ZIP 完整解压到单独目录，启动 `DeadlockAtlas.exe`。当前版本未签名，文件可对照发布页的 SHA-256 校验。
-2. 在[「我的」](docs/previews/atlas-connect.png)选择「识别本机 Steam」，核对好友代码和 Steam ID 后确认关联。也可手动填入好友代码、Steam ID 或数字主页链接。识别使用当前用户 Steam 的 `ActiveUser` 数字值。关联仅用于选择默认玩家，不能验证所有权。
+2. 在[「我的」](docs/previews/atlas-connect.png)选择「识别本机 Steam」，核对好友代码和 Steam ID 后确认关联。也可手动填入好友代码、Steam ID 或主页链接。识别使用当前用户 Steam 的 `ActiveUser` 数字值。关联仅用于选择默认玩家，不能验证所有权。
 3. 点[首页右上角的铅笔](docs/previews/atlas-edit-dark.png)原位编辑，拖动卡片到预览位置，点勾或按 `Ctrl+S` 保存，按 `Esc` 取消。用 `Ctrl+B` 收展侧栏，用 `Ctrl+K` 查询玩家或比赛。在[通用设置](docs/previews/atlas-settings.png)选择语言、布局、动画和关闭行为，在[外观](docs/previews/atlas-appearance.png)中选择主题色。新安装默认使用深色界面和蓝色主题，升级保留已有偏好。
 
 | 页面 | 可以做什么 |

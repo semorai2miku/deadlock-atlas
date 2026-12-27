@@ -201,7 +201,7 @@ void main() {
     await _tap(tester, find.text('时间线'));
     await _tap(tester, find.text('地图目标'));
     expect(find.text('击败中立首领'), findsOneWidget);
-    expect(find.text('队伍 2获得奖励'), findsOneWidget);
+    expect(find.text('元祖获得奖励'), findsOneWidget);
     await _tap(tester, find.text('只看炽焱'));
     expect(find.text('击败中立首领'), findsNothing);
     await _tap(tester, find.text('战绩总览'));

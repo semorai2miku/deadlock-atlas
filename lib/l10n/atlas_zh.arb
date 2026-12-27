@@ -168,7 +168,7 @@
   "findPlayer": "查找玩家战绩",
   "matchHint": "输入比赛号",
   "playerHint": "玩家昵称或 ID",
-  "playerSearchHint": "玩家昵称、好友代码、Steam ID 或数字主页链接",
+  "playerSearchHint": "玩家昵称、好友代码、Steam ID 或主页链接",
   "lookUp": "查询",
   "switchToPlayer": "切换到玩家查询",
   "searchByMatchId": "按比赛号查询",
@@ -242,11 +242,11 @@
   },
   "latestArrow": "最新 →",
   "findSteamId": "如何找到 Steam ID？",
-  "findIdDetails": "打开 Steam 的「好友 → 添加好友」，复制你的数字好友代码。\n\n也可以在 Steam 的「账户明细」里复制 17 位 Steam ID，或粘贴带有 /profiles/ 和数字的个人主页链接。\n\n自定义昵称链接不能用来查询。",
+  "findIdDetails": "在 Steam「好友 → 添加好友」复制好友代码，或在「账户明细」复制 17 位 Steam ID。\n\n主页链接需包含 /profiles/ 和 Steam ID，暂不支持自定义链接。",
   "gotIt": "知道了",
   "linkThisPlayer": "关联为我的角色",
   "steamNotFound": "未识别到登录中的 Steam。请先在 Steam 登录，或手动填写好友代码。",
-  "enterSteamId": "请输入有效的 Steam 数字 ID、好友代码或数字主页链接",
+  "enterSteamId": "请输入有效的 Steam ID、好友代码或主页链接",
   "saveDeviceError": "保存失败，请检查本地存储后重试",
   "linkAccount": "关联 Steam 账号",
   "changeLink": "更换关联账号",
@@ -1000,7 +1000,7 @@
   "tied": "双方持平",
   "prevSample": "上个采样",
   "nextSample": "下个采样",
-  "teamOneValue": "队伍 1  {value}",
+  "teamOneValue": "隐王  {value}",
   "@teamOneValue": {
     "placeholders": {
       "value": {
@@ -1008,7 +1008,7 @@
       }
     }
   },
-  "teamTwoValue": "队伍 2  {value}",
+  "teamTwoValue": "元祖  {value}",
   "@teamTwoValue": {
     "placeholders": {
       "value": {
@@ -1027,7 +1027,7 @@
       }
     }
   },
-  "trendPoint": "{time}，队伍一 {first}，队伍二 {second}",
+  "trendPoint": "{time}，隐王 {first}，元祖 {second}",
   "@trendPoint": {
     "placeholders": {
       "time": {
@@ -1050,8 +1050,8 @@
     }
   },
   "anonymous": "匿名玩家",
-  "firstTeam": "队伍 1",
-  "secondTeam": "队伍 2",
+  "firstTeam": "隐王",
+  "secondTeam": "元祖",
   "noTeam": "未分队",
   "profileLink": "\n查看玩家战绩",
   "buildHint": "方案名或出装 ID",

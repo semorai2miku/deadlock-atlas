@@ -192,7 +192,7 @@ void main() {
     await tester.enterText(find.byKey(const Key('lookup')), '12345');
     await tap(tester, '查询');
     expect(find.text('对局 #12345'), findsOneWidget);
-    expect(find.textContaining('队伍 1'), findsOneWidget);
+    expect(find.textContaining('隐王'), findsOneWidget);
     await tap(tester, '参赛者42');
     expect(desk.current, isNull);
     expect(find.text('玩家战绩'), findsOneWidget);
