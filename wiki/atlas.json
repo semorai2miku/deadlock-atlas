@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "revision": 2026122703,
+  "revision": 2026122704,
   "topics": {
     "combat": [
       {
@@ -17082,7 +17082,8 @@
         "values": [
           {
             "label": "含换弹秒伤",
-            "value": "30.4"
+            "value": "30.4",
+            "key": "reloadDps"
           },
           {
             "label": "射击时移速",
@@ -17110,7 +17111,8 @@
         "values": [
           {
             "label": "DPS with reloads",
-            "value": "30.4"
+            "value": "30.4",
+            "key": "reloadDps"
           },
           {
             "label": "Move speed while firing",
@@ -17142,7 +17144,8 @@
         "values": [
           {
             "label": "含换弹秒伤",
-            "value": "35.9"
+            "value": "35.9",
+            "key": "reloadDps"
           },
           {
             "label": "射击时移速",
@@ -17170,7 +17173,8 @@
         "values": [
           {
             "label": "DPS with reloads",
-            "value": "35.9"
+            "value": "35.9",
+            "key": "reloadDps"
           },
           {
             "label": "Move speed while firing",
@@ -17203,7 +17207,8 @@
         "values": [
           {
             "label": "含换弹秒伤",
-            "value": "34.5"
+            "value": "34.5",
+            "key": "reloadDps"
           },
           {
             "label": "射击时移速",
@@ -17232,7 +17237,8 @@
         "values": [
           {
             "label": "DPS with reloads",
-            "value": "34.5"
+            "value": "34.5",
+            "key": "reloadDps"
           },
           {
             "label": "Move speed while firing",
@@ -17265,7 +17271,8 @@
         "values": [
           {
             "label": "含换弹秒伤",
-            "value": "41.6"
+            "value": "41.6",
+            "key": "reloadDps"
           },
           {
             "label": "射击时移速",
@@ -17294,7 +17301,8 @@
         "values": [
           {
             "label": "DPS with reloads",
-            "value": "41.6"
+            "value": "41.6",
+            "key": "reloadDps"
           },
           {
             "label": "Move speed while firing",
@@ -17326,7 +17334,8 @@
         "values": [
           {
             "label": "含换弹秒伤",
-            "value": "26.4"
+            "value": "26.4",
+            "key": "reloadDps"
           },
           {
             "label": "射击时移速",
@@ -17354,7 +17363,8 @@
         "values": [
           {
             "label": "DPS with reloads",
-            "value": "26.4"
+            "value": "26.4",
+            "key": "reloadDps"
           },
           {
             "label": "Move speed while firing",
@@ -17386,7 +17396,8 @@
         "values": [
           {
             "label": "含换弹秒伤",
-            "value": "24.1"
+            "value": "24.1",
+            "key": "reloadDps"
           },
           {
             "label": "射击时移速",
@@ -17414,7 +17425,8 @@
         "values": [
           {
             "label": "DPS with reloads",
-            "value": "24.1"
+            "value": "24.1",
+            "key": "reloadDps"
           },
           {
             "label": "Move speed while firing",
@@ -17446,7 +17458,8 @@
         "values": [
           {
             "label": "含换弹秒伤",
-            "value": "43.3"
+            "value": "43.3",
+            "key": "reloadDps"
           },
           {
             "label": "射击时移速",
@@ -17474,7 +17487,8 @@
         "values": [
           {
             "label": "DPS with reloads",
-            "value": "43.3"
+            "value": "43.3",
+            "key": "reloadDps"
           },
           {
             "label": "Move speed while firing",
@@ -17506,7 +17520,8 @@
         "values": [
           {
             "label": "含换弹秒伤",
-            "value": "40.3"
+            "value": "40.3",
+            "key": "reloadDps"
           },
           {
             "label": "射击时移速",
@@ -17534,7 +17549,8 @@
         "values": [
           {
             "label": "DPS with reloads",
-            "value": "40.3"
+            "value": "40.3",
+            "key": "reloadDps"
           },
           {
             "label": "Move speed while firing",
@@ -17567,7 +17583,8 @@
         "values": [
           {
             "label": "含换弹秒伤",
-            "value": "33.1"
+            "value": "33.1",
+            "key": "reloadDps"
           },
           {
             "label": "射击时移速",
@@ -17596,7 +17613,8 @@
         "values": [
           {
             "label": "DPS with reloads",
-            "value": "33.1"
+            "value": "33.1",
+            "key": "reloadDps"
           },
           {
             "label": "Move speed while firing",
@@ -17628,7 +17646,8 @@
         "values": [
           {
             "label": "含换弹秒伤",
-            "value": "38.8"
+            "value": "38.8",
+            "key": "reloadDps"
           },
           {
             "label": "射击时移速",
@@ -17660,7 +17679,8 @@
         "values": [
           {
             "label": "DPS with reloads",
-            "value": "38.8"
+            "value": "38.8",
+            "key": "reloadDps"
           },
           {
             "label": "Move speed while firing",
@@ -17696,7 +17716,8 @@
         "values": [
           {
             "label": "含换弹秒伤",
-            "value": "36.0"
+            "value": "36.0",
+            "key": "reloadDps"
           },
           {
             "label": "射击时移速",
@@ -17724,7 +17745,8 @@
         "values": [
           {
             "label": "DPS with reloads",
-            "value": "36.0"
+            "value": "36.0",
+            "key": "reloadDps"
           },
           {
             "label": "Move speed while firing",
@@ -17756,7 +17778,8 @@
         "values": [
           {
             "label": "含换弹秒伤",
-            "value": "44.5"
+            "value": "44.5",
+            "key": "reloadDps"
           },
           {
             "label": "射击时移速",
@@ -17784,7 +17807,8 @@
         "values": [
           {
             "label": "DPS with reloads",
-            "value": "44.5"
+            "value": "44.5",
+            "key": "reloadDps"
           },
           {
             "label": "Move speed while firing",
@@ -17816,7 +17840,8 @@
         "values": [
           {
             "label": "含换弹秒伤",
-            "value": "31.4"
+            "value": "31.4",
+            "key": "reloadDps"
           },
           {
             "label": "射击时移速",
@@ -17847,7 +17872,8 @@
         "values": [
           {
             "label": "DPS with reloads",
-            "value": "31.4"
+            "value": "31.4",
+            "key": "reloadDps"
           },
           {
             "label": "Move speed while firing",
@@ -17882,7 +17908,8 @@
         "values": [
           {
             "label": "含换弹秒伤",
-            "value": "40.0"
+            "value": "40.0",
+            "key": "reloadDps"
           },
           {
             "label": "射击时移速",
@@ -17910,7 +17937,8 @@
         "values": [
           {
             "label": "DPS with reloads",
-            "value": "40.0"
+            "value": "40.0",
+            "key": "reloadDps"
           },
           {
             "label": "Move speed while firing",
@@ -17942,7 +17970,8 @@
         "values": [
           {
             "label": "含换弹秒伤",
-            "value": "44.3"
+            "value": "44.3",
+            "key": "reloadDps"
           },
           {
             "label": "射击时移速",
@@ -17970,7 +17999,8 @@
         "values": [
           {
             "label": "DPS with reloads",
-            "value": "44.3"
+            "value": "44.3",
+            "key": "reloadDps"
           },
           {
             "label": "Move speed while firing",
@@ -18002,7 +18032,8 @@
         "values": [
           {
             "label": "含换弹秒伤",
-            "value": "32.1"
+            "value": "32.1",
+            "key": "reloadDps"
           },
           {
             "label": "射击时移速",
@@ -18030,7 +18061,8 @@
         "values": [
           {
             "label": "DPS with reloads",
-            "value": "32.1"
+            "value": "32.1",
+            "key": "reloadDps"
           },
           {
             "label": "Move speed while firing",
@@ -18062,7 +18094,8 @@
         "values": [
           {
             "label": "含换弹秒伤",
-            "value": "34.8"
+            "value": "34.8",
+            "key": "reloadDps"
           },
           {
             "label": "射击时移速",
@@ -18090,7 +18123,8 @@
         "values": [
           {
             "label": "DPS with reloads",
-            "value": "34.8"
+            "value": "34.8",
+            "key": "reloadDps"
           },
           {
             "label": "Move speed while firing",
@@ -18122,7 +18156,8 @@
         "values": [
           {
             "label": "含换弹秒伤",
-            "value": "32.1"
+            "value": "32.1",
+            "key": "reloadDps"
           },
           {
             "label": "射击时移速",
@@ -18150,7 +18185,8 @@
         "values": [
           {
             "label": "DPS with reloads",
-            "value": "32.1"
+            "value": "32.1",
+            "key": "reloadDps"
           },
           {
             "label": "Move speed while firing",
@@ -18182,7 +18218,8 @@
         "values": [
           {
             "label": "含换弹秒伤",
-            "value": "27.2"
+            "value": "27.2",
+            "key": "reloadDps"
           },
           {
             "label": "射击时移速",
@@ -18210,7 +18247,8 @@
         "values": [
           {
             "label": "DPS with reloads",
-            "value": "27.2"
+            "value": "27.2",
+            "key": "reloadDps"
           },
           {
             "label": "Move speed while firing",
@@ -18242,7 +18280,8 @@
         "values": [
           {
             "label": "含换弹秒伤",
-            "value": "39.9"
+            "value": "39.9",
+            "key": "reloadDps"
           },
           {
             "label": "射击时移速",
@@ -18270,7 +18309,8 @@
         "values": [
           {
             "label": "DPS with reloads",
-            "value": "39.9"
+            "value": "39.9",
+            "key": "reloadDps"
           },
           {
             "label": "Move speed while firing",
@@ -18302,7 +18342,8 @@
         "values": [
           {
             "label": "含换弹秒伤",
-            "value": "29.0"
+            "value": "29.0",
+            "key": "reloadDps"
           },
           {
             "label": "射击时移速",
@@ -18330,7 +18371,8 @@
         "values": [
           {
             "label": "DPS with reloads",
-            "value": "29.0"
+            "value": "29.0",
+            "key": "reloadDps"
           },
           {
             "label": "Move speed while firing",
@@ -18362,7 +18404,8 @@
         "values": [
           {
             "label": "含换弹秒伤",
-            "value": "48.1"
+            "value": "48.1",
+            "key": "reloadDps"
           },
           {
             "label": "射击时移速",
@@ -18390,7 +18433,8 @@
         "values": [
           {
             "label": "DPS with reloads",
-            "value": "48.1"
+            "value": "48.1",
+            "key": "reloadDps"
           },
           {
             "label": "Move speed while firing",
@@ -18422,7 +18466,8 @@
         "values": [
           {
             "label": "含换弹秒伤",
-            "value": "32.1"
+            "value": "32.1",
+            "key": "reloadDps"
           },
           {
             "label": "射击时移速",
@@ -18450,7 +18495,8 @@
         "values": [
           {
             "label": "DPS with reloads",
-            "value": "32.1"
+            "value": "32.1",
+            "key": "reloadDps"
           },
           {
             "label": "Move speed while firing",
@@ -18483,7 +18529,8 @@
         "values": [
           {
             "label": "含换弹秒伤",
-            "value": "32.8"
+            "value": "32.8",
+            "key": "reloadDps"
           },
           {
             "label": "射击时移速",
@@ -18512,7 +18559,8 @@
         "values": [
           {
             "label": "DPS with reloads",
-            "value": "32.8"
+            "value": "32.8",
+            "key": "reloadDps"
           },
           {
             "label": "Move speed while firing",
@@ -18544,7 +18592,8 @@
         "values": [
           {
             "label": "含换弹秒伤",
-            "value": "19.3"
+            "value": "19.3",
+            "key": "reloadDps"
           },
           {
             "label": "射击时移速",
@@ -18572,7 +18621,8 @@
         "values": [
           {
             "label": "DPS with reloads",
-            "value": "19.3"
+            "value": "19.3",
+            "key": "reloadDps"
           },
           {
             "label": "Move speed while firing",
@@ -18604,7 +18654,8 @@
         "values": [
           {
             "label": "含换弹秒伤",
-            "value": "32.4"
+            "value": "32.4",
+            "key": "reloadDps"
           },
           {
             "label": "射击时移速",
@@ -18632,7 +18683,8 @@
         "values": [
           {
             "label": "DPS with reloads",
-            "value": "32.4"
+            "value": "32.4",
+            "key": "reloadDps"
           },
           {
             "label": "Move speed while firing",
@@ -18664,7 +18716,8 @@
         "values": [
           {
             "label": "含换弹秒伤",
-            "value": "37.9"
+            "value": "37.9",
+            "key": "reloadDps"
           },
           {
             "label": "射击时移速",
@@ -18692,7 +18745,8 @@
         "values": [
           {
             "label": "DPS with reloads",
-            "value": "37.9"
+            "value": "37.9",
+            "key": "reloadDps"
           },
           {
             "label": "Move speed while firing",
@@ -18724,7 +18778,8 @@
         "values": [
           {
             "label": "含换弹秒伤",
-            "value": "46.1"
+            "value": "46.1",
+            "key": "reloadDps"
           },
           {
             "label": "射击时移速",
@@ -18752,7 +18807,8 @@
         "values": [
           {
             "label": "DPS with reloads",
-            "value": "46.1"
+            "value": "46.1",
+            "key": "reloadDps"
           },
           {
             "label": "Move speed while firing",
@@ -18784,7 +18840,8 @@
         "values": [
           {
             "label": "含换弹秒伤",
-            "value": "49.0"
+            "value": "49.0",
+            "key": "reloadDps"
           },
           {
             "label": "射击时移速",
@@ -18812,7 +18869,8 @@
         "values": [
           {
             "label": "DPS with reloads",
-            "value": "49.0"
+            "value": "49.0",
+            "key": "reloadDps"
           },
           {
             "label": "Move speed while firing",
@@ -18844,7 +18902,8 @@
         "values": [
           {
             "label": "含换弹秒伤",
-            "value": "26.8"
+            "value": "26.8",
+            "key": "reloadDps"
           },
           {
             "label": "射击时移速",
@@ -18872,7 +18931,8 @@
         "values": [
           {
             "label": "DPS with reloads",
-            "value": "26.8"
+            "value": "26.8",
+            "key": "reloadDps"
           },
           {
             "label": "Move speed while firing",
@@ -18904,7 +18964,8 @@
         "values": [
           {
             "label": "含换弹秒伤",
-            "value": "37.9"
+            "value": "37.9",
+            "key": "reloadDps"
           },
           {
             "label": "射击时移速",
@@ -18932,7 +18993,8 @@
         "values": [
           {
             "label": "DPS with reloads",
-            "value": "37.9"
+            "value": "37.9",
+            "key": "reloadDps"
           },
           {
             "label": "Move speed while firing",
@@ -18963,7 +19025,8 @@
         "values": [
           {
             "label": "含换弹秒伤",
-            "value": "36.1"
+            "value": "36.1",
+            "key": "reloadDps"
           },
           {
             "label": "射击时移速",
@@ -18994,7 +19057,8 @@
         "values": [
           {
             "label": "DPS with reloads",
-            "value": "36.1"
+            "value": "36.1",
+            "key": "reloadDps"
           },
           {
             "label": "Move speed while firing",
@@ -19030,7 +19094,8 @@
         "values": [
           {
             "label": "含换弹秒伤",
-            "value": "21.1"
+            "value": "21.1",
+            "key": "reloadDps"
           },
           {
             "label": "射击时移速",
@@ -19058,7 +19123,8 @@
         "values": [
           {
             "label": "DPS with reloads",
-            "value": "21.1"
+            "value": "21.1",
+            "key": "reloadDps"
           },
           {
             "label": "Move speed while firing",
@@ -19090,7 +19156,8 @@
         "values": [
           {
             "label": "含换弹秒伤",
-            "value": "35.2"
+            "value": "35.2",
+            "key": "reloadDps"
           },
           {
             "label": "射击时移速",
@@ -19118,7 +19185,8 @@
         "values": [
           {
             "label": "DPS with reloads",
-            "value": "35.2"
+            "value": "35.2",
+            "key": "reloadDps"
           },
           {
             "label": "Move speed while firing",
@@ -19150,7 +19218,8 @@
         "values": [
           {
             "label": "含换弹秒伤",
-            "value": "32.6"
+            "value": "32.6",
+            "key": "reloadDps"
           },
           {
             "label": "射击时移速",
@@ -19178,7 +19247,8 @@
         "values": [
           {
             "label": "DPS with reloads",
-            "value": "32.6"
+            "value": "32.6",
+            "key": "reloadDps"
           },
           {
             "label": "Move speed while firing",
@@ -19210,7 +19280,8 @@
         "values": [
           {
             "label": "含换弹秒伤",
-            "value": "40.2"
+            "value": "40.2",
+            "key": "reloadDps"
           },
           {
             "label": "射击时移速",
@@ -19242,7 +19313,8 @@
         "values": [
           {
             "label": "DPS with reloads",
-            "value": "40.2"
+            "value": "40.2",
+            "key": "reloadDps"
           },
           {
             "label": "Move speed while firing",
@@ -19278,7 +19350,8 @@
         "values": [
           {
             "label": "含换弹秒伤",
-            "value": "47.2"
+            "value": "47.2",
+            "key": "reloadDps"
           },
           {
             "label": "射击时移速",
@@ -19306,7 +19379,8 @@
         "values": [
           {
             "label": "DPS with reloads",
-            "value": "47.2"
+            "value": "47.2",
+            "key": "reloadDps"
           },
           {
             "label": "Move speed while firing",
@@ -19338,7 +19412,8 @@
         "values": [
           {
             "label": "含换弹秒伤",
-            "value": "30.4"
+            "value": "30.4",
+            "key": "reloadDps"
           },
           {
             "label": "射击时移速",
@@ -19366,7 +19441,8 @@
         "values": [
           {
             "label": "DPS with reloads",
-            "value": "30.4"
+            "value": "30.4",
+            "key": "reloadDps"
           },
           {
             "label": "Move speed while firing",
@@ -19399,7 +19475,8 @@
         "values": [
           {
             "label": "含换弹秒伤",
-            "value": "22.6"
+            "value": "22.6",
+            "key": "reloadDps"
           },
           {
             "label": "射击时移速",
@@ -19431,7 +19508,8 @@
         "values": [
           {
             "label": "DPS with reloads",
-            "value": "22.6"
+            "value": "22.6",
+            "key": "reloadDps"
           },
           {
             "label": "Move speed while firing",
@@ -19466,7 +19544,8 @@
         "values": [
           {
             "label": "含换弹秒伤",
-            "value": "37.7"
+            "value": "37.7",
+            "key": "reloadDps"
           },
           {
             "label": "射击时移速",
@@ -19498,7 +19577,8 @@
         "values": [
           {
             "label": "DPS with reloads",
-            "value": "37.7"
+            "value": "37.7",
+            "key": "reloadDps"
           },
           {
             "label": "Move speed while firing",
@@ -19534,7 +19614,8 @@
         "values": [
           {
             "label": "含换弹秒伤",
-            "value": "29.7"
+            "value": "29.7",
+            "key": "reloadDps"
           },
           {
             "label": "射击时移速",
@@ -19565,7 +19646,8 @@
         "values": [
           {
             "label": "DPS with reloads",
-            "value": "29.7"
+            "value": "29.7",
+            "key": "reloadDps"
           },
           {
             "label": "Move speed while firing",
@@ -19600,7 +19682,8 @@
         "values": [
           {
             "label": "含换弹秒伤",
-            "value": "37.6"
+            "value": "37.6",
+            "key": "reloadDps"
           },
           {
             "label": "射击时移速",
@@ -19628,7 +19711,8 @@
         "values": [
           {
             "label": "DPS with reloads",
-            "value": "37.6"
+            "value": "37.6",
+            "key": "reloadDps"
           },
           {
             "label": "Move speed while firing",
@@ -19660,7 +19744,8 @@
         "values": [
           {
             "label": "含换弹秒伤",
-            "value": "27.2"
+            "value": "27.2",
+            "key": "reloadDps"
           },
           {
             "label": "射击时移速",
@@ -19688,7 +19773,8 @@
         "values": [
           {
             "label": "DPS with reloads",
-            "value": "27.2"
+            "value": "27.2",
+            "key": "reloadDps"
           },
           {
             "label": "Move speed while firing",
@@ -19720,7 +19806,8 @@
         "values": [
           {
             "label": "含换弹秒伤",
-            "value": "19.2"
+            "value": "19.2",
+            "key": "reloadDps"
           },
           {
             "label": "射击时移速",
@@ -19748,7 +19835,8 @@
         "values": [
           {
             "label": "DPS with reloads",
-            "value": "19.2"
+            "value": "19.2",
+            "key": "reloadDps"
           },
           {
             "label": "Move speed while firing",

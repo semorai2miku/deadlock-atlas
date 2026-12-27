@@ -298,6 +298,24 @@ void main() {
       await shot('wiki-map');
       await mode(AppearanceMode.light);
       await tap('wiki-combat');
+      if (const bool.fromEnvironment('ATLAS_EXAMPLES')) {
+        tester.view.physicalSize = const Size(1490, 968);
+        await shot('wiki-comparison');
+        await tap('wiki-topic-resists');
+        await shot('wiki-resists');
+        await tap('wiki-topic-skills');
+        await tap('ap-tier-1');
+        await shot('wiki-skills');
+        await tap('wiki-match');
+        await tap('wiki-topic-shop');
+        await shot('wiki-recipe');
+        await tap('wiki-map');
+        await tap('wiki-topic-camps');
+        await shot('wiki-locations');
+        await tap('wiki-combat');
+        tester.view.physicalSize = const Size(1270, 820);
+        await tester.pumpAndSettle();
+      }
       await tap('wiki-topic-melee');
       await shot('wiki-combat');
       tester.view.physicalSize = const Size(410, 680);

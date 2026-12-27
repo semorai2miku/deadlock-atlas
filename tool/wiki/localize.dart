@@ -66,7 +66,7 @@ Json heroPage(Json hero, String summary, Json localized, String note) {
     ],
     'values': [
       if (weapon['SustainedDPS'] case final num dps when dps > 0)
-        {'label': '含换弹秒伤', 'value': dps.toStringAsFixed(1)},
+        {'key': 'reloadDps', 'label': '含换弹秒伤', 'value': dps.toStringAsFixed(1)},
       if (weapon['ShootMoveSpeed'] case final num speed when speed > 0)
         {'label': '射击时移速', 'value': '${_digits(speed * 100)}%'},
       if (weapon['ReloadMovespeed'] case final num speed when speed > 0)

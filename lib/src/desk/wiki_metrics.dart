@@ -1,6 +1,7 @@
 import 'package:luma/luma_ui.dart';
 import 'package:luma/src/atlas/catalog.dart';
 import 'package:luma/src/atlas/wiki.dart';
+import 'package:luma/src/atlas/wiki_examples.dart';
 import 'package:luma/src/desk/item_visuals.dart';
 import 'package:luma/src/l10n/strings.dart';
 import 'package:material_ui/material_ui.dart';
@@ -166,7 +167,9 @@ class SkillBonuses extends StatelessWidget {
                           const SizedBox(width: 5),
                           Flexible(
                             child: Text(
-                              context.l10n.apUpgrade(const [1, 2, 5][tier]),
+                              context.l10n.apUpgrade(
+                                WikiExamples.pointCosts[tier],
+                              ),
                               style: context.type.labelLarge?.copyWith(
                                 color: color,
                                 fontWeight: FontWeight.bold,

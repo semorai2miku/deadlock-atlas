@@ -1,5 +1,7 @@
 import 'package:luma/luma_ui.dart';
 import 'package:luma/src/atlas/wiki.dart';
+import 'package:luma/src/desk/lesson/elements.dart';
+import 'package:luma/src/desk/lesson/lesson.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/desk/wiki_reference.dart';
 import 'package:luma/src/l10n/language.dart';
@@ -107,7 +109,7 @@ class _WikiTopicsState extends State<WikiTopics> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SizedBox(
-              width: (context.isEnglish ? 252 : 222) * scale.clamp(1, 1.45),
+              width: (context.isEnglish ? 262 : 234) * scale.clamp(1, 1.45),
               child: Column(
                 children: [
                   search,
@@ -164,6 +166,8 @@ class _Entry extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
               child: Row(
                 children: [
+                  Icon(topicIcon(topic.id), size: 18, color: ink),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       topic.title,
@@ -238,20 +242,74 @@ class _Article extends StatelessWidget {
                     color: colors.onSurfaceVariant,
                   ),
                 ),
-                for (final part in topic.parts) ...[
-                  Divider(height: 42, color: context.luma.line),
-                  Text(
-                    part.heading,
-                    style: type.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: colors.primary,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    part.body,
-                    style: type.bodyLarge?.copyWith(height: 1.75),
-                  ),
+                const SizedBox(height: 24),
+                LayoutBuilder(
+                  builder: (context, box) {
+                    final lesson = WikiLesson(topic);
+                    final parts = Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final (i, part) in topic.parts.indexed) ...[
+                          if (i > 0)
+                            Divider(height: 32, color: context.luma.line),
+                          Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: colors.secondaryContainer,
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Text(
+                                  (i + 1).toString().padLeft(2, '0'),
+                                  style: type.labelMedium?.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                    color: colors.onSecondaryContainer,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  part.heading,
+                                  style: type.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            part.body,
+                            style: type.bodyLarge?.copyWith(height: 1.65),
+                          ),
+                        ],
+                      ],
+                    );
+                    if (box.maxWidth < 770 ||
+                        MediaQuery.textScalerOf(context).scale(14) > 17) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [lesson, const SizedBox(height: 24), parts],
+                      );
+                    }
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(flex: 10, child: parts),
+                        const SizedBox(width: 28),
+                        Expanded(flex: 9, child: lesson),
+                      ],
+                    );
+                  },
+                ),
+                if (topic.exercise case final exercise?) ...[
+                  Divider(height: 40, color: context.luma.line),
+                  WikiExerciseCard(exercise),
                 ],
               ],
             ),

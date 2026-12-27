@@ -104,7 +104,13 @@ void main() {
     final items = itemsFrom(jsonDecode(english.catalog('assets/items')!.body));
     expect(heroes[72]!.name, 'Billy');
     for (final hero in heroes.values) {
-      expect(english.page('hero/${hero.id}')!.summary, isNotEmpty);
+      final heroKey = 'hero/${hero.id}';
+      final en = english.page(heroKey)!;
+      expect(en.summary, isNotEmpty);
+      String dps(WikiPage page) =>
+          page.values.singleWhere((m) => m.key == 'reloadDps').value;
+      expect(dps(en), dps(book.page(heroKey)!), reason: heroKey);
+      expect(double.parse(dps(en)), greaterThan(0), reason: heroKey);
       for (final key in hero.skills) {
         expect(english.page(key)!.notes, isNotEmpty);
         expect(items.byName[key]!.skillLevels, hasLength(3));

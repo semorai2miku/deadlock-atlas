@@ -113,11 +113,16 @@ class ReplayReader extends StatelessWidget {
     final l = context.l10n;
     return QueryView<FieldReplay>(
       query: AtlasScope.read(context).api.replay(id),
-      fallback: (context, _, retry) => Center(
-        child: SingleChildScrollView(
-          child: LumaStatus.failure(title: l.fieldReplayMissing, retry: retry),
-        ),
-      ),
+      fallback: (context, problem, retry) => problem == null
+          ? const Center(child: CircularProgressIndicator())
+          : Center(
+              child: SingleChildScrollView(
+                child: LumaStatus.failure(
+                  title: l.fieldReplayMissing,
+                  retry: retry,
+                ),
+              ),
+            ),
       builder: (context, result, refresh) {
         final replay = result.value;
         if (!replay.supported) return Center(child: Text(l.fieldWrongMode));

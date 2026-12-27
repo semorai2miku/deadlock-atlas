@@ -76,7 +76,8 @@ class TerrainPainter extends CustomPainter {
 }
 
 class LanePainter extends CustomPainter {
-  LanePainter(this.map, this.lens);
+  LanePainter(this.map, this.lens, {this.lane});
+  final Lane? lane;
   final FieldMap map;
   final FieldLens lens;
   @override
@@ -86,6 +87,7 @@ class LanePainter extends CustomPainter {
       ..strokeJoin = StrokeJoin.round
       ..strokeCap = StrokeCap.round;
     for (final route in map.lanes.entries) {
+      if (lane != null && route.key != lane) continue;
       final points = route.value.map(lens.pixel).toList();
       final path = Path()..moveTo(points.first.dx, points.first.dy);
       for (var i = 1; i < points.length - 1; i++) {
@@ -131,5 +133,6 @@ class LanePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(LanePainter old) => old.map != map || old.lens != lens;
+  bool shouldRepaint(LanePainter old) =>
+      old.map != map || old.lens != lens || old.lane != lane;
 }
