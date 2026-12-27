@@ -25,8 +25,9 @@ final class ReleaseFeed {
     } on ResourceFailure catch (error) {
       if (error.status == 404) return null;
       final locate = redirect;
-      if (locate == null || (!error.isTemporary && error.status != 403))
+      if (locate == null || (!error.isTemporary && error.status != 403)) {
         rethrow;
+      }
       // Shared networks can exhaust GitHub's anonymous REST allowance. The
       // website publishes the current stable tag via a separate HTTP redirect.
       // Without asset metadata we offer the release page only.
