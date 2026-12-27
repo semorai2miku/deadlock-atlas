@@ -4,6 +4,7 @@ import 'package:luma/foundation.dart';
 import 'package:luma/src/app/atlas_app.dart';
 import 'package:luma/src/app/providers.dart';
 import 'package:luma/src/atlas/library.dart';
+import 'package:luma/src/atlas/wiki.dart';
 import 'package:luma/src/deadlock/api.dart';
 import 'package:luma/src/deadlock/update_feed.dart';
 import 'package:luma/src/desk/journal_controller.dart';
@@ -24,6 +25,7 @@ Future<AtlasState> openAtlas(
   MemoryJournal? archive,
   TestAppearanceRepository? appearance,
   SampleFeeds? sample,
+  WikiBook? wiki,
   Future<int?> Function()? detect,
 }) async {
   tester.view.devicePixelRatio = 1;
@@ -32,7 +34,10 @@ Future<AtlasState> openAtlas(
   addTearDown(tester.view.resetDevicePixelRatio);
   final service = GameDocuments(sample ?? SampleFeeds());
   final desk = AtlasState(
-    api: DeadlockApi(ResourceCache(documents ?? MemoryDocuments(), service)),
+    api: DeadlockApi(
+      ResourceCache(documents ?? MemoryDocuments(), service),
+      wiki: wiki,
+    ),
     updates: JournalController(archive ?? MemoryJournal(), UpdateFeed(service)),
     local: LocalLibrary(preferences ?? MemoryPreferences()),
     detectAccount: detect ?? () async => 42,

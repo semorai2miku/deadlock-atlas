@@ -10,6 +10,7 @@ import 'package:luma/src/app/windows_viewport.dart';
 import 'package:luma/src/appearance/appearance.dart';
 import 'package:luma/src/atlas/library.dart';
 import 'package:luma/src/atlas/updates.dart';
+import 'package:luma/src/atlas/wiki.dart';
 import 'package:luma/src/atlas_storage/update_journal.dart';
 import 'package:luma/src/deadlock/api.dart';
 import 'package:luma/src/deadlock/update_feed.dart';
@@ -23,7 +24,10 @@ import 'package:url_launcher/url_launcher.dart';
 
 final atlasProvider = Provider<AtlasState>((ref) {
   final state = AtlasState(
-    api: DeadlockApi(ref.watch(resourceCacheProvider)),
+    api: DeadlockApi(
+      ref.watch(resourceCacheProvider),
+      wiki: ref.watch(wikiProvider),
+    ),
     updates: JournalController(
       DriftJournal(ref.watch(databaseProvider)),
       UpdateFeed(
@@ -34,7 +38,7 @@ final atlasProvider = Provider<AtlasState>((ref) {
     local: LocalLibrary(DriftPreferences(ref.watch(databaseProvider))),
     detectAccount: detectSteamAccount,
     openArticle: (uri) async =>
-        GameUpdate.allowed(uri) &&
+        (GameUpdate.allowed(uri) || WikiPage.allowed(uri)) &&
         await launchUrl(uri, mode: LaunchMode.externalApplication),
   );
   ref.onDispose(state.dispose);

@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:luma/foundation.dart';
 import 'package:luma/src/app/appearance_controller.dart';
 import 'package:luma/src/appearance/appearance.dart';
+import 'package:luma/src/atlas_storage/wiki_archive.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -44,11 +45,14 @@ void main() {
       }
     }
     final samples = PreviewFeeds()..rankedPlayers = 607;
+    final wiki = WikiArchive.open('assets/wiki/atlas.sqlite')!;
+    addTearDown(wiki.close);
     final desk = await openAtlas(
       tester,
       key: key,
       documents: documents,
       sample: samples,
+      wiki: wiki,
     );
     if (icons.existsSync()) {
       samples.catalog = await tester.runAsync(

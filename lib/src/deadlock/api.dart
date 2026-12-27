@@ -9,6 +9,7 @@ import 'package:luma/src/atlas/meta.dart';
 import 'package:luma/src/atlas/reports.dart';
 import 'package:luma/src/atlas/statistics.dart';
 import 'package:luma/src/atlas/updates.dart';
+import 'package:luma/src/atlas/wiki.dart';
 import 'package:luma/src/deadlock/codec.dart';
 import 'package:luma/src/deadlock/leaderboard_codec.dart';
 import 'package:luma/src/deadlock/leaderboard_query.dart';
@@ -52,7 +53,8 @@ final class GameDocuments implements DocumentClient {
 }
 
 final class DeadlockApi {
-  DeadlockApi(this.cache);
+  DeadlockApi(this.cache, {this.wiki});
+  final WikiBook? wiki;
   Query<ItemCatalog>? _catalog;
 
   Future<void> clearCache() {
@@ -75,6 +77,10 @@ final class DeadlockApi {
     ),
     parse,
     reuseDecoded: route == 'assets/items',
+    bundled:
+        wiki != null && (route == 'assets/items' || route == 'assets/heroes')
+        ? () => wiki!.catalog(route)
+        : null,
     needsUpgrade: route == 'assets/items'
         ? (value) => value is ItemCatalog && value.legacy
         : null,

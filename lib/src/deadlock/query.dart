@@ -30,7 +30,9 @@ final class Query<T> implements QuerySource<T> {
     this.parse, {
     this.reuseDecoded = false,
     this.needsUpgrade,
+    this.bundled,
   });
+  final ({String body, DateTime updatedAt})? Function()? bundled;
   final bool Function(T value)? needsUpgrade;
   bool _upgradeAttempted = false;
   final bool reuseDecoded;
@@ -86,6 +88,17 @@ final class Query<T> implements QuerySource<T> {
         if (fresh) return;
       } on ResourceFailure {
         reload = true;
+      }
+    }
+    // 随包资料只填补首次使用时的空白，不写入网络缓存或沿用网络 ETag。
+    final seed = first == null ? bundled?.call() : null;
+    if (seed != null) {
+      try {
+        final value = await _decode(seed.body);
+        first = Snapshot(value, seed.updatedAt, refreshing: true);
+        yield first;
+      } on ResourceFailure {
+        // 随包资料损坏时仍然继续联网。
       }
     }
     try {

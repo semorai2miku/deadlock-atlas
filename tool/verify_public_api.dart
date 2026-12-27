@@ -243,6 +243,11 @@ void main() {
             )
             .map((i) => i.image),
         ...heroes[1]!.skills.map((s) => items.byName[s]?.image),
+        heroes[72]?.card,
+        ...?heroes[72]?.skills.map((s) => items.byName[s]?.image),
+        items.byName['upgrade_ricochet']?.image,
+        for (final badge in [81, 82, 83, 84, 85, 86, 93, 94, 95, 96])
+          DeadlockApi.rankIcon(PlayerRank.fromBadge(badge)!),
         ...[
           for (var i = 1; i <= 11; i++)
             DeadlockApi.rankIcon(PlayerRank(i, 0, null), tierOnly: true),

@@ -1,8 +1,61 @@
 import 'package:luma/src/deadlock/json_fields.dart';
 import 'package:luma/src/deadlock/winter_items.dart';
 
+/// 简体中文资源中仍有少量回退到英文的词条，读取旧缓存时也需要转换。
+String localizeTooltip(String text) {
+  if (!_latin.hasMatch(text)) return text;
+  return _missing[text] ??
+      text
+          .replaceAll('bonus move speed', '额外移动速度')
+          .replaceAll('bonus sprint speed', '额外冲刺速度')
+          .replaceAll('slow resistance', '减速抗性');
+}
+
+final _latin = RegExp(r'[a-zA-Z]{2}');
+const _missing = {
+  'While channeling, restore health over time to you and any allies nearby.You can dash and melee without breaking the channel.':
+      '引导期间持续为自己和附近的友军恢复生命。冲刺和近战攻击不会打断引导。',
+  'Buff Gun Range Percent': '武器射程加成',
+  'Move Speed Reduction': '移速降低',
+  'Weapon Recoil Reduction': '武器后坐力降低',
+  'Flame Dash Jump Bonus': '火焰冲刺跳跃加成',
+  'Channel Slow Percent': '引导时减速',
+  'Move While Shooting Speed Penalty Reduction Percent': '射击时减速惩罚降低',
+  'Move While Zoomed Speed Penalty Reduction Percent': '开镜时减速惩罚降低',
+  'Spin Slow Percent': '旋转减速',
+  'Cat Form Damage Dealt Reduction': '猫形态造成的伤害降低',
+  'Air Speed Max': '最大空中速度',
+  'Skip Frames': '跳帧数',
+  'Grab Range': '抓取距离',
+  'Ally Outgoing Damage Percent': '友军输出伤害',
+  'Max Bounces': '最大弹跳次数',
+  'Puddle Slide Buff': '滑行加成',
+  'Friction Percentage': '摩擦系数',
+  'Punch Roll Slow': '翻滚减速',
+  'Punch Friendly Air Control': '友军空中控制力',
+  'Enemy Dash Slow Percent': '敌方冲刺减速',
+  'Bonus Sprint Acceleration': '冲刺加速度加成',
+  'Life Threshold': '生命值阈值',
+  'Cooldown On Miss': '未命中时冷却',
+  'Dot Multipler Troopers': '对小兵持续伤害倍率',
+  'Heal Amp Regen Percent': '生命恢复增幅',
+  'Stacking Tech Radius Multiplier': '每层技能半径倍率',
+  'Minimum Damage': '最低伤害',
+  'Model Scale Growth': '体型增长',
+  'DPSIncrease': '每秒伤害提升',
+  'Damage Pct Vs Non Heroes': '对非英雄单位伤害',
+  'Bonus Buffs Per Gold': '每点魂魄的额外增益',
+  'Damage Slow Percent': '伤害减速',
+  'Headshot Resist': '爆头抗性',
+  'Slide Turn Scale': '滑行转向倍率',
+  'Crouch Move Speed Bonus': '蹲伏移速加成',
+  'Heavy Melee Dash Slow Percent': '近战重击冲刺减速',
+  'Dash Distance Percent': '冲刺距离',
+  'Air Dash Distance Percent': '空中冲刺距离',
+};
+
 /// 去掉行内图标留下的换行，保留句末换行和段落。
-String effectText(Object? value) => plain(value)
+String effectText(Object? value) => localizeTooltip(plain(value))
     .replaceAllMapped(RegExp(r'([^\n。！？：；])\n(?=[^\n])'), (match) => match[1]!);
 
 /// 属性以可显示的字段裁剪入库，去除模型、图标 SVG 与未使用的引擎参数。
@@ -141,6 +194,7 @@ Json itemProperties(Json item) {
         scope(property['tooltip_section']) ??
         (important.contains(key) ? primary : 'innate');
     (attributes[ability ? 'skill' : section] ??= []).add({
+      'key': key,
       'label': label,
       'value': attr,
       if (note.isNotEmpty) 'detail': note.join('  ·  '),
@@ -181,7 +235,7 @@ Json itemProperties(Json item) {
   final levels = <List<Json>>[];
   if (ability) {
     for (var n = 0; n < 3; n++) {
-      final tier = plain(description['t${n + 1}_desc']);
+      final tier = localizeTooltip(plain(description['t${n + 1}_desc']));
       final group = changes(upgrades.elementAtOrNull(n) ?? {}, skill: true);
       levels.add(
         tier.isEmpty
@@ -216,12 +270,17 @@ Json itemProperties(Json item) {
 
 String _label(Json property, String key) {
   final raw = plain(property['label']);
-  if (raw.isNotEmpty && !raw.startsWith('#')) return raw;
+  if (raw.isNotEmpty && !raw.startsWith('#')) return localizeTooltip(raw);
   final alt = plain(property['postvalue_label']);
-  if (alt.isNotEmpty && !alt.startsWith('#')) return alt;
+  if (alt.isNotEmpty && !alt.startsWith('#')) return localizeTooltip(alt);
   return winterPropertyNames[key] ??
       _common[key] ??
-      key.replaceAllMapped(RegExp(r'([a-z])([A-Z])'), (m) => '${m[1]} ${m[2]}');
+      localizeTooltip(
+        key.replaceAllMapped(
+          RegExp(r'([a-z])([A-Z])'),
+          (m) => '${m[1]} ${m[2]}',
+        ),
+      );
 }
 
 const _common = {
@@ -268,7 +327,7 @@ String _unit(Json property, String key) {
   return '';
 }
 
-final _scalar = RegExp(r'^([+-]?\d+(?:\.\d+)?)(?:m|s|%)?$');
+final _scalar = RegExp(r'^([+-]?(?:\d+(?:\.\d+)?|\.\d+))(?:m|s|%)?$');
 num? _numeric(Object? raw) {
   if (raw is num) return raw;
   if (raw is! String) return null;

@@ -160,10 +160,10 @@ final _speedLabel = RegExp(r'(?:速度|移速)(?:加成|损失|限制)?$');
 final _meters = RegExp(r'米(?= → |$)');
 
 PropertyLine _propertyLine(Json entry) {
-  final label = plain(entry['label']);
+  final label = localizeTooltip(plain(entry['label']));
   final speed = _speedLabel.hasMatch(label);
   String read(String field) {
-    final text = plain(entry[field]);
+    final text = localizeTooltip(plain(entry[field]));
     return speed ? text.replaceAll(_meters, '米/秒') : text;
   }
 
@@ -173,7 +173,14 @@ PropertyLine _propertyLine(Json entry) {
 List<PropertyLine> _lines(Object? value) =>
     rows(value ?? []).map(_propertyLine).toList();
 
-List<ItemSection> _itemSections(Json row) {
+List<ItemSection> _itemSections(Json row, Map<String, PropertyLine> index) {
+  List<PropertyLine> statsOf(Json group) =>
+      rows(group['stats'] ?? []).map((entry) {
+        final line = _propertyLine(entry);
+        if (entry['key'] case final String key) index[key] = line;
+        return line;
+      }).toList();
+
   final sections = fields(row['sections']);
   if (row['sections'] is Json) {
     return [
@@ -181,14 +188,14 @@ List<ItemSection> _itemSections(Json row) {
         if (sections[type.name] case final Json section)
           (
             type: type,
-            stats: _lines(section['stats']),
-            effects: _strings(section['effects']),
+            stats: statsOf(section),
+            effects: _strings(section['effects']).map(localizeTooltip).toList(),
           ),
     ];
   }
 
   // 旧缓存和英雄技能没有分组。离线时仍可查阅，不猜测属性的触发条件。
-  final stats = _lines(row['stats'])
+  final stats = statsOf(row)
     ..removeWhere((line) => line.label == '充能冷却' && line.value == '-1秒');
   final effects = <String>{
     effectText(fields(row['description'])['desc']),
@@ -234,6 +241,8 @@ ItemCatalog itemsFrom(Object? data) {
         : rank == 5
         ? ItemKind.legendary
         : ItemKind.standard;
+    final properties = <String, PropertyLine>{};
+    final sections = _itemSections(row, properties);
     entries.add(
       ItemEntry(
         id: row['id'] as int,
@@ -256,7 +265,8 @@ ItemCatalog itemsFrom(Object? data) {
         cost: kind == ItemKind.standard ? number(row['cost']) : null,
         inShop: kind == ItemKind.standard,
         components: _strings(row['component_items']),
-        sections: _itemSections(row),
+        sections: sections,
+        properties: properties,
         enhanced: _lines(row['enhanced']),
         corrupted: _lines(row['corrupted']),
         skillLevels: [

@@ -96,6 +96,7 @@ final class ItemEntry {
     this.kind,
     this.components = const [],
     this.sections = const [],
+    this.properties = const {},
     this.enhanced = const [],
     this.corrupted = const [],
     this.skillLevels = const [],
@@ -119,6 +120,9 @@ final class ItemEntry {
   final bool translated;
   final List<String> components;
   final List<ItemSection> sections;
+
+  /// 通过游戏属性名匹配百科的数值卡片。相同的中文标签可能对应不同效果。
+  final Map<String, PropertyLine> properties;
   List<PropertyLine> get stats => [
     for (final section in sections) ...section.stats,
   ];

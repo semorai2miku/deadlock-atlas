@@ -23,8 +23,10 @@ const _allowed = {
   'storage': [_foundation, 'package:drift/'],
   'atlas_storage': [
     'package:drift/',
+    'package:sqlite3/sqlite3.dart',
     'package:luma/src/storage/database.dart',
     'package:luma/src/atlas/updates.dart',
+    'package:luma/src/atlas/wiki.dart',
   ],
   'network': [
     _foundation,
