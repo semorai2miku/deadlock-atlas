@@ -20,6 +20,7 @@ class MaintenanceExit {
 
   Future<bool> prepare(
     int request, {
+    required bool removal,
     required Future<void> preferences,
     required AtlasState desk,
     required Future<void> Function() restore,
@@ -28,9 +29,20 @@ class MaintenanceExit {
     _request = request;
     try {
       await preferences;
-      final safety = await desk.prepareExit();
+      var safety = await desk.prepareExit();
+      // The removal wizard has already confirmed discarding unsaved edits.
+      // Give an in-flight save or export time to finish before closing.
+      for (
+        var attempt = 0;
+        removal && safety == ExitSafety.busy && attempt < 50;
+        attempt++
+      ) {
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+        if (_request != request) return false;
+        safety = await desk.prepareExit();
+      }
       if (_request != request || safety == ExitSafety.busy) return false;
-      if (safety == ExitSafety.ready) return true;
+      if (removal || safety == ExitSafety.ready) return true;
       await restore();
       final host = navigator.currentState;
       if (_request != request || host == null || !host.mounted) return false;

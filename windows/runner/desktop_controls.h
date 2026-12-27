@@ -25,11 +25,12 @@ class DesktopControls {
   void Restore();
   void ShowMenu(POINT point);
   void Quit();
-  LRESULT Maintenance(WPARAM process, LPARAM request);
+  LRESULT Maintenance(WPARAM process, LPARAM request, bool removal);
 
   const HWND window_;
   const UINT taskbar_created_;
   const UINT maintenance_message_;
+  const UINT removal_message_;
   int32_t maintenance_request_ = 0;
   flutter::MethodChannel<flutter::EncodableValue> channel_;
   WindowCaption caption_;

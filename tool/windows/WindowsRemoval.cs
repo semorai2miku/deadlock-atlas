@@ -22,7 +22,7 @@ internal sealed class WindowsRemoval : IRemovalService {
         return MsiQueryProductState(InstallPlan.ProductCode(version)) == installed;
     }
 
-    public Task<bool> CloseClient() { return Task.Run(() => ClientExit.CloseInstalled()); }
+    public Task<bool> CloseClient() { return Task.Run(() => ClientExit.CloseForRemoval()); }
 
     internal static ProcessStartInfo Command(string version) {
         return new ProcessStartInfo {

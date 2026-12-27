@@ -30,12 +30,24 @@ void main() {
     return openAtlas(tester);
   }
 
-  Future<void> send(WidgetTester tester, int id, {bool cancel = false}) async {
+  Future<void> send(
+    WidgetTester tester,
+    int id, {
+    bool cancel = false,
+    bool removal = false,
+  }) async {
     unawaited(
       tester.binding.defaultBinaryMessenger.handlePlatformMessage(
         _channel.name,
         const StandardMethodCodec().encodeMethodCall(
-          MethodCall(cancel ? 'withdrawMaintenance' : 'prepareMaintenance', id),
+          MethodCall(
+            cancel
+                ? 'withdrawMaintenance'
+                : removal
+                ? 'prepareRemoval'
+                : 'prepareMaintenance',
+            id,
+          ),
         ),
         (_) {},
       ),
@@ -65,6 +77,26 @@ void main() {
     await send(tester, 2);
     expect(received('maintenanceRefused', 2), isTrue);
     expect(received('maintenanceReady', 2), isFalse);
+  });
+
+  testWidgets('卸载确认后等待写入，不唤起托盘也不重复询问草稿', (tester) async {
+    final desk = await launch(tester);
+    var saving = true;
+    desk.exitChecks.add(() => saving ? ExitSafety.busy : ExitSafety.unsaved);
+    calls.clear();
+    await send(tester, 8, removal: true);
+    expect(received('maintenanceReady', 8), isFalse);
+    saving = false;
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(received('maintenanceReady', 8), isTrue);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(calls.where((v) => v.method == 'restore'), isEmpty);
+    saving = true;
+    await send(tester, 9, removal: true);
+    await send(tester, 9, cancel: true);
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(received('maintenanceReady', 9), isFalse);
+    expect(received('maintenanceRefused', 9), isTrue);
   });
 
   testWidgets('首页编辑没有改动时直接退出，有改动时支持继续编辑和安装超时撤回', (tester) async {

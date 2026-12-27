@@ -17,9 +17,18 @@ $verify = Join-Path $run 'CheckExit.exe'
     "$PSScriptRoot\LegacyExit.cs" "$PSScriptRoot\InstallPlan.cs"
 if ($LASTEXITCODE -ne 0) { throw 'CheckExit build failed' }
 
+$standby = Join-Path $run 'standby'
+New-Item -ItemType Directory -Path $standby | Out-Null
+& $compiler /nologo /warnaserror+ /codepage:65001 /r:Accessibility.dll /platform:x64 /target:exe "/out:$standby\DeadlockAtlas.exe" `
+    "$PSScriptRoot\VerifyClientExit.cs" "$PSScriptRoot\ClientExit.cs" `
+    "$PSScriptRoot\LegacyExit.cs" "$PSScriptRoot\InstallPlan.cs"
+if ($LASTEXITCODE -ne 0) { throw 'Standby fixture build failed' }
+& $verify unresponsive
+if ($LASTEXITCODE -ne 0) { throw "Unresponsive client check failed ($LASTEXITCODE)" }
+
 $before = $env:ATLAS_WINDOW_PROBE
 try {
-    foreach ($mode in 'maintenance','maintenance-tray','maintenance-tray-en') {
+    foreach ($mode in 'maintenance','maintenance-tray','maintenance-tray-en','maintenance-tray-remove') {
         $env:ATLAS_WINDOW_PROBE = $mode
         $app = Start-Process -FilePath (Join-Path $client 'DeadlockAtlas.exe') -WorkingDirectory $project -WindowStyle Hidden -PassThru
         $null = $app.Handle
@@ -34,7 +43,7 @@ try {
                 try { $status = Get-Content -LiteralPath $report -Raw | ConvertFrom-Json } catch { }
             }
         } until ($status.process -eq $app.Id -and $status.awaitingExit -eq $mode)
-        & $verify $app.Id
+        if ($mode.EndsWith('-remove')) { & $verify $app.Id remove } else { & $verify $app.Id }
         if ($LASTEXITCODE -ne 0 -or !$app.WaitForExit(5000) -or $app.ExitCode -ne 0) {
             throw "$mode shutdown failed. CheckExit $LASTEXITCODE, application $($app.ExitCode)"
         }

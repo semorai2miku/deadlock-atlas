@@ -32,7 +32,7 @@ final class WindowsDesktop extends ValueNotifier<int> {
         false;
   }
 
-  Future<bool> Function(int)? onMaintenance;
+  Future<bool> Function(int, {required bool removal})? onMaintenance;
   void Function(int)? onWithdraw;
   bool _closed = false;
   bool _receivedChange = false;
@@ -52,11 +52,13 @@ final class WindowsDesktop extends ValueNotifier<int> {
     if (call.method == 'withdrawMaintenance' && call.arguments is int) {
       onWithdraw?.call(call.arguments as int);
     }
-    if (call.method == 'prepareMaintenance' && call.arguments is int) {
+    final removal = call.method == 'prepareRemoval';
+    if ((call.method == 'prepareMaintenance' || removal) &&
+        call.arguments is int) {
       final id = call.arguments as int;
       var approved = false;
       try {
-        approved = await onMaintenance?.call(id) ?? false;
+        approved = await onMaintenance?.call(id, removal: removal) ?? false;
       } finally {
         if (!_closed) {
           await _channel.invokeMethod<void>(

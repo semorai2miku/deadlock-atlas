@@ -57,6 +57,8 @@ DesktopControls::DesktopControls(HWND window, HWND view,
       taskbar_created_(RegisterWindowMessageW(L"TaskbarCreated")),
       maintenance_message_(RegisterWindowMessageW(
           L"dev.semorai.DeadlockAtlas.Maintenance.v1")),
+      removal_message_(RegisterWindowMessageW(
+          L"dev.semorai.DeadlockAtlas.Removal.v1")),
       channel_(messenger, "dev.semorai.luma/desktop",
                &flutter::StandardMethodCodec::GetInstance()),
       caption_(window, view, [this](bool pinned, bool zoomed, bool hover) {
@@ -218,14 +220,15 @@ void DesktopControls::Quit() {
 
 // Setup sends a positive request ID, polls with 0, and withdraws with -ID.
 // A stale reply must never close a window after the operation was cancelled.
-LRESULT DesktopControls::Maintenance(WPARAM process, LPARAM request) {
+LRESULT DesktopControls::Maintenance(WPARAM process, LPARAM request,
+                                    bool removal) {
   constexpr LRESULT pending = 1, closing = 2, refused = 3;
   if (process != GetCurrentProcessId()) return refused;
   if (quitting_) return closing;
   if (request > 0 && request <= INT32_MAX) {
     if (maintenance_request_ != 0) return refused;
     maintenance_request_ = static_cast<int32_t>(request);
-    channel_.InvokeMethod("prepareMaintenance",
+    channel_.InvokeMethod(removal ? "prepareRemoval" : "prepareMaintenance",
                           std::make_unique<Value>(maintenance_request_));
   } else if (request < 0 && request == -maintenance_request_) {
     const auto previous = maintenance_request_;
@@ -240,7 +243,10 @@ std::optional<LRESULT> DesktopControls::HandleMessage(UINT message,
                                                       WPARAM wparam,
                                                       LPARAM lparam) {
   if (maintenance_message_ && message == maintenance_message_) {
-    return Maintenance(wparam, lparam);
+    return Maintenance(wparam, lparam, false);
+  }
+  if (removal_message_ && message == removal_message_) {
+    return Maintenance(wparam, lparam, true);
   }
   if (auto result = caption_.HandleMessage(message, wparam, lparam)) return result;
   if (taskbar_created_ && message == taskbar_created_ && keep_in_tray_ &&

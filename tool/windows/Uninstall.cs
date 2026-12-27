@@ -11,14 +11,14 @@ internal sealed class Uninstall {
     private const int Cancelled = 1602;
     private readonly SetupView view = new SetupView(true);
     private readonly IRemovalService service;
-    private readonly Func<bool> confirmErase;
+    private readonly Func<bool> confirmRemoval;
     private int result = Cancelled;
 
     internal SetupView View { get { return view; } }
 
-    internal Uninstall(IRemovalService service, Func<bool> confirmErase = null) {
+    internal Uninstall(IRemovalService service, Func<bool> confirmRemoval = null) {
         this.service = service;
-        this.confirmErase = confirmErase ?? view.ConfirmErase;
+        this.confirmRemoval = confirmRemoval ?? view.ConfirmRemoval;
         view.Primary.Click += delegate { Next(); };
     }
 
@@ -57,12 +57,12 @@ internal sealed class Uninstall {
             return;
         }
         bool keep = view.KeepData;
-        bool confirmed = !keep && confirmErase();
-        if (!keep && !confirmed) return;
+        bool confirmed = confirmRemoval();
+        if (!confirmed) return;
         try {
             view.Working();
             if (!await service.CloseClient()) {
-                Retry("异锁图鉴尚未退出。请检查是否有未保存的修改，然后重试。");
+                Retry("无法安全关闭已安装的异锁图鉴。");
                 return;
             }
             result = await service.Remove(view.Version, view.Handle);

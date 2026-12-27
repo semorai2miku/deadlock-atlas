@@ -146,10 +146,17 @@ internal sealed class SetupView {
             MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes;
     }
 
-    internal bool ConfirmErase() {
-        const string text = "确定卸载并删除当前 Windows 用户的个人数据吗？\n\n" +
-            "安装版和免安装版共用这些数据。删除后无法恢复。";
-        return MessageBox.Show(Window, text, "删除个人数据", MessageBoxButton.YesNo,
-            MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
+    internal string RemovalPrompt {
+        get {
+            return "确定关闭异锁图鉴并卸载吗？\n\n未保存的修改将丢失。" +
+                (KeepData ? "个人数据会保留。" :
+                    "\n\n将同时删除当前用户的个人数据，安装版和免安装版均无法恢复。");
+        }
+    }
+
+    internal bool ConfirmRemoval() {
+        return MessageBox.Show(Window, RemovalPrompt, "确认卸载", MessageBoxButton.YesNo,
+            KeepData ? MessageBoxImage.Question : MessageBoxImage.Warning,
+            MessageBoxResult.No) == MessageBoxResult.Yes;
     }
 }

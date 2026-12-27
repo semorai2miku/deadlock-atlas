@@ -637,6 +637,9 @@ Future<void> main() async {
             .invokeMethod<void>('closeWindow');
         await _wait(350);
       }
+      if (mode.endsWith('-remove')) {
+        state.exitChecks.add(() => ExitSafety.unsaved);
+      }
       _measurements['awaitingExit'] = mode;
       _measurements['process'] = pid;
       _write();

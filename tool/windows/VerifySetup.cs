@@ -175,20 +175,28 @@ internal static class VerifySetup {
         int questions = 0;
         var product = new TestProduct();
         var view = new Uninstall(product, delegate { questions++; return permit; }).View;
+        Check(view.RemovalPrompt.Contains("未保存") && view.RemovalPrompt.Contains("保留"), "Keep warning");
         Click(view.Primary);
-        Check(view.Page == Step.Finish && product.Requests == 1 && product.Runs == 1 && product.Cleanups == 0 && questions == 0,
-            "Default removal preserves the profile without asking to erase it");
+        Check(view.Page == Step.Removal && questions == 1 && product.Runs == 0 && product.Requests == 0,
+            "Declining removal leaves the client and the profile alone");
+        permit = true;
+        Click(view.Primary);
+        Check(view.Page == Step.Finish && product.Requests == 1 && product.Runs == 1 && product.Cleanups == 0 && questions == 2,
+            "Confirming removal with default settings preserves the profile");
 
+        questions = 0;
+        permit = false;
         product = new TestProduct();
         view = new Uninstall(product, delegate { questions++; return permit; }).View;
         view.Find<CheckBox>("KeepData").IsChecked = false;
+        Check(view.RemovalPrompt.Contains("无法恢复") && !view.RemovalPrompt.Contains("保留"), "Erase warning");
         Click(view.Primary);
         Check(view.Page == Step.Removal && questions == 1 && product.Runs == 0 && product.Requests == 0, "Decline erasure");
         product.Refuse = true;
         permit = true;
         Click(view.Primary);
         Check(product.Runs == 0 && questions == 2 && product.Requests == 1 && product.Cleanups == 0 &&
-            view.Page == Step.Removal, "An unsaved draft blocks removal");
+            view.Page == Step.Removal, "An unverified or busy client blocks removal");
         product.Refuse = false;
         foreach (int code in new[] { 1223, 1602, 1603, 1618 }) {
             product.Code = code;

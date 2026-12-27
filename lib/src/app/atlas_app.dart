@@ -94,12 +94,14 @@ class _AtlasAppState extends ConsumerState<AtlasApp> {
   @override
   void initState() {
     super.initState();
-    _desktop.onMaintenance = (request) => _maintenance.prepare(
-      request,
-      preferences: ref.read(appearanceProvider.notifier).pending,
-      desk: ref.read(atlasProvider),
-      restore: _desktop.restore,
-    );
+    _desktop.onMaintenance = (request, {required removal}) =>
+        _maintenance.prepare(
+          request,
+          removal: removal,
+          preferences: ref.read(appearanceProvider.notifier).pending,
+          desk: ref.read(atlasProvider),
+          restore: _desktop.restore,
+        );
     _desktop.onWithdraw = _maintenance.withdraw;
     _desktop.addListener(_accentChanged);
     ref.listenManual(
