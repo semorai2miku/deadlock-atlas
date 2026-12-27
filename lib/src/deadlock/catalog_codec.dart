@@ -120,6 +120,8 @@ List<Json> compactItems(Object? data) => [
           'bullet_damage',
           'bullets',
           'cycle_time',
+          'spins_up',
+          'max_spin_cycle_time',
           'burst_shot_count',
           'intra_burst_cycle_time',
           'clip_size',
@@ -296,9 +298,13 @@ WeaponStats? _weapon(Json row) {
   if (cycle == null || cycle <= 0 || damage == null || damage <= 0) return null;
   final burst = number(row['burst_shot_count']) ?? 1;
   final pellets = number(row['bullets']) ?? 1;
+  final peak = value('max_spin_cycle_time');
   return WeaponStats(
     damage: damage,
     cycle: cycle,
+    spinCycle: row['spins_up'] == true && peak != null && peak > 0
+        ? peak
+        : null,
     pellets: pellets > 0 ? pellets : 1,
     burst: burst > 0 ? burst : 1,
     interval: burst <= 1 ? 0 : value('intra_burst_cycle_time') ?? 0,

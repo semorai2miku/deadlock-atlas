@@ -77,7 +77,7 @@ upgrade_rescue_beam|对自己使用时只获得一份治疗，不能把自己拉
 upgrade_resonant_healing|受到小兵、野怪或英雄的伤害都会打断脱战状态。只攻击小兵或野怪则不会。
 upgrade_restorative_locket|被动技能和被动装备不会触发充能，技能范围加成也不会扩大感应半径。
 upgrade_return_fire|反伤的计算基数取自你减免前受到的伤害。
-upgrade_ricochet|弹射能附带部分命中特效，但同一效果仍受自身触发间隔限制。/建筑不会成为弹射起点。弹射子弹也不能触发特斯拉弹或积雷电容。
+upgrade_ricochet|命中建筑不会触发弹射。穿透弹只从首个命中的目标弹射，弹射出的子弹不再穿透。/弹射可以附带命中特效，但不能绕过特效本身的冷却，也不会触发特斯拉弹或积雷电容。/弹射爆头没有额外暴击伤害，多数爆头特效也不会触发。
 upgrade_rocket_booster|减速魔咒的位移封锁会让这件装备暂时无法使用。
 upgrade_rolling_snowball|雪球中心撞到墙或建筑才会破裂，外缘擦过门框仍能通过。
 upgrade_runed_gauntlets|成功穿过格挡才会进入冷却。魔液的绿水神拳仍然可以被格挡。

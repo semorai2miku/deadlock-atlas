@@ -24,8 +24,9 @@ git diff --no-index -- tool/wiki/zh/revisions.json build/wiki/revisions.json
 | 文件 | 字段 |
 | --- | --- |
 | [heroes.txt](../tool/wiki/zh/heroes.txt) | 英雄编号、简介、按游戏顺序的四个技能说明 |
+| [weapons.txt](../tool/wiki/zh/weapons.txt) | 英雄编号、主武器弹道与射击特性 |
 | [items.txt](../tool/wiki/zh/items.txt) | 物品内部名称、机制说明 |
-| [introductions.txt](../tool/wiki/zh/introductions.txt) | 物品内部名称、中文接口缺少的效果介绍 |
+| [introductions.txt](../tool/wiki/zh/introductions.txt) | 物品或技能内部名称、中文接口缺少的效果介绍 |
 
 完成校对后再应用新修订并生成数据库。编译器校验内部编号、技能顺序、中文覆盖、引用关系与 SQLite 完整性，成功后才替换随包文件。
 
@@ -33,6 +34,7 @@ git diff --no-index -- tool/wiki/zh/revisions.json build/wiki/revisions.json
 Copy-Item -LiteralPath build/wiki/revisions.json -Destination tool/wiki/zh/revisions.json
 dart run tool/wiki/compile.dart
 flutter test --no-pub test/atlas/wiki_test.dart test/ui/wiki_test.dart
+flutter test --no-pub --dart-define=ATLAS_VERIFY_CATALOG=true test/ui/wiki_test.dart
 ```
 
 数据库只读打开，按条目主键解码。网络正常时优先展示 Deadlock API 的新属性。Wiki 补充机制、近战基础值推算和缺失属性，随资料库更新。个人账号、战绩、设置与网络响应缓存使用独立的用户数据库。清理网络缓存不影响图鉴。

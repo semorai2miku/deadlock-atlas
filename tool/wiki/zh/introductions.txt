@@ -1,3 +1,4 @@
+ability_vampirebat_steallife|向前挥伞，对扇形范围内的敌人造成元灵伤害。击中英雄时，根据目标已损失的生命值追加伤害。用这招击杀敌人会治疗自己。
 upgrade_advent_calendar|灌注的技能伤害敌方英雄时会翻开日历，永久提升该技能的元灵力量。集齐 24 格后还能缩短冷却。
 upgrade_blitz_bullets|同时提升射速和疾跑速度，便于追击时持续开火。
 upgrade_boundless_spirit|获得固定和按比例计算的元灵力量，同时提升生命上限和脱战恢复。

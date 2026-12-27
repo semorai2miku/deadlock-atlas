@@ -20,6 +20,7 @@ final class WeaponStats {
     required this.burst,
     required this.interval,
     required this.ammo,
+    this.spinCycle,
     this.reload,
     this.speed,
     this.falloffStart,
@@ -28,6 +29,7 @@ final class WeaponStats {
   });
   final double damage;
   final double cycle;
+  final double? spinCycle;
   final int pellets;
   final int burst;
   final double interval;
@@ -41,6 +43,12 @@ final class WeaponStats {
   /// 理论持续射击频率，连发时每发都有一段组内间隔。霰弹的弹丸数只影响伤害。
   double get shotsPerSecond => burst / (cycle + interval * burst);
   double get dps => damage * pellets * shotsPerSecond;
+
+  /// 预热武器按最大射速计。命中同一目标只结算一次的武器不能累加弹丸。
+  double peakDps({required bool singleHit}) {
+    final rate = spinCycle == null ? shotsPerSecond : 1 / spinCycle!;
+    return damage * (singleHit ? 1 : pellets) * rate;
+  }
 }
 
 final class HeroEntry {

@@ -24,6 +24,8 @@ void main() {
     for (final hero in heroes.values) {
       final page = book.page('hero/${hero.id}')!;
       expect(page.summary, isNotEmpty);
+      expect(page.weapon?.note, isNotEmpty);
+      expect(page.weapon?.name, isNotEmpty);
       expect(page.original.host, 'deadlock.wiki');
       expect(WikiPage.allowed(page.original), isTrue);
       expect(page.original.queryParameters['oldid'], '${page.revision}');
@@ -36,6 +38,13 @@ void main() {
         expect(skill.skillLevels, hasLength(3));
         expect(skill.skillLevels, everyElement(isNotEmpty));
         expect(skill.description, isNot(matches(RegExp('[a-zA-Z]{2}'))));
+        final prose = [record.summary, ...skill.effects].join();
+        expect(prose, isNotEmpty, reason: skill.key);
+        expect(
+          prose,
+          isNot(matches(RegExp(r'[a-zA-Z]{2}|（\s*）|a b i l i t y'))),
+          reason: skill.key,
+        );
         for (final value in [...record.headers, ...record.values]) {
           expect(value.key, isNotEmpty);
           expect(value.label, matches(RegExp(r'[\u3400-\u9fff]')));
@@ -61,6 +70,20 @@ void main() {
       }
     }
     final slam = book.page('ability_punkgoat_ult')!;
+    for (final (id, expected) in [
+      (8, 75.24),
+      (64, 47.39),
+      (66, 72.98),
+      (88, 29.52),
+    ]) {
+      final weapon = catalog.weapons[heroes[id]!.weapon]!;
+      final info = book.page('hero/$id')!.weapon!;
+      expect(
+        weapon.peakDps(singleHit: info.singleHit),
+        closeTo(expected, 0.01),
+      );
+    }
+    expect(book.page('upgrade_ricochet')!.tags, isNot(contains('敌方建筑')));
     expect(slam.headers.map((p) => p.label), containsAll(['引导', '充能', '冷却']));
     expect(
       slam.values.map((p) => p.label),

@@ -63,11 +63,21 @@ final class WikiArchive implements WikiBook {
                 MetricTone.neutral,
           ),
       ];
+      final weapon = data['weapon'] as Map<String, dynamic>?;
       return WikiPage(
         title: row['source'] as String,
         revision: row['revision'] as int,
         summary: data['summary'] as String? ?? '',
+        weapon: weapon == null
+            ? null
+            : (
+                name: weapon['name'] as String,
+                note: weapon['note'] as String,
+                singleHit: weapon['singleHit'] == true,
+                canCrit: weapon['canCrit'] != false,
+              ),
         tags: lines('tags'),
+        traits: lines('traits'),
         notes: lines('notes'),
         headers: metrics('headers'),
         hidden: lines('hidden'),

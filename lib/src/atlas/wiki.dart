@@ -6,6 +6,8 @@ abstract interface class WikiBook {
 
 typedef WikiDocument = ({String body, DateTime updatedAt});
 
+typedef WikiWeapon = ({String name, String note, bool singleHit, bool canCrit});
+
 enum MetricTone { neutral, weapon, vitality, spirit }
 
 final class WikiMetric {
@@ -31,8 +33,10 @@ final class WikiPage {
     required this.revision,
     required this.title,
     this.summary = '',
+    this.weapon,
     this.notes = const [],
     this.tags = const [],
+    this.traits = const [],
     this.headers = const [],
     this.hidden = const [],
     this.values = const [],
@@ -41,8 +45,10 @@ final class WikiPage {
   final int revision;
   final String title;
   final String summary;
+  final WikiWeapon? weapon;
   final List<String> notes;
   final List<String> tags;
+  final List<String> traits;
   final List<WikiMetric> headers;
   final List<String> hidden;
   final List<WikiMetric> values;

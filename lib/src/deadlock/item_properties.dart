@@ -55,8 +55,14 @@ const _missing = {
 };
 
 /// 去掉行内图标留下的换行，保留句末换行和段落。
-String effectText(Object? value) => localizeTooltip(plain(value))
-    .replaceAllMapped(RegExp(r'([^\n。！？：；])\n(?=[^\n])'), (match) => match[1]!);
+String effectText(Object? value) => localizeTooltip(
+  plain(value)
+      .replaceAllMapped(
+        RegExp(r'([^\n。！？：；])\n(?=[^\n])'),
+        (match) => match[1]!,
+      )
+      .replaceAll(RegExp(r'（\s*(?:a b i l i t y\d+\s*)?）'), ''),
+);
 
 /// 属性以可显示的字段裁剪入库，去除模型、图标 SVG 与未使用的引擎参数。
 Json itemProperties(Json item) {

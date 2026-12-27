@@ -37,18 +37,32 @@ const _targets = {
   'AllFriendly': '友方单位',
   'MinionFriendly': '友方召唤物',
   'TrooperFriendly': '友方小兵',
+  'Hero': '双方英雄',
+  'Trooper': '双方小兵',
+  'CreepEnemy': '敌方非英雄单位',
 };
 String _digits(num value) =>
     value.toStringAsFixed(3).replaceFirst(RegExp(r'\.?0+$'), '');
 
-Json heroPage(Json hero, String summary) {
+Json heroPage(Json hero, String summary, Json localized, String note) {
   final weapon = fields(hero['Weapon']);
+  final id = hero['Id'];
+  final name = plain(localized['name']);
   return {
     'summary': summary,
+    'weapon': {
+      'name': id == 79 && name == '武器伤害' ? '漫漫长夜（暂译）' : name,
+      'note': note,
+      'singleHit': weapon['HitOnceAcrossAllBullets'] == true,
+      'canCrit': weapon['CanCrit'] != false && id != 76,
+    },
     'tags': [
       for (final type
           in (weapon['WeaponTypes'] as List? ?? const []).whereType<String>())
-        ?_weapons[type.split('_').last],
+        if (type.endsWith('_BurstFire') && (id == 63 || id == 79))
+          '连射'
+        else
+          ?_weapons[type.split('_').last],
     ],
     'values': [
       if (weapon['SustainedDPS'] case final num dps when dps > 0)
@@ -192,13 +206,17 @@ Json itemPage(Json card, Json item, String? note) {
   }
   return {
     if (note != null) 'notes': note.split('/'),
-    'tags': [
+    'traits': [
       if (card['IsImbue'] == true) '技能灌注',
       if (card['Activation'] == 'InstantCastToggle') '可开关',
       if (card['StreetBrawl'] == true) '街头乱斗',
+    ],
+    'tags': [
       for (final target
           in (card['TargetTypes'] as List? ?? const []).whereType<String>())
-        ?_targets[target],
+        // 跳弹射击的卡片列出了建筑，但条目注明建筑不能作为弹射起点。
+        if (card['Key'] != 'upgrade_ricochet' || target != 'BossEnemy')
+          ?_targets[target],
     ],
     'values': values,
   };

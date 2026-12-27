@@ -61,6 +61,7 @@ final class GuideCompiler {
     for (final item in items) item['class_name'] as String: item,
   };
   late final heroNotes = _notes('heroes', 6);
+  late final weaponNotes = _notes('weapons', 2);
   late final itemNotes = _notes('items', 2);
   late final introductions = _notes('introductions', 2);
   late final revisions = fields(
@@ -147,7 +148,8 @@ final class GuideCompiler {
       final id = hero['id'];
       if (id != data['Id']) throw StateError('英雄编号不一致 $slug');
       final notes = heroNotes.remove('$id');
-      if (notes == null) throw StateError('英雄尚未校对 $slug');
+      final weapon = weaponNotes.remove('$id')?.single;
+      if (notes == null || weapon == null) throw StateError('英雄尚未校对 $slug');
       final title = data['Name'] as String;
       final loadout = fields(hero['items']);
       save(
@@ -155,7 +157,7 @@ final class GuideCompiler {
         'hero',
         hero['name'] as String,
         title,
-        heroPage(data, notes.first),
+        heroPage(data, notes.first, byKey[loadout['weapon_primary']]!, weapon),
       );
       included.add(loadout['weapon_primary'] as String);
       for (var n = 1; n <= 4; n++) {
@@ -166,13 +168,10 @@ final class GuideCompiler {
           throw StateError('英雄技能顺序已变化 $slug $n $key');
         }
         included.add(key);
-        save(
-          key,
-          'skill',
-          skill['name'] as String,
-          title,
-          abilityPage(card, skill, data, notes[n]),
-        );
+        save(key, 'skill', skill['name'] as String, title, {
+          'summary': ?introductions.remove(key)?.single,
+          ...abilityPage(card, skill, data, notes[n]),
+        });
       }
     }
 
@@ -203,7 +202,8 @@ final class GuideCompiler {
         ...itemPage(card, item, itemNotes.remove(key)?.single),
       });
     }
-    if (itemNotes.isNotEmpty ||
+    if (weaponNotes.isNotEmpty ||
+        itemNotes.isNotEmpty ||
         heroNotes.isNotEmpty ||
         introductions.isNotEmpty) {
       throw StateError(
