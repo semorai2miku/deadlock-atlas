@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart' show appBuildName;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:luma/luma_ui.dart';
 import 'package:luma/src/app/appearance_controller.dart';
@@ -23,6 +24,7 @@ import 'package:luma/src/deadlock/release_feed.dart';
 import 'package:luma/src/deadlock/update_feed.dart';
 import 'package:luma/src/desk/journal_controller.dart';
 import 'package:luma/src/desk/motion.dart';
+import 'package:luma/src/desk/release_check.dart';
 import 'package:luma/src/desk/shell.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/l10n/strings.dart';
@@ -75,7 +77,8 @@ final atlasProvider = Provider<AtlasState>((ref) {
 });
 
 class AtlasApp extends ConsumerStatefulWidget {
-  const AtlasApp({super.key});
+  const AtlasApp({this.installed = appBuildName, super.key});
+  final String? installed;
 
   @override
   ConsumerState<AtlasApp> createState() => _AtlasAppState();
@@ -185,13 +188,16 @@ class _AtlasAppState extends ConsumerState<AtlasApp> {
           ),
         ),
       ),
-      home: AtlasShell(
-        systemAccent: _desktop.value,
-        supportsTray: _desktop.supported,
-        appearance: appearance,
-        appearanceIssue: preferences?.issue != null,
-        onAppearance: (next) =>
-            unawaited(ref.read(appearanceProvider.notifier).apply(next)),
+      home: StartupRelease(
+        installed: widget.installed,
+        child: AtlasShell(
+          systemAccent: _desktop.value,
+          supportsTray: _desktop.supported,
+          appearance: appearance,
+          appearanceIssue: preferences?.issue != null,
+          onAppearance: (next) =>
+              unawaited(ref.read(appearanceProvider.notifier).apply(next)),
+        ),
       ),
     );
   }

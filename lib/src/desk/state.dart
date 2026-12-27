@@ -9,6 +9,7 @@ import 'package:luma/src/atlas/release.dart';
 import 'package:luma/src/atlas/wiki.dart';
 import 'package:luma/src/deadlock/api.dart';
 import 'package:luma/src/desk/journal_controller.dart';
+import 'package:luma/src/desk/release_controller.dart';
 import 'package:luma/src/l10n/language.dart';
 
 enum ExitSafety { ready, unsaved, busy }
@@ -76,6 +77,7 @@ class AtlasState extends ChangeNotifier {
   final Future<int?> Function() detectAccount;
   final Future<bool> Function(Uri)? openArticle;
   final Future<AppRelease?> Function()? checkRelease;
+  late final releases = ReleaseController(local.store, checkRelease);
   final Future<WikiCheck> Function()? checkWiki;
   Library library = const Library();
   Map<int, HeroEntry> heroes = const {};

@@ -44,7 +44,7 @@
 
 安装和卸载向导在用户确认操作后按会话、安装路径和产品标识定位应用。[退出请求](../tool/windows/ClientExit.cs)按窗口和请求编号发送。应用等待本地写入，检查后台编辑页的草稿，确认后走原来的退出流程。取消、超时或进程未退出都会阻止后续安装和清理。0.7.3 的兼容逻辑只在已核验的原版窗口上触发它自己的退出菜单。
 
-[关于页检查](../lib/src/desk/release_check.dart)由用户触发。[ReleaseFeed](../lib/src/deadlock/release_feed.dart)查询 GitHub 最新正式发行版，受限时读取项目固定发布页的重定向。只打开[项目声明](../lib/src/atlas/release.dart)中可构造的地址，附件须匹配版本和平台。没有自动运行安装包的逻辑。
+Windows 每次启动在首屏就绪后[检查应用更新](../lib/src/desk/release_check.dart)，只提醒高于本机且未被忽略的稳定版。仅保存忽略的版本号。关于页手动检查优先，两种检查共享进行中的请求。对话框已打开时等返回再提醒。[ReleaseFeed](../lib/src/deadlock/release_feed.dart)查询 GitHub 最新正式发行版，受限时读取项目固定发布页的重定向。只打开[项目声明](../lib/src/atlas/release.dart)中可构造的地址，附件须匹配版本和平台。没有自动运行安装包的逻辑。
 
 1. [画廊](../lib/src/gallery/gallery.dart)把外观值与回调交给调色带和设置行。选项变化时，组件返回一份新的不可变 `Appearance`。
 2. [应用入口](../lib/src/app/luma_app.dart)把回调连接到 [AppearanceController](../lib/src/app/appearance_controller.dart)。控制器先更新界面，再按提交顺序保存。旧请求的失败不能覆盖较新的选择。

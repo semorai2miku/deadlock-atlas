@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:luma/foundation.dart';
 import 'package:luma/src/atlas/release.dart';
 
-/// Only runs on a user-initiated check. Concurrent taps share the same job.
+/// Startup and manual checks share any in-flight GitHub request.
 final class ReleaseFeed {
   ReleaseFeed(this._client, {this.redirect});
   final Future<Uri?> Function(PublicResource resource)? redirect;

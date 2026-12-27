@@ -11,6 +11,7 @@ import 'package:luma/foundation.dart';
 import 'package:luma/src/app/appearance_controller.dart';
 import 'package:luma/src/appearance/appearance.dart';
 import 'package:luma/src/atlas/private_build.dart';
+import 'package:luma/src/atlas/release.dart';
 import 'package:luma/src/atlas/wiki.dart';
 import 'package:luma/src/atlas_storage/wiki_archive.dart';
 import 'package:luma/src/desk/state.dart';
@@ -57,10 +58,27 @@ void main() {
     final wiki = WikiArchive.open('assets/wiki/atlas.sqlite')!;
     addTearDown(wiki.close);
     const guide = bool.fromEnvironment('ATLAS_PREVIEW_WIKI');
+    const previewUpdate = bool.fromEnvironment('ATLAS_PREVIEW_RELEASE');
     seedGuide(documents, wiki);
     final desk = await openAtlas(
       tester,
       key: key,
+      installed: previewUpdate ? '0.7.3' : null,
+      checkRelease: previewUpdate
+          ? () async => AppRelease.fromJson({
+              'tag_name': 'v0.7.4',
+              'draft': false,
+              'prerelease': false,
+              'body': '## 本版变化\n- 社区出装分开收藏原作和保存副本。\n- 地图增加战术推演与资源刷新时间轴。\n- 优化明暗切换，安装和卸载时自动退出。',
+              'assets': [
+                {
+                  'name': 'Deadlock-Atlas-0.7.4-Setup-x64.exe',
+                  'size': 120,
+                  'state': 'uploaded',
+                },
+              ],
+            })
+          : null,
       documents: documents,
       sample: samples,
       wiki: wiki,
@@ -103,6 +121,14 @@ void main() {
           .read(appearanceProvider.notifier)
           .apply(prefs.copyWith(mode: mode));
       await tester.pumpAndSettle();
+    }
+
+    if (previewUpdate) {
+      await shot('update-available');
+      tester.view.physicalSize = const Size(420, 450);
+      await mode(AppearanceMode.light);
+      await shot('update-small');
+      return;
     }
 
     if (const bool.fromEnvironment('ATLAS_PREVIEW_ABOUT')) {

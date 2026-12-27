@@ -93,7 +93,9 @@
 
 - [通用](previews/atlas-settings.png)中可选择简体中文或 English、紧凑布局、过渡动画和「退出时最小化」。默认关闭到托盘，恢复窗口后仍保留托盘图标。普通最小化留在任务栏，托盘菜单可彻底退出。全新安装默认深色、蓝色。可在[外观](previews/atlas-appearance.png)切换明暗模式，选择跟随系统、自动或自定义主题色。升级保留已保存的选择。
 - [管理本机数据](previews/atlas-storage.png)显示可清除的缓存正文与最近查询的字节数，不含 SQLite 索引、空闲页、个人配置或 WIKI 库。「清除缓存」一并移除最近查询，保留关联、收藏、外观、布局、公告和 WIKI。昵称搜索候选不写入数据库。
-- [关于](previews/atlas-about.png)可手动检查 [GitHub Releases](https://github.com/semorai2miku/deadlock-atlas/releases/latest)，只比较正式版本。发现新版本后由你选择下载，不会自动运行安装程序。下方可打开作者的 B 站、GitHub、两个项目主页，点 QQ 图标仅复制号码。
+- [关于](previews/atlas-about.png)可手动检查 [GitHub Releases](https://github.com/semorai2miku/deadlock-atlas/releases/latest)，只比较正式版本。下方可打开作者的 B 站、GitHub、两个项目主页，点 QQ 图标仅复制号码。
+
+Windows 版每次启动后会在后台检查一次。[发现新版](previews/atlas-update-available.png)可以忽略该版本、稍后提醒或更新。选择稍后提醒，下次启动仍会检查。手动检查可以查看已忽略的版本。点击更新后，浏览器打开对应版本的 Setup 下载地址，下载后手动运行。缺少附件信息时会打开该版本的发行页。断网和检查失败不会打断启动。
 
 ## 安装与卸载
 

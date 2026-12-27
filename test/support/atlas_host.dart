@@ -31,6 +31,7 @@ Future<AtlasState> openAtlas(
   DraftGateway? drafts,
   Future<int?> Function()? detect,
   Future<AppRelease?> Function()? checkRelease,
+  String? installed,
   Future<WikiCheck> Function()? checkWiki,
   Future<bool> Function(Uri)? launch,
 }) async {
@@ -64,7 +65,7 @@ Future<AtlasState> openAtlas(
           ),
           atlasProvider.overrideWithValue(desk),
         ],
-        child: const AtlasApp(),
+        child: AtlasApp(installed: installed),
       ),
     ),
   );

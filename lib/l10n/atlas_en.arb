@@ -707,5 +707,8 @@
   "maintenanceExit": "Setup needs to close Deadlock Atlas",
   "unsavedExit": "You have unsaved changes. Continuing setup or removal will discard them.",
   "discardExit": "Discard and quit",
-  "continueEditing": "Keep editing"
+  "continueEditing": "Keep editing",
+  "ignoreRelease": "Skip this version",
+  "remindLater": "Remind me later",
+  "updateNow": "Update"
 }

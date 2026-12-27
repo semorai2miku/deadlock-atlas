@@ -63,10 +63,40 @@ enum ReleaseFile {
 }
 
 final class AppRelease {
-  const AppRelease._(this.tag, this.version, this.files);
+  const AppRelease._(this.tag, this.version, this.files, [this.notes = '']);
   final String tag;
   final ReleaseVersion version;
   final Set<ReleaseFile> files;
+  final String notes;
+
+  /// A short native preview of the release highlights. Never interpret HTML
+  /// or open a URL from the release body.
+  List<String> highlights({required bool english}) {
+    final blocks = <String, List<String>>{};
+    var section = '';
+    for (final row in notes.split('\n')) {
+      final text = row.trim();
+      if (text.startsWith('#')) {
+        final header = text.replaceFirst(RegExp(r'^#+\s*'), '').toLowerCase();
+        section = switch (header) {
+          '本版变化' || '更新内容' || '更新日志' => 'zh',
+          'changes' || "what's new" || 'highlights' => 'en',
+          _ => '',
+        };
+        continue;
+      }
+      if (!text.startsWith('- ') && !text.startsWith('* ')) continue;
+      final group = blocks[section] ??= [];
+      if (group.length >= 3) continue;
+      final plain = text
+          .substring(2)
+          .replaceAllMapped(RegExp(r'\[([^\]]+)\]\([^)]+\)'), (m) => m[1]!)
+          .replaceAll(RegExp(r'https?://\S+|<[^>]*>|[\x60*]'), '')
+          .trim();
+      if (plain.isNotEmpty) group.add(plain);
+    }
+    return blocks[english ? 'en' : 'zh'] ?? blocks[''] ?? const [];
+  }
 
   Uri get page => Uri.parse('${Project.releases}/tag/$tag');
   Uri download(ReleaseFile file) =>
@@ -102,10 +132,12 @@ final class AppRelease {
                 when size > 0)
               name,
         };
+        final body = value['body'];
+        final notes = body is String && body.length <= 65536 ? body : '';
         return AppRelease._(tag, version, {
           for (final file in ReleaseFile.values)
             if (names.contains(file.name(version))) file,
-        });
+        }, notes);
       }
     }
     throw const FormatException('Invalid release');
