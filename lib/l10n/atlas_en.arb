@@ -863,5 +863,6 @@
   "navChoices": "Other pages",
   "navReplace": "Drag to a slot or tap to replace {name}",
   "navAdd": "Tap to add or drag to swap",
-  "navRemove": "Remove {name}"
+  "navRemove": "Remove {name}",
+  "dragWidget": "Drag to reorder {title}"
 }

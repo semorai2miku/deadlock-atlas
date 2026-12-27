@@ -29,6 +29,16 @@ class DashboardEditor extends StatefulWidget {
   const DashboardEditor({required this.tile, super.key});
   final Widget Function(HomeBlock, bool editing) tile;
 
+  static const _buttonSize = 40.0;
+  static const _end = 10.0;
+  static const _gap = 5.0;
+
+  /// 只在手机编辑时为手柄和移除按钮让出标题末端，正文仍用完整宽度。
+  static double titleInset(BuildContext context, bool editing) {
+    if (!editing || defaultTargetPlatform != TargetPlatform.android) return 0;
+    return _end + 2 * (_buttonSize + _gap) - context.luma.padding;
+  }
+
   @override
   State<DashboardEditor> createState() => _DashboardEditorState();
 }
@@ -53,6 +63,8 @@ class _DashboardEditorState extends State<DashboardEditor>
   final _tiles = <(HomeBlock, bool), Widget>{};
   Dashboard? _draft;
   bool _busy = false;
+  Dashboard? _followDraft;
+  double? _lastTarget;
 
   void _edit() {
     Tooltip.dismissAllToolTips();
@@ -76,21 +88,33 @@ class _DashboardEditorState extends State<DashboardEditor>
   void _add(HomeBlock block) {
     _highlight.value = block;
     _apply([..._draft!.blocks, block]);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_scroll.hasClients) return;
-      final end = _scroll.position.maxScrollExtent;
-      if (context.reduceMotion) {
-        _scroll.jumpTo(end);
-      } else {
-        unawaited(
-          _scroll.animateTo(
-            end,
-            duration: const Duration(milliseconds: 210),
-            curve: Curves.easeOutCubic,
-          ),
-        );
-      }
-    });
+    _followDraft = _draft;
+    _lastTarget = null;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _revealAddedCard());
+  }
+
+  // 异步内容可能晚于首帧撑高卡片。只跟随这次新增，用户接管滚动后不再追到底部。
+  void _revealAddedCard() {
+    if (!mounted ||
+        _followDraft == null ||
+        _followDraft != _draft ||
+        !_scroll.hasClients) {
+      return;
+    }
+    final end = _scroll.position.maxScrollExtent;
+    if (end == _lastTarget || _scroll.position.extentAfter == 0) return;
+    _lastTarget = end;
+    if (context.reduceMotion) {
+      _scroll.jumpTo(end);
+    } else {
+      unawaited(
+        _scroll.animateTo(
+          end,
+          duration: const Duration(milliseconds: 210),
+          curve: Curves.easeOutCubic,
+        ),
+      );
+    }
   }
 
   void _nudge(HomeBlock block, int shift) {
@@ -222,89 +246,138 @@ class _DashboardEditorState extends State<DashboardEditor>
                   ),
                 ),
                 Expanded(
-                  child: ScrollConfiguration(
-                    behavior: editing
-                        ? ScrollConfiguration.of(context)
-                              .copyWith(dragDevices: const {})
-                        : ScrollConfiguration.of(context),
-                    child: SingleChildScrollView(
-                      controller: _scroll,
-                      key: const Key('dashboard-scroll'),
-                      primary: false,
-                      child: Column(
-                        children: [
-                          if (blocks.isEmpty)
-                            Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 40),
-                              child: editing
-                                  ? Wrap(
-                                      alignment: WrapAlignment.center,
-                                      spacing: 8,
-                                      runSpacing: 8,
-                                      children: [
-                                        for (final block in options)
-                                          ActionChip(
-                                            key: ValueKey('add-${block.name}'),
-                                            avatar: const Icon(
-                                              Icons.add_rounded,
-                                              size: 16,
-                                            ),
-                                            label: Text(block.label(context)),
-                                            onPressed: () => _add(block),
-                                          ),
-                                      ],
-                                    )
-                                  : FilledButton.icon(
-                                      onPressed: _edit,
-                                      icon: const Icon(Icons.add_rounded),
-                                      label: Text(context.l10n.addHomeWidget),
-                                    ),
-                            ),
-                          LumaResponsive(
-                            select: (width) => width >= 790,
-                            builder: (wide) => LumaSnapGrid<HomeBlock>(
-                              scroll: _scroll,
-                              items: blocks,
-                              gap: context.luma.gap,
-                              editable: editing,
-                              rows: (order) => Dashboard(
-                                order,
-                                layout.wide,
-                              ).rows(twoColumns: wide),
-                              onReorder: _apply,
-                              builder: (block) => _EditorTile(
-                                key: ValueKey('enabled-${block.name}'),
-                                block: block,
-                                editing: editing,
-                                highlight: _highlight,
-                                wide: layout.wide.contains(block),
-                                up: blocks.first == block
-                                    ? null
-                                    : () => _nudge(block, -1),
-                                down: blocks.last == block
-                                    ? null
-                                    : () => _nudge(block, 1),
-                                remove: () =>
-                                    _apply(blocks.where((b) => b != block)),
-                                resize: () {
-                                  final full = layout.wide.toSet();
-                                  if (!full.add(block)) full.remove(block);
-                                  _apply(blocks, full);
-                                },
-                                child: _tiles.putIfAbsent((
-                                  block,
-                                  editing,
-                                ), () => widget.tile(block, editing)),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
+                  child: Listener(
+                    onPointerDown: (_) => _followDraft = null,
+                    onPointerSignal: (_) => _followDraft = null,
+                    child: NotificationListener<ScrollMetricsNotification>(
+                      onNotification: (event) {
+                        if (event.depth == 0) _revealAddedCard();
+                        return false;
+                      },
+                      child: _cards(layout, editing, options),
                     ),
                   ),
                 ),
               ],
             ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _cards(Dashboard layout, bool editing, Iterable<HomeBlock> options) {
+    final blocks = layout.blocks;
+    final gap = context.luma.gap;
+    final padding = EdgeInsets.only(
+      bottom: gap + MediaQuery.paddingOf(context).bottom,
+    );
+    const scrollKey = Key('dashboard-scroll');
+    if (blocks.isEmpty) {
+      return SingleChildScrollView(
+        key: scrollKey,
+        controller: _scroll,
+        padding: padding,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 40),
+          child: editing
+              ? Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final block in options)
+                      ActionChip(
+                        key: ValueKey('add-${block.name}'),
+                        avatar: const Icon(Icons.add_rounded, size: 16),
+                        label: Text(block.label(context)),
+                        onPressed: () => _add(block),
+                      ),
+                  ],
+                )
+              : FilledButton.icon(
+                  onPressed: _edit,
+                  icon: const Icon(Icons.add_rounded),
+                  label: Text(context.l10n.addHomeWidget),
+                ),
+        ),
+      );
+    }
+
+    Widget tile(HomeBlock block, {int? handle}) => _EditorTile(
+      key: ValueKey('enabled-${block.name}'),
+      block: block,
+      handle: handle,
+      editing: editing,
+      highlight: _highlight,
+      wide: layout.wide.contains(block),
+      up: blocks.first == block ? null : () => _nudge(block, -1),
+      down: blocks.last == block ? null : () => _nudge(block, 1),
+      remove: () => _apply(blocks.where((b) => b != block)),
+      resize: () {
+        final full = layout.wide.toSet();
+        if (!full.add(block)) full.remove(block);
+        _apply(blocks, full);
+      },
+      child: _tiles.putIfAbsent((
+        block,
+        editing,
+      ), () => widget.tile(block, editing)),
+    );
+
+    // 触摸屏只有手柄发起排序。浏览、编辑和保存始终复用同一条列表。
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      return ReorderableList(
+        key: scrollKey,
+        primary: false,
+        controller: _scroll,
+        padding: padding,
+        // 首页最多八张不同高度的卡片。保留已测量的卡片，避免换位或
+        // 新增卡片时根据一小部分可见卡片反复估算列表终点。
+        scrollCacheExtent: ScrollCacheExtent.viewport(blocks.length.toDouble()),
+        itemCount: blocks.length,
+        itemBuilder: (_, index) => Padding(
+          key: ValueKey(blocks[index]),
+          padding: EdgeInsets.only(bottom: gap),
+          child: tile(blocks[index], handle: index),
+        ),
+        onReorderItem: (from, to) {
+          if (from == to || !editing) return;
+          final next = blocks.toList();
+          next.insert(to, next.removeAt(from));
+          _apply(next);
+        },
+        proxyDecorator: (child, _, animation) => Material(
+          type: MaterialType.transparency,
+          child: ScaleTransition(
+            scale: animation.drive(
+              Tween(begin: 1.0, end: context.reduceMotion ? 1.0 : .97),
+            ),
+            child: child,
+          ),
+        ),
+      );
+    }
+    return ScrollConfiguration(
+      behavior: editing
+          ? ScrollConfiguration.of(context).copyWith(dragDevices: const {})
+          : ScrollConfiguration.of(context),
+      child: SingleChildScrollView(
+        controller: _scroll,
+        key: scrollKey,
+        primary: false,
+        padding: padding,
+        child: LumaResponsive(
+          select: (width) => width >= 790,
+          builder: (wide) => LumaSnapGrid<HomeBlock>(
+            scroll: _scroll,
+            items: blocks,
+            gap: gap,
+            editable: editing,
+            rows: (order) =>
+                Dashboard(order, layout.wide).rows(twoColumns: wide),
+            onReorder: _apply,
+            builder: tile,
           ),
         ),
       ),
@@ -317,6 +390,7 @@ class _EditorTile extends StatelessWidget {
     required this.block,
     required this.editing,
     required this.highlight,
+    required this.handle,
     required this.wide,
     required this.up,
     required this.down,
@@ -328,6 +402,7 @@ class _EditorTile extends StatelessWidget {
   final HomeBlock block;
   final bool editing;
   final ValueNotifier<HomeBlock?> highlight;
+  final int? handle;
   final bool wide;
   final VoidCallback? up;
   final VoidCallback? down;
@@ -341,6 +416,8 @@ class _EditorTile extends StatelessWidget {
         ? Duration.zero
         : const Duration(milliseconds: 150);
     final color = context.colors;
+    final mobile = handle != null;
+    final actionSize = mobile ? DashboardEditor._buttonSize : 29.0;
     Widget action(String label, IconData icon, VoidCallback? run) =>
         IconButton.filledTonal(
           tooltip: label,
@@ -350,17 +427,19 @@ class _EditorTile extends StatelessWidget {
             foregroundColor: color.onSurface,
             elevation: 1,
             padding: EdgeInsets.zero,
-            minimumSize: const Size.square(29),
-            maximumSize: const Size.square(29),
+            minimumSize: Size.square(actionSize),
+            maximumSize: Size.square(actionSize),
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           ),
           icon: Icon(icon, size: 17),
         );
 
     return MouseRegion(
-      onEnter: editing ? (_) => highlight.value = block : null,
+      onEnter: editing && !mobile ? (_) => highlight.value = block : null,
       child: Listener(
-        onPointerDown: editing ? (_) => highlight.value = block : null,
+        onPointerDown: editing && !mobile
+            ? (_) => highlight.value = block
+            : null,
         child: ValueListenableBuilder(
           valueListenable: highlight,
           child: IgnorePointer(
@@ -374,7 +453,7 @@ class _EditorTile extends StatelessWidget {
             ),
           ),
           builder: (context, selected, content) {
-            final dim = editing && selected != block;
+            final dim = editing && !mobile && selected != block;
             return Stack(
               children: [
                 AnimatedOpacity(
@@ -386,11 +465,11 @@ class _EditorTile extends StatelessWidget {
                 if (editing)
                   Positioned(
                     top: 8,
-                    right: 10,
+                    right: DashboardEditor._end,
                     child: Row(
-                      spacing: 5,
+                      spacing: DashboardEditor._gap,
                       children: [
-                        if (!dim) ...[
+                        if (!mobile && !dim) ...[
                           action(
                             context.l10n.moveUp(block.label(context)),
                             Icons.keyboard_arrow_up_rounded,
@@ -402,15 +481,37 @@ class _EditorTile extends StatelessWidget {
                             down,
                           ),
                         ],
-                        action(
-                          wide
-                              ? context.l10n.halfWidth
-                              : context.l10n.fullWidth,
-                          wide
-                              ? Icons.unfold_less_rounded
-                              : Icons.swap_horiz_rounded,
-                          resize,
-                        ),
+                        if (handle case final index?)
+                          ReorderableDragStartListener(
+                            key: ValueKey('drag-${block.name}'),
+                            index: index,
+                            child: Semantics(
+                              label: context.l10n.dragWidget(
+                                block.label(context),
+                              ),
+                              onDecrease: up,
+                              onIncrease: down,
+                              child: CircleAvatar(
+                                radius: actionSize / 2,
+                                backgroundColor: color.surfaceContainerHighest,
+                                foregroundColor: color.onSurface,
+                                child: const Icon(
+                                  Icons.drag_indicator_rounded,
+                                  size: 22,
+                                ),
+                              ),
+                            ),
+                          )
+                        else
+                          action(
+                            wide
+                                ? context.l10n.halfWidth
+                                : context.l10n.fullWidth,
+                            wide
+                                ? Icons.unfold_less_rounded
+                                : Icons.swap_horiz_rounded,
+                            resize,
+                          ),
                         action(
                           context.l10n.removeWidget(block.label(context)),
                           Icons.remove_rounded,

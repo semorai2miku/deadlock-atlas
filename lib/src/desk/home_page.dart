@@ -39,23 +39,27 @@ class _HomeTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final desk = AtlasScope.of(context);
     final linked = desk.library.linkedAccount;
+    final editInset = DashboardEditor.titleInset(context, editing);
     Widget panel(Widget content, Section section, {String? title}) => LumaPanel(
       title: title ?? entry.label(context),
-      trailing: Opacity(
-        opacity: editing ? 0 : 1,
-        child: IconButton(
-          tooltip: context.l10n.viewMore(title ?? entry.label(context)),
-          onPressed: () {
-            if (section == Section.guides && desk.library.hasBuilds) {
-              desk.showSavedGuides();
-            } else if (section == Section.matches) {
-              desk.viewPlayer(null);
-            } else {
-              desk.select(section);
-            }
-          },
-          icon: const Icon(Icons.arrow_forward_rounded, size: 19),
-          visualDensity: VisualDensity.compact,
+      trailing: ConstrainedBox(
+        constraints: BoxConstraints(minWidth: editInset),
+        child: Opacity(
+          opacity: editing ? 0 : 1,
+          child: IconButton(
+            tooltip: context.l10n.viewMore(title ?? entry.label(context)),
+            onPressed: () {
+              if (section == Section.guides && desk.library.hasBuilds) {
+                desk.showSavedGuides();
+              } else if (section == Section.matches) {
+                desk.viewPlayer(null);
+              } else {
+                desk.select(section);
+              }
+            },
+            icon: const Icon(Icons.arrow_forward_rounded, size: 19),
+            visualDensity: VisualDensity.compact,
+          ),
         ),
       ),
       child: content,
@@ -101,23 +105,31 @@ class _HomeTile extends StatelessWidget {
     switch (entry) {
       case HomeBlock.profile:
         if (linked == null) {
-          return const SizedBox(width: double.infinity, child: _LinkBanner());
+          return SizedBox(
+            width: double.infinity,
+            child: _LinkBanner(editInset),
+          );
         }
         Widget overview(Widget child, {bool showRank = false}) => LumaPanel(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              PlayerHeader(
-                linked,
-                showRank: showRank,
-                refresh: desk.versionOf(linked),
-                action: Opacity(
-                  opacity: editing ? 0 : 1,
-                  child: IconButton(
-                    tooltip: context.l10n.openMyHistory,
-                    onPressed: () => desk.select(Section.profile),
-                    icon: const Icon(Icons.arrow_forward_rounded),
-                  ),
+              Padding(
+                padding: EdgeInsetsDirectional.only(end: editInset),
+                child: PlayerHeader(
+                  linked,
+                  showRank: showRank,
+                  refresh: desk.versionOf(linked),
+                  action: editInset > 0
+                      ? null
+                      : Opacity(
+                          opacity: editing ? 0 : 1,
+                          child: IconButton(
+                            tooltip: context.l10n.openMyHistory,
+                            onPressed: () => desk.select(Section.profile),
+                            icon: const Icon(Icons.arrow_forward_rounded),
+                          ),
+                        ),
                 ),
               ),
               SizedBox(height: context.luma.gap),
@@ -322,7 +334,9 @@ class _HomeTile extends StatelessWidget {
 }
 
 class _LinkBanner extends StatelessWidget {
-  const _LinkBanner();
+  const _LinkBanner(this.editInset);
+
+  final double editInset;
 
   @override
   Widget build(BuildContext context) => ClipRSuperellipse(
@@ -354,11 +368,14 @@ class _LinkBanner extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                context.l10n.myMatches,
-                style: context.type.headlineSmall?.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w700,
+              Padding(
+                padding: EdgeInsetsDirectional.only(end: editInset),
+                child: Text(
+                  context.l10n.myMatches,
+                  style: context.type.headlineSmall?.copyWith(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
               const SizedBox(height: 20),

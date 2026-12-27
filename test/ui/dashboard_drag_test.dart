@@ -18,6 +18,7 @@ Future<void> edit(WidgetTester tester) async {
 }
 
 void main() {
+  final desktop = TargetPlatformVariant.only(TargetPlatform.windows);
   testWidgets('浏览、编辑、保存共用实际卡片和滚动位置，不重新查询', (tester) async {
     final prefs = MemoryPreferences();
     final feeds = SampleFeeds();
@@ -50,7 +51,7 @@ void main() {
     expect(tester.getRect(recent), before);
     expect(scroll.offset, offset);
     expect(feeds.requests, hasLength(calls));
-  });
+  }, variant: desktop);
   testWidgets('直接抓卡片跨列会显示吸附框、其余卡片平滑让位，松开后才提交草稿', (tester) async {
     final prefs = MemoryPreferences();
     final feeds = SampleFeeds();
@@ -85,7 +86,7 @@ void main() {
     expect(stored.dashboard.blocks[1], HomeBlock.leaders);
     expect(stored.dashboard.blocks[2], HomeBlock.recent);
     expect(tester.takeException(), isNull);
-  });
+  }, variant: desktop);
   testWidgets('鼠标快速往返并在让位动画中松手，其他组件从当前位置继续移动', (tester) async {
     final prefs = MemoryPreferences();
     final feeds = SampleFeeds();
@@ -119,7 +120,7 @@ void main() {
     expect(tester.getCenter(left).dx, closeTo(b.dx, 1));
     expect(feeds.requests, hasLength(before));
     expect(tester.takeException(), isNull);
-  });
+  }, variant: desktop);
 
   testWidgets('窄窗拖到底部自动滚动，取消手势还原位置，退出草稿不改本机记录', (tester) async {
     final desk = await openAtlas(tester, size: const Size(510, 600));
@@ -158,7 +159,7 @@ void main() {
     expect(desk.library.dashboard.blocks, const Dashboard.defaults().blocks);
     expect(find.byKey(const Key('edit-home')), findsOneWidget);
     expect(tester.takeException(), isNull);
-  });
+  }, variant: desktop);
   testWidgets('关闭动画后整行组件跨行拖动即时吸附，窗口变化后仍可保存', (tester) async {
     final prefs = TestAppearanceRepository(
       value: const Appearance(animate: false),
@@ -179,7 +180,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(desk.library.dashboard.blocks[2], HomeBlock.profile);
     expect(tester.takeException(), isNull);
-  });
+  }, variant: desktop);
   testWidgets('窄窗打开编辑时支持 Ctrl S，新增的卡片会滚到可见区域', (tester) async {
     final desk = await openAtlas(tester, size: const Size(365, 505));
     await edit(tester);
@@ -199,5 +200,5 @@ void main() {
     expect(desk.library.dashboard.blocks.last, HomeBlock.quickSearch);
     expect(find.byKey(const Key('edit-home')), findsOneWidget);
     expect(tester.takeException(), isNull);
-  });
+  }, variant: desktop);
 }

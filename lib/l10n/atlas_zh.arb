@@ -1724,5 +1724,13 @@
         "type": "String"
       }
     }
+  },
+  "dragWidget": "拖动调整{title}的位置",
+  "@dragWidget": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
   }
 }

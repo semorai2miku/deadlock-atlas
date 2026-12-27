@@ -75,7 +75,7 @@ void main() {
     await _tap(tester, find.byTooltip('取消编辑'));
     expect(desk.library.dashboard.blocks, layout.blocks);
     expect(tester.takeException(), isNull);
-  });
+  }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 
   testWidgets('清空首页后直接点选组件，保存后原位展示', (tester) async {
     final prefs = MemoryPreferences();
