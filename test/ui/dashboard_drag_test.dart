@@ -86,6 +86,41 @@ void main() {
     expect(stored.dashboard.blocks[2], HomeBlock.recent);
     expect(tester.takeException(), isNull);
   });
+  testWidgets('鼠标快速往返并在让位动画中松手，其他组件从当前位置继续移动', (tester) async {
+    final prefs = MemoryPreferences();
+    final feeds = SampleFeeds();
+    await LocalLibrary(prefs).save(const Library(linkedAccount: 42));
+    await openAtlas(tester, preferences: prefs, sample: feeds);
+    await edit(tester);
+    final left = card(HomeBlock.recent), right = card(HomeBlock.leaders);
+    final a = tester.getCenter(left), b = tester.getCenter(right);
+    final before = feeds.requests.length;
+    final sameCard = tester.element(left);
+    final mouse = await tester.startGesture(a, kind: PointerDeviceKind.mouse);
+    await mouse.moveBy(const Offset(25, 0));
+    await tester.pump();
+    for (var i = 0; i < 11; i++) {
+      final target = i.isEven ? b.dx - 40 : a.dx + 40;
+      final current = tester.getCenter(right);
+      await mouse.moveTo(Offset(target, a.dy));
+      await tester.pump();
+      expect(tester.getCenter(right).dx, closeTo(current.dx, 1));
+      await tester.pump(const Duration(milliseconds: 38));
+      expect(tester.getCenter(left).dx, closeTo(target, 1));
+      expect(tester.getCenter(right).dx, inInclusiveRange(a.dx, b.dx));
+      expect(tester.element(left), same(sameCard));
+    }
+    final position = tester.getCenter(right);
+    await mouse.up();
+    await tester.pump();
+    expect(tester.getCenter(right).dx, closeTo(position.dx, 1));
+    await tester.pumpAndSettle();
+    expect(tester.getCenter(right).dx, closeTo(a.dx, 1));
+    expect(tester.getCenter(left).dx, closeTo(b.dx, 1));
+    expect(feeds.requests, hasLength(before));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('窄窗拖到底部自动滚动，取消手势还原位置，退出草稿不改本机记录', (tester) async {
     final desk = await openAtlas(tester, size: const Size(510, 600));
     await edit(tester);

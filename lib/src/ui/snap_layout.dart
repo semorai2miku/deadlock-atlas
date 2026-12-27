@@ -25,18 +25,23 @@ typedef SnapLayoutSpec = ({
   int? active,
   Rect? dragging,
   double progress,
+  int motion,
 });
 
 class _Cell extends ContainerBoxParentData<RenderBox> {
   Offset? origin;
   Offset? target;
 
-  void place(Offset destination, double progress) {
-    if (target != destination) {
+  int? _motion;
+
+  void place(Offset destination, SnapLayoutSpec spec) {
+    // 快速换位或提前松手会重启动画。即使目标格没变也从当前画面接着走。
+    if (target != destination || _motion != spec.motion) {
+      _motion = spec.motion;
       origin = target == null ? destination : offset;
       target = destination;
     }
-    offset = Offset.lerp(origin, destination, progress)!;
+    offset = Offset.lerp(origin, destination, spec.progress)!;
   }
 }
 
@@ -94,9 +99,9 @@ class RenderSnapLayout extends RenderBox
           // 松手后，即使落点没有改变，也要从鼠标位置归位。
           cell.target = cell.offset;
           marker!.layout(BoxConstraints.tight(slots.last.size));
-          (marker.parentData! as _Cell).place(position, spec.progress);
+          (marker.parentData! as _Cell).place(position, spec);
         } else {
-          cell.place(position, spec.progress);
+          cell.place(position, spec);
         }
       }
       top += rowHeight + spec.gap;

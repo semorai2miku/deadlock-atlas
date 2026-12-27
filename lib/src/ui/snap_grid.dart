@@ -173,8 +173,10 @@ class _LumaSnapGridState<T extends Object> extends State<LumaSnapGrid<T>>
   }
 
   bool _instant = false;
+  int _motion = 0;
 
   void _animate() {
+    _motion++;
     if (!_instant) unawaited(_movement.forward(from: 0));
   }
 
@@ -238,6 +240,7 @@ class _LumaSnapGridState<T extends Object> extends State<LumaSnapGrid<T>>
           dragging: active == null
               ? null
               : _position.value & _anchors[active]!.size,
+          motion: _motion,
           progress: Curves.easeOutCubic.transform(_movement.value),
         ),
         children: children,
