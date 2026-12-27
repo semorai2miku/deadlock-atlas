@@ -168,18 +168,19 @@ internal sealed class SetupView {
         return removing || Page == Step.Finish || confirm();
     }
 
-    private bool AskToExit() {
+    private bool AskToExit() { return ExitDialog().Ask(Window); }
+
+    internal SetupDialog ExitDialog() {
         string text = Text("安装尚未完成。如果现在退出，异锁图鉴将不会安装。\n\n" +
             "您可以稍后重新运行安装程序。\n\n现在退出安装程序吗？",
             "Setup has not finished installing Deadlock Atlas.\n\nYou can run Setup again later.\n\nExit Setup now?");
-        return MessageBox.Show(Window, text, Text("退出安装程序", "Exit Setup"), MessageBoxButton.YesNo,
-            MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes;
+        return SetupDialog.Confirm(Text("退出安装程序", "Exit Setup"), text, English);
     }
 
     internal string RemovalPrompt {
         get {
             if (English) return "Close Deadlock Atlas and uninstall it?\n\nUnsaved changes will be lost." +
-                (KeepData ? " Your personal data will be kept." :
+                (KeepData ? " Personal data will be kept." :
                     "\n\nThis also permanently deletes your personal data for installed and portable copies.");
             return "确定关闭异锁图鉴并卸载吗？\n\n未保存的修改将丢失。" +
                 (KeepData ? "个人数据会保留。" :
@@ -187,9 +188,9 @@ internal sealed class SetupView {
         }
     }
 
-    internal bool ConfirmRemoval() {
-        return MessageBox.Show(Window, RemovalPrompt, Text("确认卸载", "Confirm Uninstall"), MessageBoxButton.YesNo,
-            KeepData ? MessageBoxImage.Question : MessageBoxImage.Warning,
-            MessageBoxResult.No) == MessageBoxResult.Yes;
+    internal SetupDialog RemovalDialog() {
+        return SetupDialog.Confirm(Text("确认卸载", "Confirm Uninstall"), RemovalPrompt, English, !KeepData);
     }
+
+    internal bool ConfirmRemoval() { return RemovalDialog().Ask(Window); }
 }

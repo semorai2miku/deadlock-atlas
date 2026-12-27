@@ -3,7 +3,6 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Reflection;
-using System.Windows;
 
 [assembly: AssemblyTitle("Deadlock Atlas Uninstall")]
 
@@ -40,9 +39,9 @@ internal sealed class Uninstall {
                     WorkingDirectory = temp, UseShellExecute = false
                 })) return 0;
             } catch (Exception) {
-                MessageBox.Show(english ? "Could not start the uninstaller. Check your temporary folder." :
-                        "无法启动卸载向导，请检查临时目录。", english ? "Uninstall Deadlock Atlas" : "卸载异锁图鉴",
-                    MessageBoxButton.OK, MessageBoxImage.Error);
+                SetupDialog.ShowError(english ? "Uninstall Deadlock Atlas" : "卸载异锁图鉴",
+                    english ? "Could not start the uninstaller. Check your temporary folder." :
+                        "无法启动卸载向导，请检查临时目录。", english);
                 return 1;
             }
         }

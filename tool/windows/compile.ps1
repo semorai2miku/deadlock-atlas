@@ -22,7 +22,7 @@ $arguments = @(
     '/r:System.Xaml.dll',"/r:$framework\WPF\WindowsBase.dll",
     "/r:$framework\WPF\PresentationCore.dll","/r:$framework\WPF\PresentationFramework.dll",
     "/r:$framework\Accessibility.dll","$PSScriptRoot\ClientExit.cs","$PSScriptRoot\LegacyExit.cs",
-    "$PSScriptRoot\InstallPlan.cs","$PSScriptRoot\SetupView.cs",$versionFile
+    "$PSScriptRoot\InstallPlan.cs","$PSScriptRoot\SetupView.cs","$PSScriptRoot\SetupDialog.cs",$versionFile
 )
 if ($Entry -eq 'VerifySetup') {
     $arguments += '/define:VERIFY_SETUP',"$PSScriptRoot\VerifySetup.cs","$PSScriptRoot\Setup.cs"

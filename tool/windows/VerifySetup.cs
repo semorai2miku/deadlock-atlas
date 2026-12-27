@@ -153,7 +153,29 @@ internal static class VerifySetup {
         Console.WriteLine("Verified both languages, new and same-version installs, navigation, confirmation, data retention and four shortcut options.");
     }
 
+    private static void VerifyPrompt(SetupDialog dialog, string output, string name, bool english) {
+        Check(!dialog.Accept.IsDefault && dialog.Cancel.IsDefault && dialog.Cancel.IsCancel,
+            "Enter and Escape must dismiss a confirmation by default");
+        Check((string)dialog.Accept.Content == (english ? "_Yes" : "是(_Y)") &&
+            (string)dialog.Cancel.Content == (english ? "_No" : "否(_N)"), "Prompt button language");
+        var root = dialog.Root;
+        root.Measure(new Size(Double.PositiveInfinity, Double.PositiveInfinity));
+        root.Arrange(new Rect(root.DesiredSize));
+        root.UpdateLayout();
+        Check(root.DesiredSize.Height < 320 && dialog.Accept.ActualWidth >= 70, "Prompt layout");
+        WriteImage(root, root.DesiredSize, Path.Combine(output, name + (english ? "-en" : "") + ".png"), 1.5);
+    }
+
     private static void VerifyLanguages(string output, string folder) {
+        foreach (bool english in new[] { false, true }) {
+            var setup = new SetupView(false, english: english);
+            VerifyPrompt(setup.ExitDialog(), output, "setup-exit", english);
+            var removal = new SetupView(true, english: english);
+            Check(removal.KeepData, "Keep personal data in both languages");
+            VerifyPrompt(removal.RemovalDialog(), output, "uninstall-confirm", english);
+            removal.Find<CheckBox>("KeepData").IsChecked = false;
+            VerifyPrompt(removal.RemovalDialog(), output, "uninstall-confirm-delete", english);
+        }
         foreach (var locale in new[] { "zh-CN", "zh-TW", "en-US", "de-DE" }) {
             var language = new SetupLanguage(new System.Globalization.CultureInfo(locale));
             Check(language.English == !locale.StartsWith("zh"), "Default language " + locale);
@@ -200,9 +222,10 @@ internal static class VerifySetup {
         var product = new TestProduct();
         var remove = new Uninstall(product, () => true, true).View;
         Check(remove.RemovalPrompt.Contains("kept"), "English retention confirmation");
+        Render(remove, Path.Combine(output, "uninstall-en.png"), 1.5);
         remove.Find<CheckBox>("KeepData").IsChecked = false;
         Check(remove.RemovalPrompt.Contains("permanently"), "English deletion confirmation");
-        Render(remove, Path.Combine(output, "uninstall-en.png"), 1.5);
+        Render(remove, Path.Combine(output, "uninstall-delete-en.png"), 1.5);
         Click(remove.Primary);
         Check(remove.Page == Step.Finish && remove.Find<TextBlock>("Outcome").Text.Contains("removed") &&
             product.Cleanups == 1, "English uninstall");
