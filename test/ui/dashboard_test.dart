@@ -77,6 +77,20 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('清空首页后直接点选组件，保存后原位展示', (tester) async {
+    final prefs = MemoryPreferences();
+    await LocalLibrary(prefs).save(Library(dashboard: Dashboard([], [])));
+    await openAtlas(tester, preferences: prefs);
+    await _tap(tester, find.byTooltip('编辑首页'));
+    expect(find.byKey(const Key('add-home')), findsNothing);
+    await _tap(tester, find.byKey(const ValueKey('add-quickSearch')));
+    expect(find.byKey(const Key('add-home')), findsOneWidget);
+    await _tap(tester, find.byTooltip('保存布局'));
+    expect((await LocalLibrary(prefs).load()).dashboard.blocks, [
+      HomeBlock.quickSearch,
+    ]);
+  });
+
   testWidgets('添加常用英雄和快捷搜索后，滚轮可以从底部逐格向上返回个人概览', (tester) async {
     final prefs = MemoryPreferences();
     await LocalLibrary(prefs).save(const Library(linkedAccount: 42));
@@ -396,7 +410,7 @@ void main() {
     expect(find.textContaining('Sample patch'), findsWidgets);
     expect(find.textContaining('Steam 暂不可用'), findsOneWidget);
     expect(find.text('对照英文'), findsNothing);
-    expect(find.text('已保存在本机'), findsOneWidget);
+    expect(find.text('已保存在本机'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -406,8 +420,9 @@ void main() {
     desk.select(Section.updates);
     await tester.pumpAndSettle();
     expect(find.textContaining('预览内容'), findsWidgets);
-    expect(find.text('Game Update'), findsOneWidget);
+    expect(find.text('Game Update'), findsNothing);
     await _tap(tester, find.text('对照英文'));
+    expect(find.text('Game Update'), findsOneWidget);
     expect(find.textContaining('Sample patch'), findsWidgets);
     await _tap(tester, find.text('查看原文'));
     expect(find.text('无法打开浏览器'), findsOneWidget);

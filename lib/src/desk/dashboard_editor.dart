@@ -166,7 +166,7 @@ class _DashboardEditorState extends State<DashboardEditor>
                         },
                         icon: const Icon(Icons.restart_alt_rounded),
                       ),
-                      if (options.isNotEmpty)
+                      if (blocks.isNotEmpty && options.isNotEmpty)
                         PopupMenuButton<HomeBlock>(
                           key: const Key('add-home'),
                           tooltip: context.l10n.addWidget,
@@ -224,7 +224,23 @@ class _DashboardEditorState extends State<DashboardEditor>
                           Padding(
                             padding: const EdgeInsets.symmetric(vertical: 40),
                             child: editing
-                                ? Text(context.l10n.addWidgetHelp)
+                                ? Wrap(
+                                    alignment: WrapAlignment.center,
+                                    spacing: 8,
+                                    runSpacing: 8,
+                                    children: [
+                                      for (final block in options)
+                                        ActionChip(
+                                          key: ValueKey('add-${block.name}'),
+                                          avatar: const Icon(
+                                            Icons.add_rounded,
+                                            size: 16,
+                                          ),
+                                          label: Text(block.label(context)),
+                                          onPressed: () => _add(block),
+                                        ),
+                                    ],
+                                  )
                                 : FilledButton.icon(
                                     onPressed: _edit,
                                     icon: const Icon(Icons.add_rounded),

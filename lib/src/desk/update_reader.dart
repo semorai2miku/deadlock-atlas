@@ -2,7 +2,6 @@ import 'package:luma/luma_ui.dart';
 import 'package:luma/src/atlas/update_text.dart';
 import 'package:luma/src/atlas/updates.dart';
 import 'package:luma/src/desk/external_link.dart';
-import 'package:luma/src/desk/journal_controller.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/desk/widgets.dart';
 import 'package:luma/src/l10n/strings.dart';
@@ -60,7 +59,7 @@ class _UpdateReaderState extends State<UpdateReader> {
             itemCount: _lines.length + 1,
             itemBuilder: (context, i) {
               if (i == 0) {
-                return _header(context, current, entry, translation, book);
+                return _header(context, current, entry, translation);
               }
               final line = _lines[i - 1];
               return _Paragraph(line, hero: heroes[line.label ?? line.text]);
@@ -76,22 +75,12 @@ class _UpdateReaderState extends State<UpdateReader> {
     GameUpdate current,
     GameUpdate entry,
     GameUpdate? translation,
-    JournalController book,
   ) {
     final origin = current.published.toLocal();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(entry.title, style: context.type.headlineSmall),
-        if (translation != null && entry.chinese) ...[
-          const SizedBox(height: 5),
-          Text(
-            current.title,
-            style: context.type.bodyMedium?.copyWith(
-              color: context.colors.onSurfaceVariant,
-            ),
-          ),
-        ],
         const SizedBox(height: 9),
         Wrap(
           spacing: 12,
@@ -110,8 +99,6 @@ class _UpdateReaderState extends State<UpdateReader> {
                 color: context.colors.primary,
               ),
             ),
-            if (!book.storageError)
-              Text(context.l10n.savedLocally, style: context.type.bodySmall),
           ],
         ),
         const SizedBox(height: 7),

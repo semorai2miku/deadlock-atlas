@@ -18,6 +18,23 @@ class UpdatesPage extends StatefulWidget {
 class _UpdatesPageState extends State<UpdatesPage> {
   Uri? _selection;
   String _keyword = '';
+  Journal? _source;
+  List<GameUpdate> _filtered = const [];
+
+  List<GameUpdate> _records(Journal journal) {
+    if (_keyword.isEmpty) return journal.official;
+    if (_source == journal) return _filtered;
+    _source = journal;
+    // Match both translations without allocating a lowercase copy of each article.
+    final phrase = RegExp(RegExp.escape(_keyword), caseSensitive: false);
+    bool matches(GameUpdate? item) =>
+        item != null &&
+        (phrase.hasMatch(item.title) || phrase.hasMatch(item.text));
+    return _filtered = [
+      for (final entry in journal.official)
+        if (matches(entry) || matches(journal.translation(entry))) entry,
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -31,18 +48,7 @@ class _UpdatesPageState extends State<UpdatesPage> {
   Widget _page(BuildContext context, JournalController book) {
     final journal = book.journal;
     final all = journal.official;
-    bool matches(GameUpdate? item) =>
-        item != null &&
-        (item.title.toLowerCase().contains(_keyword) ||
-            item.text.toLowerCase().contains(_keyword));
-    final records = _keyword.isEmpty
-        ? all
-        : all
-              .where(
-                (entry) =>
-                    matches(entry) || matches(journal.translation(entry)),
-              )
-              .toList();
+    final records = _records(journal);
     final selected =
         records.where((r) => r.link == _selection).firstOrNull ??
         records.firstOrNull;
@@ -62,17 +68,24 @@ class _UpdatesPageState extends State<UpdatesPage> {
           decoration: InputDecoration(
             prefixIcon: Icon(Icons.search_rounded),
             hintText: context.l10n.newsSearch,
+            suffixText: _keyword.isEmpty
+                ? null
+                : context.l10n.newsCount(records.length),
             isDense: true,
           ),
-          onChanged: (value) => setState(() {
-            _keyword = value.trim().toLowerCase();
-            _selection = null;
-          }),
+          onChanged: (value) {
+            final query = value.trim();
+            if (query == _keyword) return;
+            setState(() {
+              _keyword = query;
+              _source = null;
+              _filtered = const [];
+              _selection = null;
+            });
+          },
         ),
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          child: _SyncLabel(book, count: records.length),
-        ),
+        const SizedBox(height: 12),
+        _SyncLabel(book),
         Expanded(
           child: selected == null
               ? Center(
@@ -139,14 +152,12 @@ class _UpdatesPageState extends State<UpdatesPage> {
 }
 
 class _SyncLabel extends StatelessWidget {
-  const _SyncLabel(this.book, {required this.count});
+  const _SyncLabel(this.book);
   final JournalController book;
-  final int count;
 
   @override
   Widget build(BuildContext context) {
     final status = <String>[
-      context.l10n.newsCount(count),
       if (book.storageError)
         context.l10n.storageError
       else if (book.checking)
@@ -158,11 +169,15 @@ class _SyncLabel extends StatelessWidget {
       else if (book.officialError != null)
         context.l10n.versionListError,
     ];
-    return Text(
-      status.join('  ·  '),
-      maxLines: 2,
-      overflow: TextOverflow.ellipsis,
-      style: context.type.bodySmall,
+    if (status.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Text(
+        status.single,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: context.type.bodySmall,
+      ),
     );
   }
 }
