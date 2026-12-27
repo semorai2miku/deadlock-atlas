@@ -4,7 +4,8 @@ param(
     [Parameter(Mandatory)] [string]$ReleaseDir,
     [Parameter(Mandatory)] [string]$RuntimeDir,
     [Parameter(Mandatory)] [string]$Version,
-    [Parameter(Mandatory)] [string]$Output
+    [Parameter(Mandatory)] [string]$Output,
+    [switch]$ForGitHubRelease
 )
 $ErrorActionPreference='Stop'
 $compiler=Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
@@ -20,8 +21,10 @@ foreach($file in @('msvcp140.dll','vcruntime140.dll','vcruntime140_1.dll')) {
 }
 Push-Location -LiteralPath $stage.FullName
 try {
-    # Portable copies are not registered products. Only the installed payload has an uninstaller.
-    [IO.Compression.ZipFile]::CreateFromDirectory($payload.FullName,(Join-Path $stage.FullName 'portable.zip'),[IO.Compression.CompressionLevel]::Optimal,$true)
+    # Only the registered copy gets an uninstaller, right next to the app.
+    if ($ForGitHubRelease) {
+        [IO.Compression.ZipFile]::CreateFromDirectory($payload.FullName,(Join-Path $stage.FullName 'portable.zip'),[IO.Compression.CompressionLevel]::Optimal,$true)
+    }
     & (Join-Path $PSScriptRoot 'compile.ps1') -Entry Uninstall -Version $Version -Destination (Join-Path $stage.FullName 'Uninstall.exe')
     Copy-Item -LiteralPath .\Uninstall.exe -Destination $payload.FullName
     $relative=@(Get-ChildItem -Path $payload.FullName -File -Recurse | Sort-Object FullName | ForEach-Object {
@@ -43,10 +46,10 @@ try {
     & .\Package.exe $Version $icon $payload.FullName
     if($LASTEXITCODE -ne 0){throw 'Failed to create MSI'}
     & (Join-Path $PSScriptRoot 'compile.ps1') -Entry Setup -Version $Version -Destination (Join-Path $stage.FullName 'Setup.exe') -Package (Join-Path $stage.FullName 'DeadlockAtlas.msi')
-    $prefix="Deadlock-Atlas-$Version-windows-x64"
-    Copy-Item -LiteralPath .\portable.zip -Destination (Join-Path $Output "$prefix.zip")
-    Copy-Item -LiteralPath .\DeadlockAtlas.msi -Destination (Join-Path $Output "$prefix.msi")
+    if ($ForGitHubRelease) {
+        Copy-Item -LiteralPath .\portable.zip -Destination (Join-Path $Output "Deadlock-Atlas-$Version-windows-x64.zip")
+        Write-Output "Prepared Windows archive for GitHub Release."
+    }
     Copy-Item -LiteralPath .\Setup.exe -Destination (Join-Path $Output 'Deadlock-Atlas-Setup-x64.exe')
-    Copy-Item -LiteralPath .\Uninstall.exe -Destination (Join-Path $Output 'Deadlock-Atlas-Uninstall-x64.exe')
-    Write-Output "Prepared Windows Installer and portable archive with $($relative.Count) files in $Output"
+    Write-Output "Prepared Setup with $($relative.Count) files including Uninstall.exe in $Output"
 } finally { Pop-Location }

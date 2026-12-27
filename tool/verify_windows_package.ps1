@@ -1,7 +1,7 @@
-# Check locally built MSI + ZIP payloads without installing or launching the app.
+# Check locally built Setup (and optional GitHub Release ZIP) without installing or launching the app.
 # Run on Windows after tool/package_windows.ps1 with trusted build inputs.
 [CmdletBinding()]
-param()
+param([switch] $ForGitHubRelease)
 $ErrorActionPreference = 'Stop'
 $project = Split-Path -Parent $PSScriptRoot
 $output = Join-Path $project 'build\installer'
@@ -11,19 +11,18 @@ $version = $exe.VersionInfo
 $semver = '{0}.{1}.{2}' -f $version.FileMajorPart, $version.FileMinorPart, $version.FileBuildPart
 $prefix = "Deadlock-Atlas-$semver-windows-x64"
 $zip = Join-Path $output "$prefix.zip"
-$msi = Join-Path $output "$prefix.msi"
+$stage = New-Item -ItemType Directory -Path (Join-Path $output ('verify-' + [guid]::NewGuid().ToString('N')))
+$msi = Join-Path $stage.FullName 'DeadlockAtlas.msi'
 $setup = Join-Path $output 'Deadlock-Atlas-Setup-x64.exe'
 
-$uninstaller = Join-Path $output 'Deadlock-Atlas-Uninstall-x64.exe'
 & (Join-Path $PSScriptRoot 'windows\preview.ps1')
 $wrapper = [Reflection.Assembly]::Load([IO.File]::ReadAllBytes($setup))
 if ($wrapper.GetName().Version.ToString(3) -ne $semver) { throw 'Setup version mismatch.' }
 $embedded = $wrapper.GetManifestResourceStream('AtlasInstaller')
 if (!$embedded) { throw 'Setup does not contain an MSI.' }
 try {
-    if ((Get-FileHash -InputStream $embedded).Hash -ne (Get-FileHash -LiteralPath $msi).Hash) {
-        throw 'The embedded MSI differs from the build output.'
-    }
+    $stream = [IO.File]::Open($msi, [IO.FileMode]::CreateNew)
+    try { $embedded.CopyTo($stream) } finally { $stream.Dispose() }
 } finally {
     $embedded.Dispose()
 }
@@ -74,15 +73,7 @@ if ($features.Main -ne '1' -or $features.DesktopLink -ne '2' -or $features.Start
 foreach ($step in 'RemoveShortcuts','RemoveFiles','RemoveFolders','RemoveRegistryValues','UnpublishFeatures','RegisterProduct') {
     if (!$steps[$step]) { throw "Missing installer action: $step" }
 }
-$launcher = [Reflection.Assembly]::Load([IO.File]::ReadAllBytes($uninstaller))
-$productMethod = $launcher.GetType('InstallPlan').GetMethod('ProductCode', [Reflection.BindingFlags]'NonPublic, Static')
-if ($launcher.GetName().Version.ToString(3) -ne $semver -or
-    $productMethod.Invoke($null, [object[]]@($semver)) -ne $properties.ProductCode) {
-    throw 'Uninstaller product code does not match the MSI.'
-}
-
 # Windows Installer /a creates an administrative image in a new build folder.
-$stage = New-Item -ItemType Directory -Path (Join-Path $output ('verify-' + [guid]::NewGuid().ToString('N')))
 $admin = New-Item -ItemType Directory -Path (Join-Path $stage.FullName '解包 验证')
 $log = Join-Path $stage.FullName 'admin.log'
 $arguments = @('/a', ('"{0}"' -f $msi), '/qn', '/norestart',
@@ -96,42 +87,48 @@ if ($process.ExitCode) { throw "MSI extraction failed ($($process.ExitCode)). In
 $apps = @(Get-ChildItem -LiteralPath $admin.FullName -Filter 'DeadlockAtlas.exe' -Recurse -File)
 if ($apps.Count -ne 1) { throw 'Expected exactly one app in the MSI.' }
 $installed = $apps[0].DirectoryName
-[IO.Compression.ZipFile]::ExtractToDirectory($zip, (Join-Path $stage.FullName 'zip'))
-$portable = Join-Path $stage.FullName 'zip\Deadlock Atlas'
-$guide = Join-Path $portable 'data\flutter_assets\assets\wiki\atlas.sqlite'
+$uninstaller = Join-Path $installed 'Uninstall.exe'
+$launcher = [Reflection.Assembly]::Load([IO.File]::ReadAllBytes($uninstaller))
+$productMethod = $launcher.GetType('InstallPlan').GetMethod('ProductCode', [Reflection.BindingFlags]'NonPublic, Static')
+if ($launcher.GetName().Version.ToString(3) -ne $semver -or
+    $productMethod.Invoke($null, [object[]]@($semver)) -ne $properties.ProductCode) {
+    throw 'Uninstaller product code does not match the MSI.'
+}
+
+$guide = Join-Path $installed 'data\flutter_assets\assets\wiki\atlas.sqlite'
 if ((Get-FileHash -LiteralPath $guide).Hash -ne (Get-FileHash -LiteralPath (Join-Path $project 'assets\wiki\atlas.sqlite')).Hash) {
     throw 'The packaged offline catalog differs from its reviewed copy.'
 }
-# An omitted DLL can be missing from both installers and still pass a diff.
-foreach ($dll in Get-ChildItem -LiteralPath $release -File -Filter '*.dll') {
-    if (-not (Test-Path -LiteralPath (Join-Path $portable $dll.Name) -PathType Leaf)) {
-        throw "Release library missing from the package: $($dll.Name)"
-    }
-}
-$files = @(Get-ChildItem -LiteralPath $portable -Recurse -File)
-$remove = Join-Path $installed 'Uninstall.exe'
-if ((Test-Path -LiteralPath (Join-Path $portable 'Uninstall.exe')) -or
-    (Get-FileHash -LiteralPath $remove).Hash -ne (Get-FileHash -LiteralPath $uninstaller).Hash) {
-    throw 'The uninstaller must be present only in the installed copy.'
-}
-if (($files.Count + 1) -ne @(Get-ChildItem -LiteralPath $installed -Recurse -File).Count) {
-    throw 'The packages have different file counts.'
-}
 $runtime = 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll'
+$files = @($exe) + @(Get-ChildItem -LiteralPath $release -Filter '*.dll' -File |
+    Where-Object { $_.Name -notin $runtime }) + @(Get-ChildItem -LiteralPath (Join-Path $release 'data') -Recurse -File)
 foreach ($file in $files) {
-    $relative = $file.FullName.Substring($portable.Length + 1)
-    $hash = (Get-FileHash -LiteralPath $file.FullName).Hash
-    if ((Get-FileHash -LiteralPath (Join-Path $installed $relative)).Hash -ne $hash) {
-        throw "MSI and ZIP differ for $relative."
-    }
-    if ($relative -notin $runtime -and (Get-FileHash -LiteralPath (Join-Path $release $relative)).Hash -ne $hash) {
+    $relative = $file.FullName.Substring($release.Length + 1)
+    if ((Get-FileHash -LiteralPath (Join-Path $installed $relative)).Hash -ne (Get-FileHash -LiteralPath $file.FullName).Hash) {
         throw "The packaged $relative differs from the Flutter release."
     }
 }
 foreach ($name in $runtime) {
-    if ((Get-AuthenticodeSignature -LiteralPath (Join-Path $portable $name)).Status -ne 'Valid') {
+    if ((Get-AuthenticodeSignature -LiteralPath (Join-Path $installed $name)).Status -ne 'Valid') {
         throw "Invalid runtime signature for $name."
     }
 }
-Write-Output "Verified $semver, embedded MSI, uninstall target, shortcut features, $($files.Count) portable files and x64 runtime signatures."
+$payload = @(Get-ChildItem -LiteralPath $installed -Recurse -File)
+if ($payload.Count -ne ($files.Count + $runtime.Count + 1)) { throw 'Unexpected files in Setup.' }
+if ($ForGitHubRelease) {
+    [IO.Compression.ZipFile]::ExtractToDirectory($zip, (Join-Path $stage.FullName 'zip'))
+    $portable = Join-Path $stage.FullName 'zip\Deadlock Atlas'
+    if (@(Get-ChildItem -LiteralPath $portable -Recurse -File).Count -ne ($payload.Count - 1)) {
+        throw 'The ZIP should contain all installed files except Uninstall.exe.'
+    }
+    foreach ($file in $payload) {
+        if ($file.FullName -eq $uninstaller) { continue }
+        $relative = $file.FullName.Substring($installed.Length + 1)
+        if ((Get-FileHash -LiteralPath (Join-Path $portable $relative)).Hash -ne (Get-FileHash -LiteralPath $file.FullName).Hash) {
+            throw "Setup and ZIP differ for $relative."
+        }
+    }
+    Write-Output "Verified GitHub Release ZIP."
+}
+Write-Output "Verified Setup $semver, embedded MSI, adjacent Uninstall.exe, shortcut features, $($payload.Count) files and x64 runtime signatures."
 Write-Output "Extracted files and log: $($stage.FullName)"

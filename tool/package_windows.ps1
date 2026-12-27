@@ -2,6 +2,7 @@
 [CmdletBinding()]
 param(
     [switch] $CheckOnly,
+    [switch] $ForGitHubRelease,
     [switch] $Native,
     [string] $Compiler,
     [string] $RuntimeDir
@@ -60,15 +61,16 @@ if ($databases.Count -ne 1 -or $databases[0].FullName -ne $guide -or
 }
 
 Write-Output "Windows x64 package inputs ready: $($version.ProductName) $($version.ProductVersion) ($numeric)"
+if (($Native -or $ForGitHubRelease) -and $Compiler) { throw 'The native build and Inno Setup are separate packaging channels.' }
 if ($CheckOnly) { return }
-if ($Native -and $Compiler) { throw 'Specify either -Native or an Inno Setup compiler.' }
 if (!$Compiler) {
     $output = New-Item -ItemType Directory -Path (Join-Path $project 'build\installer') -Force
     $semver = '{0}.{1}.{2}' -f $version.FileMajorPart, $version.FileMinorPart, $version.FileBuildPart
-    & (Join-Path $PSScriptRoot 'windows\build.ps1') -ReleaseDir $release -RuntimeDir $RuntimeDir -Version $semver -Output $output.FullName
+    & (Join-Path $PSScriptRoot 'windows\build.ps1') -ReleaseDir $release -RuntimeDir $RuntimeDir -Version $semver -Output $output.FullName -ForGitHubRelease:$ForGitHubRelease
     Assert-PackageFile (Join-Path $output.FullName 'Deadlock-Atlas-Setup-x64.exe')
-    Assert-PackageFile (Join-Path $output.FullName 'Deadlock-Atlas-Uninstall-x64.exe')
-    Assert-PackageFile (Join-Path $output.FullName "Deadlock-Atlas-$semver-windows-x64.zip")
+    if ($ForGitHubRelease) {
+        Assert-PackageFile (Join-Path $output.FullName "Deadlock-Atlas-$semver-windows-x64.zip")
+    }
     return
 }
 

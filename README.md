@@ -16,7 +16,7 @@
 
 ## 第一次使用
 
-1. 从开始菜单启动安装版，或完整解压免安装 ZIP 再打开 `DeadlockAtlas.exe`。程序依赖同目录的 DLL 和 `data`。
+1. 运行 Setup 完成安装，从开始菜单或安装目录启动 `DeadlockAtlas.exe`。
 2. 在[「我的」](docs/previews/atlas-connect.png)里选择「识别本机 Steam」，核对好友代码和 Steam ID 后确认关联。也可以手动填入好友代码、Steam ID 或数字主页链接。只在主动识别时读取当前 Windows 用户下 Steam 的 `ActiveUser` 数字值，不读取密码、令牌或登录文件。关联仅用于选择默认玩家，不能验证所有权。
 3. 在「首页 → 编辑首页」拖动卡片，松开后吸附到蓝框所在位置。按 `Ctrl+S` 保存，按 `Esc` 放弃修改。用 `Ctrl+B` 收展侧栏，用 `Ctrl+K` 临时查询玩家或比赛。在[通用设置](docs/previews/atlas-settings.png)选择关闭窗口时是否最小化，在[外观](docs/previews/atlas-appearance.png)中选择明暗、主题色、过渡动画和紧凑布局。
 
@@ -109,11 +109,13 @@ pwsh -File tool/package_windows.ps1
 pwsh -File tool/verify_windows_package.ps1
 ```
 
-在 `build/installer` 中生成 `Deadlock-Atlas-Setup-x64.exe`、内嵌 MSI、同版本卸载程序和免安装 ZIP。白色向导默认安装到 `%ProgramFiles%\Deadlock Atlas`，可修改[安装位置](docs/previews/atlas-setup-location.png)，分别选择[桌面和开始菜单快捷方式](docs/previews/atlas-setup-tasks.png)。点「安装」时请求管理员确认。旧的按用户安装版请先卸载。
+本地只交付 `build/installer/Deadlock-Atlas-Setup-x64.exe`。MSI 嵌入 Setup，安装后 `Uninstall.exe` 与 `DeadlockAtlas.exe` 在同一目录。白色向导默认安装到 `%ProgramFiles%\Deadlock Atlas`，可修改[安装位置](docs/previews/atlas-setup-location.png)，分别选择[桌面和开始菜单快捷方式](docs/previews/atlas-setup-tasks.png)。点「安装」时请求管理员确认。旧的按用户安装版请先卸载。
 
 从 Windows「已安装的应用」或安装目录的 `Uninstall.exe` 打开同一个[卸载向导](docs/previews/atlas-uninstall.png)。默认保留数据。取消勾选、单独确认并成功卸载后，才清理当前 Windows 用户的应用数据库。**同一用户的免安装版也使用这份数据**。升级和直接用 MSI 移除程序都保留数据。详见[卸载范围](docs/windows.md#安装与卸载)。
 
-[校验脚本](tool/verify_windows_package.ps1)执行向导导航与关闭事件测试，用临时文件验证卸载的数据保留选项。随后检查 Windows 卸载入口、管理提取的 MSI、ZIP、Flutter Release 文件、只读图鉴和运行库签名。验证不会安装应用或访问真实用户数据库。预览在 `build/installer/previews`，解压与日志在 `build/installer/verify-*`。正式发布前仍需要签名及实际安装、升级和卸载验证。
+[校验脚本](tool/verify_windows_package.ps1)执行向导导航与关闭事件测试，用临时文件验证卸载的数据保留选项。随后检查 Windows 卸载入口、直接从 Setup 提取的 MSI、Flutter Release 文件、只读图鉴和运行库签名。验证不会安装应用或访问真实用户数据库。预览在 `build/installer/previews`，解压与日志在 `build/installer/verify-*`。正式发布前仍需要签名及实际安装、升级和卸载验证。
+
+准备 GitHub Release 时，给打包和校验命令都追加 `-ForGitHubRelease`，额外生成并校验同版本 Windows ZIP。ZIP 不含卸载器。Android 等平台在完成适配、签名和验证后单独构建，再随同一版本发布。上述命令只生成本地文件。
 
 [Inno Setup 备用配置](tool/windows_setup.iss)使用另一套安装标识，不支持本向导的数据清理选项。默认构建无需 Inno Setup，两种渠道请勿混装。
 
