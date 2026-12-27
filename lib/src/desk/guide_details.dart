@@ -59,6 +59,7 @@ class GuideDetails extends StatefulWidget {
     required this.personal,
     this.newDraft = false,
     this.fromBookmark = false,
+    this.catalog,
     this.cached = false,
     this.credit,
     super.key,
@@ -67,6 +68,7 @@ class GuideDetails extends StatefulWidget {
   final bool personal;
   final bool newDraft;
   final bool fromBookmark;
+  final ItemCatalog? catalog;
   final bool cached;
   final GuideCredit? credit;
   @override
@@ -244,88 +246,89 @@ class _GuideDetailsState extends State<GuideDetails>
               ),
           ],
         ),
-        body: ReadingPage(
-          children: [
-            LumaPanel(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (editable)
-                    TextField(
-                      key: const Key('guide-name'),
-                      controller: _name,
-                      enabled: !_saving,
-                      style: context.type.titleMedium,
-                      onChanged: _markChanged,
-                      decoration: InputDecoration(
-                        labelText: context.l10n.buildName,
+        body: CustomScrollView(
+          key: const Key('guide-scroll'),
+          scrollCacheExtent: const ScrollCacheExtent.pixels(84),
+          slivers: [
+            SliverToBoxAdapter(
+              child: LumaPanel(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (editable)
+                      TextField(
+                        key: const Key('guide-name'),
+                        controller: _name,
+                        enabled: !_saving,
+                        style: context.type.titleMedium,
+                        onChanged: _markChanged,
+                        decoration: InputDecoration(
+                          labelText: context.l10n.buildName,
+                        ),
+                      )
+                    else
+                      SelectableText(
+                        entry.name,
+                        style: context.type.titleLarge,
                       ),
-                    )
-                  else
-                    SelectableText(entry.name, style: context.type.titleLarge),
-                  if (widget.cached)
-                    Text(
-                      context.l10n.cachedOriginal,
-                      style: context.type.bodySmall,
-                    ),
-                  if (entry.id > 0) ...[
-                    const SizedBox(height: 6),
-                    if (entry.author case final author?) ...[
-                      if (editable)
-                        Text(
-                          context.l10n.guideOriginalAuthor,
-                          style: context.type.labelMedium,
-                        ),
-                      if (widget.credit?.rank != null &&
-                          widget.credit?.name != null)
-                        GuideByline(entry.hero, author, widget.credit)
-                      else
-                        GuideAuthors(
-                          {author},
-                          builder: (data) =>
-                              GuideByline(entry.hero, author, data[author]),
-                        ),
+                    if (widget.cached)
+                      Text(
+                        context.l10n.cachedOriginal,
+                        style: context.type.bodySmall,
+                      ),
+                    if (entry.id > 0) ...[
+                      const SizedBox(height: 6),
+                      if (entry.author case final author?) ...[
+                        if (editable)
+                          Text(
+                            context.l10n.guideOriginalAuthor,
+                            style: context.type.labelMedium,
+                          ),
+                        if (widget.credit?.rank != null &&
+                            widget.credit?.name != null)
+                          GuideByline(entry.hero, author, widget.credit)
+                        else
+                          GuideAuthors(
+                            {author},
+                            builder: (data) =>
+                                GuideByline(entry.hero, author, data[author]),
+                          ),
+                      ],
+                      GuideIdButton(entry.id, original: editable),
                     ],
-                    GuideIdButton(entry.id, original: editable),
-                  ],
-                  if (editable) ...[
-                    const SizedBox(height: 16),
-                    TextField(
-                      key: const Key('guide-note'),
-                      controller: _note,
-                      maxLines: 5,
-                      minLines: 2,
-                      enabled: !_saving,
-                      onChanged: _markChanged,
-                      decoration: InputDecoration(
-                        labelText: context.l10n.myNotes,
+                    if (editable) ...[
+                      const SizedBox(height: 16),
+                      TextField(
+                        key: const Key('guide-note'),
+                        controller: _note,
+                        maxLines: 5,
+                        minLines: 2,
+                        enabled: !_saving,
+                        onChanged: _markChanged,
+                        decoration: InputDecoration(
+                          labelText: context.l10n.myNotes,
+                        ),
                       ),
-                    ),
-                  ] else if (entry.note.isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    SelectableText(entry.note),
+                    ] else if (entry.note.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      SelectableText(entry.note),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
-            SizedBox(height: context.luma.gap),
-            QueryView<ItemCatalog>(
-              query: desk.api.items(),
-              builder: (context, data, _) => _sections(context, data.value),
-              fallback: (context, error, retry) => Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (error == null)
-                    const LinearProgressIndicator()
-                  else
-                    TextButton(
-                      onPressed: retry,
-                      child: Text(context.l10n.itemsMissing),
-                    ),
-                  _sections(context, null),
-                ],
+            SliverToBoxAdapter(child: SizedBox(height: context.luma.gap)),
+            if (widget.catalog case final catalog?)
+              _sections(context, catalog)
+            else
+              QueryView<ItemCatalog>(
+                query: desk.api.items(),
+                builder: (context, data, _) => _sections(context, data.value),
+                fallback: (context, error, retry) => error == null
+                    ? const SliverToBoxAdapter(child: LinearProgressIndicator())
+                    : _sections(context, null, retry: retry),
               ),
-            ),
+            const SliverToBoxAdapter(child: SizedBox(height: 26)),
           ],
         ),
       ),
@@ -429,12 +432,18 @@ class _GuideDetailsState extends State<GuideDetails>
     _edit(() => items.insert(index + offset, items.removeAt(index)));
   }
 
-  Widget _sections(BuildContext context, ItemCatalog? catalog) {
+  Widget _sections(
+    BuildContext context,
+    ItemCatalog? catalog, {
+    VoidCallback? retry,
+  }) {
     final desk = AtlasScope.of(context);
     final editable = widget.personal;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    // 分组在进入视口时才构建装备与操作控件，离屏后由编辑状态保存内容。
+    return SliverList.list(
       children: [
+        if (retry != null)
+          TextButton(onPressed: retry, child: Text(context.l10n.itemsMissing)),
         if (editable)
           Padding(
             padding: EdgeInsets.only(bottom: context.luma.gap),
@@ -583,6 +592,30 @@ class _GuideDetailsState extends State<GuideDetails>
     final id = items[i];
     final item = catalog?.byId[id];
     final editable = widget.personal;
+    Widget action(
+      String label,
+      IconData icon,
+      VoidCallback? onPressed, {
+      double size = 21,
+    }) {
+      final child = SizedBox(
+        width: 36,
+        height: 44,
+        child: Icon(
+          icon,
+          size: size,
+          color: onPressed == null
+              ? context.colors.onSurface.withValues(alpha: .3)
+              : context.colors.onSurfaceVariant,
+        ),
+      );
+      if (onPressed == null) return child;
+      return Tooltip(
+        message: label,
+        child: InkResponse(radius: 18, onTap: onPressed, child: child),
+      );
+    }
+
     return Material(
       color: context.luma.inset,
       borderRadius: BorderRadius.circular(12),
@@ -590,10 +623,10 @@ class _GuideDetailsState extends State<GuideDetails>
         mainAxisSize: MainAxisSize.min,
         children: [
           if (editable)
-            IconButton(
-              tooltip: context.l10n.buyEarlier,
-              icon: const Icon(Icons.chevron_left),
-              onPressed: _saving || i == 0 ? null : () => _move(items, i, -1),
+            action(
+              context.l10n.buyEarlier,
+              Icons.chevron_left,
+              _saving || i == 0 ? null : () => _move(items, i, -1),
             ),
           Expanded(
             child: InkWell(
@@ -626,18 +659,19 @@ class _GuideDetailsState extends State<GuideDetails>
             ),
           ),
           if (editable)
-            IconButton(
-              tooltip: context.l10n.buyLater,
-              icon: const Icon(Icons.chevron_right),
-              onPressed: _saving || i + 1 == items.length
+            action(
+              context.l10n.buyLater,
+              Icons.chevron_right,
+              _saving || i + 1 == items.length
                   ? null
                   : () => _move(items, i, 1),
             ),
           if (editable)
-            IconButton(
-              tooltip: context.l10n.removeItem,
-              icon: const Icon(Icons.close_rounded, size: 17),
-              onPressed: _saving ? null : () => _edit(() => items.removeAt(i)),
+            action(
+              context.l10n.removeItem,
+              Icons.close_rounded,
+              _saving ? null : () => _edit(() => items.removeAt(i)),
+              size: 17,
             ),
         ],
       ),

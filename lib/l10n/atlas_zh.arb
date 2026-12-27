@@ -1144,17 +1144,6 @@
   "equipment": "装备",
   "buyEarlier": "提前购买",
   "buyLater": "延后购买",
-  "savedMeta": "{hero}  ·  {count} 组装备",
-  "@savedMeta": {
-    "placeholders": {
-      "hero": {
-        "type": "Object"
-      },
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "refreshNews": "检查公告更新",
   "newsSearch": "搜索公告标题和中英文正文",
   "noSearchResults": "没有找到相关内容",

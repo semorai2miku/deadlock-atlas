@@ -26,6 +26,7 @@ import 'package:luma/src/desk/item_board.dart';
 import 'package:luma/src/desk/journal_controller.dart';
 import 'package:luma/src/desk/loadout_playback.dart';
 import 'package:luma/src/desk/state.dart';
+import 'package:luma/src/desk/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../test/support/sample_feeds.dart';
@@ -276,17 +277,23 @@ Future<void> _editorOpen(AtlasState state) async {
       _measurements['${phase}FirstFrameMs'] = watch.elapsedMilliseconds;
       await _wait(480);
       final input = _widget<TextField>(const Key('guide-name'));
-      if (input.controller?.text != 'Workshop')
+      if (input.controller?.text != 'Workshop') {
         throw StateError('Missing saved guide');
+      }
       final route = _element((w) => w.key == const Key('guide-name'));
-      var controls = 0;
+      var controls = 0, items = 0;
       void count(Element element) {
         if (element.widget is IconButton) controls++;
+        if (element.widget is ItemIcon) items++;
         element.visitChildren(count);
       }
 
       count(_element((w) => w is GuideDetails && w.personal));
       _measurements['${phase}Buttons'] = controls;
+      _measurements['${phase}Gear'] = items;
+      if (items == 0 || items >= 120) {
+        throw StateError('Invalid editor viewport');
+      }
       Navigator.of(route).pop();
       await _wait(240);
     });

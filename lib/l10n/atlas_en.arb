@@ -498,7 +498,6 @@
   "equipment": "Items",
   "buyEarlier": "Buy earlier",
   "buyLater": "Buy later",
-  "savedMeta": "{hero}  ·  {count, plural, =1{1 group} other{{count} groups}}",
   "refreshNews": "Refresh patch notes",
   "newsSearch": "Search titles and notes in English or Chinese",
   "noSearchResults": "No results",

@@ -94,6 +94,82 @@ void main() {
     );
   });
 
+  testWidgets('收藏按英雄分组并单独筛选，切换原方案和副本后保留筛选', (tester) async {
+    final desk = await openAtlas(tester);
+    desk.showBuilds(1);
+    await tester.pumpAndSettle();
+    await desk.change(
+      (v) => v
+          .bookmark(original)
+          .bookmark(const SavedGuide(2, 2, 'Other', '', []))
+          .bookmark(const SavedGuide(1, 3, 'Most recent', '', []))
+          .put(personal)
+          .put(const SavedGuide(2, 4, 'Hero 2', '', [])),
+    );
+    desk.showSavedGuides();
+    await tester.pumpAndSettle();
+    expect(key('saved-heading-1'), findsOneWidget);
+    expect(key('saved-heading-2'), findsOneWidget);
+    double top(String id) => tester.getTopLeft(key(id)).dy;
+    expect(top('stored-false-1-3'), lessThan(top('stored-false-1-1')));
+    expect(top('stored-false-1-1'), lessThan(top('saved-heading-2')));
+    await tap(tester, key('saved-hero'));
+    await tap(tester, key('hero-option-2'));
+    expect(key('stored-false-2-2'), findsOneWidget);
+    expect(key('stored-false-1-3'), findsNothing);
+    await tap(tester, key('saved-copies'));
+    expect(key('stored-true-2-4'), findsOneWidget);
+    expect(key('stored-true-1-1'), findsNothing);
+    await tap(tester, key('stored-true-2-4'));
+    await tap(tester, find.byTooltip('返回'));
+    expect(key('stored-true-2-4'), findsOneWidget);
+    expect(key('stored-true-1-1'), findsNothing);
+    expect(desk.selectedHero, 1);
+    await tap(tester, key('saved-hero'));
+    await tap(tester, key('hero-option-null'));
+    expect(key('stored-true-1-1'), findsOneWidget);
+    await tap(tester, key('back-to-community'));
+    expect(desk.selectedHero, 1);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('大型出装只构建邻近分组，滚动到末尾再返回保留修改', (tester) async {
+    final desk = await openAtlas(tester);
+    final heavy = SavedGuide(1, -74, 'Workshop', '', [
+      for (var i = 0; i < 16; i++)
+        GuideSection('Group $i', List.filled(10, 2), ''),
+    ]);
+    await desk.change((v) => v.put(heavy));
+    desk.showSavedGuides();
+    await tester.pumpAndSettle();
+    await tap(tester, key('stored-true-1--74'));
+    final scroll = find
+        .descendant(of: key('guide-scroll'), matching: find.byType(Scrollable))
+        .first;
+    expect(key('equipment-section-0'), findsOneWidget);
+    expect(key('equipment-section-15'), findsNothing);
+    await tester.enterText(key('guide-note'), 'Test note');
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      key('equipment-section-15'),
+      470,
+      scrollable: scroll,
+    );
+    await tester.pumpAndSettle();
+    expect(key('equipment-section-0'), findsNothing);
+    await tap(tester, key('skill-step-1'));
+    tester.state<ScrollableState>(scroll).position.jumpTo(0);
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<TextField>(key('guide-note')).controller!.text,
+      'Test note',
+    );
+    await tap(tester, find.text('保存修改'));
+    expect(desk.library.guides.single.steps, hasLength(1));
+    expect(desk.library.guides.single.note, 'Test note');
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('第四页进入收藏再返回，保留页码、列表位置与搜索框，原列表不重新请求', (tester) async {
     final service = _Builds();
     final desk = await openAtlas(tester, sample: service);

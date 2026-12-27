@@ -23,6 +23,18 @@ class _Drafts implements DraftGateway {
 
 Finder _key(String value) => find.byKey(Key(value));
 Future<void> _tap(WidgetTester tester, Finder target) async {
+  if (target.evaluate().isEmpty && _key('guide-scroll').evaluate().isNotEmpty) {
+    await tester.scrollUntilVisible(
+      target,
+      280,
+      scrollable: find
+          .descendant(
+            of: _key('guide-scroll'),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+  }
   if (target.hitTestable().evaluate().isEmpty) {
     await Scrollable.ensureVisible(tester.element(target), alignment: .5);
   }

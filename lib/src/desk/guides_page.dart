@@ -103,6 +103,7 @@ class _SavedGuides extends StatefulWidget {
 
 class _SavedGuidesState extends State<_SavedGuides> {
   bool? _showSaved;
+  int? _hero;
 
   @override
   Widget build(BuildContext context) {
@@ -110,7 +111,15 @@ class _SavedGuidesState extends State<_SavedGuides> {
     final library = desk.library;
     final personal =
         _showSaved ?? (library.bookmarks.isEmpty && library.guides.isNotEmpty);
-    final entries = personal ? library.guides : library.bookmarks;
+    final ids = {
+      for (final guide in library.bookmarks) guide.hero,
+      for (final guide in library.guides) guide.hero,
+    }.toList()..sort((a, b) => desk.heroName(a).compareTo(desk.heroName(b)));
+    final selected = ids.contains(_hero) ? _hero : null;
+    bool matches(SavedGuide g) => selected == null || g.hero == selected;
+    final originals = library.bookmarks.where(matches).toList();
+    final copies = library.guides.where(matches).toList();
+    final entries = personal ? copies : originals;
     void back() => desk.showBuilds(desk.selectedHero);
     final t = context.l10n;
     return Column(
@@ -144,20 +153,19 @@ class _SavedGuidesState extends State<_SavedGuides> {
         Wrap(
           spacing: 8,
           runSpacing: 6,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
+            if (ids.isNotEmpty)
+              HeroChoice(
+                key: const Key('saved-hero'),
+                value: selected,
+                ids: ids,
+                includeAll: true,
+                onChanged: (hero) => setState(() => _hero = hero),
+              ),
             for (final (isCopy, label, count, icon) in [
-              (
-                false,
-                t.bookmarks,
-                library.bookmarks.length,
-                Icons.star_rounded,
-              ),
-              (
-                true,
-                t.localCopies,
-                library.guides.length,
-                Icons.file_copy_outlined,
-              ),
+              (false, t.bookmarks, originals.length, Icons.star_rounded),
+              (true, t.localCopies, copies.length, Icons.file_copy_outlined),
             ])
               ChoiceChip(
                 key: ValueKey(isCopy ? 'saved-copies' : 'saved-originals'),
@@ -191,8 +199,9 @@ class _SavedGuidesState extends State<_SavedGuides> {
               : QueryView<ItemCatalog>(
                   query: desk.api.items(),
                   builder: (_, data, _) =>
-                      _list(desk, entries, data.value, personal),
-                  fallback: (_, _, _) => _list(desk, entries, null, personal),
+                      _list(desk, entries, data.value, personal, selected),
+                  fallback: (_, _, _) =>
+                      _list(desk, entries, null, personal, selected),
                 ),
         ),
       ],
@@ -204,88 +213,135 @@ class _SavedGuidesState extends State<_SavedGuides> {
     List<SavedGuide> guides,
     ItemCatalog? catalog,
     bool personal,
-  ) => ListView.separated(
-    key: PageStorageKey(personal ? 'local-guides' : 'bookmarks'),
-    itemCount: guides.length,
-    padding: const EdgeInsets.only(bottom: 18),
-    separatorBuilder: (_, _) => const SizedBox(height: 10),
-    itemBuilder: (context, i) {
-      final guide = guides[i];
-      final gear = {
-        for (final optional in [false, true])
-          optional: guide.sections
-              .where((s) => s.optional == optional)
-              .expand((s) => s.items)
-              .toSet()
-              .take(8),
-      };
-      return LumaPanel(
-        padding: EdgeInsets.zero,
-        child: InkWell(
-          key: ValueKey('stored-$personal-${guide.hero}-${guide.id}'),
-          onTap: () => pushPage(
-            context,
-            personal
-                ? GuideDetails(guide, personal: true)
-                : OriginalGuide(guide),
-          ),
-          child: Padding(
-            padding: EdgeInsets.all(context.luma.padding),
-            child: Row(
-              children: [
-                HeroIcon(guide.hero, size: 48),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        guide.name,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: context.type.titleMedium,
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        context.l10n.savedMeta(
-                          desk.heroName(guide.hero),
-                          guide.sections.length,
-                        ),
-                        style: context.type.bodySmall,
-                      ),
-                      if (catalog != null)
-                        for (final MapEntry(key: optional, value: ids)
-                            in gear.entries)
-                          if (ids.isNotEmpty) ...[
-                            const SizedBox(height: 10),
-                            Wrap(
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              spacing: 5,
-                              runSpacing: 5,
-                              children: [
-                                EquipmentKindBadge(optional, small: true),
-                                for (final id in ids)
-                                  Tooltip(
-                                    message: catalog.byId[id]?.name ?? '#$id',
-                                    child: ItemIcon(
-                                      catalog.byId[id],
-                                      size: 32,
-                                      radius: 8,
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ],
-                    ],
+    int? selected,
+  ) {
+    final groups = <int, List<SavedGuide>>{};
+    for (final guide in guides) {
+      (groups[guide.hero] ??= []).add(guide);
+    }
+    // 分类按最近收藏或修改排序，组内保留用户原有顺序。
+    final rows = [
+      for (final group in groups.values)
+        for (final (i, guide) in group.indexed)
+          (guide: guide, count: i == 0 ? group.length : null),
+    ];
+    return ListView.separated(
+      key: PageStorageKey((personal, selected)),
+      itemCount: rows.length,
+      padding: const EdgeInsets.only(bottom: 18),
+      separatorBuilder: (_, _) => const SizedBox(height: 10),
+      itemBuilder: (context, i) {
+        final row = rows[i];
+        final guide = row.guide;
+        final card = _guideCard(context, guide, personal, catalog);
+        final count = row.count;
+        if (count == null || selected != null) return card;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              key: ValueKey('saved-heading-${guide.hero}'),
+              padding: EdgeInsets.only(top: i == 0 ? 0 : 10, bottom: 10),
+              child: Row(
+                children: [
+                  HeroIcon(guide.hero, size: 32),
+                  const SizedBox(width: 10),
+                  Flexible(
+                    child: Text(
+                      desk.heroName(guide.hero),
+                      style: context.type.titleMedium,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
-                ),
-                if (!personal) BookmarkBuild(guide),
-                const Icon(Icons.chevron_right_rounded),
-              ],
+                  const SizedBox(width: 8),
+                  Text(
+                    '$count',
+                    style: context.type.labelLarge?.copyWith(
+                      color: context.colors.primary,
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  const Expanded(child: Divider()),
+                ],
+              ),
             ),
+            card,
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _guideCard(
+    BuildContext context,
+    SavedGuide guide,
+    bool personal,
+    ItemCatalog? catalog,
+  ) {
+    final gear = {
+      for (final optional in [false, true])
+        optional: guide.sections
+            .where((s) => s.optional == optional)
+            .expand((s) => s.items)
+            .toSet()
+            .take(8),
+    };
+    return LumaPanel(
+      padding: EdgeInsets.zero,
+      child: InkWell(
+        key: ValueKey('stored-$personal-${guide.hero}-${guide.id}'),
+        onTap: () => pushPage(
+          context,
+          personal
+              ? GuideDetails(guide, personal: true, catalog: catalog)
+              : OriginalGuide(guide),
+        ),
+        child: Padding(
+          padding: EdgeInsets.all(context.luma.padding),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      guide.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.type.titleMedium,
+                    ),
+                    if (catalog != null)
+                      for (final MapEntry(key: optional, value: ids)
+                          in gear.entries)
+                        if (ids.isNotEmpty) ...[
+                          const SizedBox(height: 10),
+                          Wrap(
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 5,
+                            runSpacing: 5,
+                            children: [
+                              EquipmentKindBadge(optional, small: true),
+                              for (final id in ids)
+                                Tooltip(
+                                  message: catalog.byId[id]?.name ?? '#$id',
+                                  child: ItemIcon(
+                                    catalog.byId[id],
+                                    size: 32,
+                                    radius: 8,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ],
+                  ],
+                ),
+              ),
+              if (!personal) BookmarkBuild(guide),
+              const Icon(Icons.chevron_right_rounded),
+            ],
           ),
         ),
-      );
-    },
-  );
+      ),
+    );
+  }
 }
