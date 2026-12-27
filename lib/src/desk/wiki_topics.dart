@@ -218,7 +218,16 @@ class _Article extends StatelessWidget {
                         ),
                       ),
                     ),
-                    WikiSourceButton.multiple(topic.sources),
+                    WikiSourceButton.multiple(
+                      topic.sources,
+                      labels: topic.id == 'melee'
+                          ? {
+                              'Melee Attack': context.l10n.wikiMeleeAttack,
+                              'Melee Damage': context.l10n.wikiMeleeDamage,
+                              'Billy': context.l10n.wikiMeleeBilly,
+                            }
+                          : const {},
+                    ),
                   ],
                 ),
                 const SizedBox(height: 12),

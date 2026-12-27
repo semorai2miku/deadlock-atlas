@@ -91,6 +91,12 @@ void main() {
     await tester.enterText(key('wiki-topic-search'), 'PARRY');
     await ready(tester);
     expect(tester.widget<Text>(title).data, '近战与招架');
+    await tester.tap(find.byTooltip('资料与许可'));
+    await ready(tester);
+    expect(find.text('比利 · 轻击与装填'), findsOneWidget);
+    expect(find.text('Billy'), findsNothing);
+    await tester.tap(find.text('关闭'));
+    await ready(tester);
     await tap(tester, 'wiki-map');
     expect(tester.widget<Text>(title).data, '中首领与复活水晶');
     await tester.tap(find.byTooltip('资料与许可'));

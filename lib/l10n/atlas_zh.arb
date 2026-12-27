@@ -1541,5 +1541,8 @@
   "wikiCurrent": "已是最新资料",
   "wikiFailed": "暂时无法更新 WIKI",
   "wikiNavigation": "选择主题",
-  "allHeroesLabel": "全部英雄"
+  "allHeroesLabel": "全部英雄",
+  "wikiMeleeBilly": "比利 · 轻击与装填",
+  "wikiMeleeAttack": "轻击、重击与招架",
+  "wikiMeleeDamage": "近战伤害"
 }

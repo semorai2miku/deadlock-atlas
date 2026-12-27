@@ -691,5 +691,8 @@
   "wikiCurrent": "WIKI is up to date",
   "wikiFailed": "Could not update WIKI",
   "wikiNavigation": "Choose a topic",
-  "allHeroesLabel": "All heroes"
+  "allHeroesLabel": "All heroes",
+  "wikiMeleeBilly": "Billy · Light melee and reloading",
+  "wikiMeleeAttack": "Light attacks, heavy attacks and parries",
+  "wikiMeleeDamage": "Melee damage"
 }
