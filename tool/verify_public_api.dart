@@ -28,6 +28,8 @@ import 'package:luma/src/desk/journal_controller.dart';
 import 'package:luma/storage.dart';
 
 void main() {
+  late LumaDatabase db;
+  late DioDocumentClient http;
   late ResourceCache cache;
   late DeadlockApi api;
   late JournalController book;
@@ -36,8 +38,8 @@ void main() {
   Future<T> read<T>(QuerySource<T> query) async =>
       (await query.open().last).value;
   setUp(() {
-    final db = LumaDatabase(NativeDatabase.memory());
-    final http = DioDocumentClient();
+    db = LumaDatabase(NativeDatabase.memory());
+    http = DioDocumentClient();
     final thumbnails = ThumbnailClient(GameDocuments(http));
     cache = ResourceCache(DriftDocuments(db), thumbnails);
     api = DeadlockApi(cache);
@@ -294,10 +296,6 @@ void main() {
       'atlas-public-wiki-',
     );
     addTearDown(() => directory.delete(recursive: true));
-    final http = DioDocumentClient();
-    addTearDown(http.close);
-    final db = LumaDatabase(NativeDatabase.memory());
-    addTearDown(db.close);
     final shelf = WikiShelf(() async => directory);
     final responses = <bool>[];
     final checks = WikiSync(shelf, DriftPreferences(db), (
@@ -328,8 +326,6 @@ void main() {
   }, timeout: const Timeout(Duration(minutes: 2)));
 
   test('GitHub 正式发布检查', () async {
-    final http = DioDocumentClient();
-    addTearDown(http.close);
     final release = await ReleaseFeed(http, redirect: http.redirect).check();
     const expected = String.fromEnvironment('ATLAS_RELEASE');
     if (expected.isNotEmpty) expect(release?.tag, expected);
@@ -338,6 +334,12 @@ void main() {
       return;
     }
     expect(Project.allows(release.page), isTrue);
+    if (expected.isNotEmpty && release.files.isNotEmpty) {
+      expect(release.files, unorderedEquals(ReleaseFile.values));
+      for (final file in release.files) {
+        expect(Project.allows(release.download(file)), isTrue);
+      }
+    }
     debugPrint(
       '正式版 ${release.tag} · ${release.files.map((file) => file.name(release.version)).join(' / ')}',
     );
