@@ -67,8 +67,8 @@ Future<void> recordDashboard(WidgetTester tester, GlobalKey boundary) async {
       await tester.pump(const Duration(milliseconds: frameMs));
       await capture(hold: n == settling ? 550 : frameMs);
     }
-    expect(tester.getCenter(recent), to);
-    expect(tester.getCenter(leaders), from);
+    expect(tester.getCenter(recent), Offset(to.dx, from.dy));
+    expect(tester.getCenter(leaders), Offset(from.dx, to.dy));
     expect(tester.takeException(), isNull);
   }
   final file = File('build/atlas-previews/dashboard-motion.png');

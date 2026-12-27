@@ -18,6 +18,39 @@ Future<void> edit(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('浏览、编辑、保存共用实际卡片和滚动位置，不重新查询', (tester) async {
+    final prefs = MemoryPreferences();
+    final feeds = SampleFeeds();
+    await LocalLibrary(prefs).save(const Library(linkedAccount: 42));
+    await openAtlas(
+      tester,
+      preferences: prefs,
+      sample: feeds,
+      size: const Size(1180, 556),
+    );
+    final scroll = tester
+        .widget<SingleChildScrollView>(
+          find.byKey(const Key('dashboard-scroll')),
+        )
+        .controller!;
+    scroll.jumpTo(206);
+    await tester.pumpAndSettle();
+    final recent = find.byKey(const ValueKey('home-recent'));
+    final element = tester.element(recent);
+    final before = tester.getRect(recent);
+    final calls = feeds.requests.length;
+    final offset = scroll.offset;
+    await edit(tester);
+    expect(tester.element(recent), same(element));
+    expect(tester.getRect(recent), before);
+    expect(scroll.offset, offset);
+    await tester.tap(find.byTooltip('保存布局'));
+    await tester.pumpAndSettle();
+    expect(tester.element(recent), same(element));
+    expect(tester.getRect(recent), before);
+    expect(scroll.offset, offset);
+    expect(feeds.requests, hasLength(calls));
+  });
   testWidgets('直接抓卡片跨列会显示吸附框、其余卡片平滑让位，松开后才提交草稿', (tester) async {
     final prefs = MemoryPreferences();
     final feeds = SampleFeeds();
@@ -26,7 +59,7 @@ void main() {
     await edit(tester);
     final left = card(HomeBlock.recent), right = card(HomeBlock.leaders);
     final a = tester.getCenter(left), b = tester.getCenter(right);
-    expect(a.dy, b.dy);
+    expect(tester.getTopLeft(left).dy, tester.getTopLeft(right).dy);
     final count = feeds.requests.length;
     final drag = await tester.startGesture(a, kind: PointerDeviceKind.mouse);
     await drag.moveBy(const Offset(23, 0));
@@ -38,15 +71,15 @@ void main() {
     await tester.pump(const Duration(milliseconds: 74));
     expect(tester.getCenter(right).dx, inExclusiveRange(a.dx, b.dx));
     await tester.pump(const Duration(milliseconds: 200));
-    expect(tester.getCenter(slot), b);
+    expect(tester.getCenter(slot), Offset(b.dx, a.dy));
     await drag.up();
     await tester.pumpAndSettle();
     expect(slot, findsNothing);
-    expect(tester.getCenter(left), b);
-    expect(tester.getCenter(right), a);
+    expect(tester.getCenter(left), Offset(b.dx, a.dy));
+    expect(tester.getCenter(right), Offset(a.dx, b.dy));
     expect(desk.library.dashboard.blocks[1], HomeBlock.recent);
     expect(feeds.requests, hasLength(count));
-    await tester.tap(find.text('保存布局'));
+    await tester.tap(find.byTooltip('保存布局'));
     await tester.pumpAndSettle();
     final stored = await LocalLibrary(prefs).load();
     expect(stored.dashboard.blocks[1], HomeBlock.leaders);
@@ -57,7 +90,7 @@ void main() {
     final desk = await openAtlas(tester, size: const Size(510, 600));
     await edit(tester);
     final top = card(HomeBlock.profile);
-    final viewport = tester.getRect(find.byKey(const Key('editor-scroll')));
+    final viewport = tester.getRect(find.byKey(const Key('dashboard-scroll')));
     final initial = tester.getCenter(top);
     final drag = await tester.startGesture(
       initial,
@@ -68,7 +101,9 @@ void main() {
     await drag.moveTo(Offset(initial.dx, viewport.bottom - 3));
     await tester.pump();
     final scroll = tester
-        .widget<SingleChildScrollView>(find.byKey(const Key('editor-scroll')))
+        .widget<SingleChildScrollView>(
+          find.byKey(const Key('dashboard-scroll')),
+        )
         .controller!;
     final offset = scroll.offset;
     for (var i = 0; i < 18; i++) {
@@ -105,7 +140,7 @@ void main() {
     );
     tester.view.physicalSize = const Size(360, 410);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('保存布局'));
+    await tester.tap(find.byTooltip('保存布局'));
     await tester.pumpAndSettle();
     expect(desk.library.dashboard.blocks[2], HomeBlock.profile);
     expect(tester.takeException(), isNull);
@@ -113,9 +148,13 @@ void main() {
   testWidgets('窄窗打开编辑时支持 Ctrl S，新增的卡片会滚到可见区域', (tester) async {
     final desk = await openAtlas(tester, size: const Size(365, 505));
     await edit(tester);
+    await tester.tap(find.byKey(const Key('add-home')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('add-quickSearch')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('add-quickSearch')));
     await tester.pumpAndSettle();
-    final box = tester.getRect(find.byKey(const Key('editor-scroll')));
+    final box = tester.getRect(find.byKey(const Key('dashboard-scroll')));
     final added = tester.getRect(card(HomeBlock.quickSearch));
     expect(added.bottom, lessThanOrEqualTo(box.bottom));
     await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);

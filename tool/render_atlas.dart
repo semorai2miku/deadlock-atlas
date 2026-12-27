@@ -115,6 +115,19 @@ void main() {
       await shot('ranks-hero');
     }
 
+    if (const bool.fromEnvironment('ATLAS_PREVIEW_DASHBOARD')) {
+      await mode(AppearanceMode.dark);
+      await desk.change((l) => l.link(42));
+      await shot('home-dark');
+      await tester.tap(find.byKey(const Key('edit-home')));
+      await shot('edit-dark');
+      if (const bool.fromEnvironment('ATLAS_PREVIEW_MOTION')) {
+        await recordDashboard(tester, key);
+      }
+      await tester.tap(find.byKey(const Key('add-home')));
+      await shot('home-add');
+      return;
+    }
     if (guide) {
       await mode(AppearanceMode.dark);
       desk.select(Section.catalog);
@@ -189,7 +202,7 @@ void main() {
       await shot('home');
       await tester.tap(find.byKey(const Key('edit-home')));
       await shot('customize');
-      await tester.tap(find.text('取消'));
+      await tester.tap(find.byTooltip('取消编辑'));
       await tester.pumpAndSettle();
       desk.viewPlayer(42);
       await shot('matches');
@@ -235,7 +248,7 @@ void main() {
       await shot('snap');
       await drag.up();
       await tester.pumpAndSettle();
-      await tester.tap(find.text('取消'));
+      await tester.tap(find.byTooltip('取消编辑'));
       await tester.pumpAndSettle();
       desk.select(Section.profile);
       await tester.pumpAndSettle();

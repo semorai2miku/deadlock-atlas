@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:flutter/scheduler.dart';
+import 'package:luma/src/ui/snap_layout.dart';
 import 'package:luma/src/ui/theme.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -14,7 +16,8 @@ class LumaSnapGrid<T extends Object> extends StatefulWidget {
     required this.builder,
     required this.onReorder,
     required this.scroll,
-    required this.extent,
+    this.extent,
+    this.editable = true,
     this.gap = 12,
     super.key,
   });
@@ -23,7 +26,8 @@ class LumaSnapGrid<T extends Object> extends StatefulWidget {
   final Widget Function(T) builder;
   final ValueChanged<List<T>> onReorder;
   final ScrollController scroll;
-  final double extent;
+  final double? extent;
+  final bool editable;
   final double gap;
 
   @override
@@ -31,7 +35,13 @@ class LumaSnapGrid<T extends Object> extends StatefulWidget {
 }
 
 class _LumaSnapGridState<T extends Object> extends State<LumaSnapGrid<T>>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
+  late final _movement = AnimationController(
+    vsync: this,
+    value: 1,
+    duration: const Duration(milliseconds: 195),
+  );
+  late final _changes = Listenable.merge([_movement, _position]);
   final _canvas = GlobalKey();
   final _position = ValueNotifier(Offset.zero);
   late final Ticker _autoScroll = createTicker(_scrollFrame);
@@ -54,26 +64,11 @@ class _LumaSnapGridState<T extends Object> extends State<LumaSnapGrid<T>>
     return result;
   }
 
-  Map<T, Rect> _layout(double width) {
-    final positions = <T, Rect>{};
-    final lines = widget.rows(_preview);
-    for (final (i, row) in lines.indexed) {
-      final w = (width - widget.gap * (row.length - 1)) / row.length;
-      for (final (j, item) in row.indexed) {
-        positions[item] = Rect.fromLTWH(
-          j * (w + widget.gap),
-          i * (widget.extent + widget.gap),
-          w,
-          widget.extent,
-        );
-      }
-    }
-    return positions;
-  }
-
-  void _start(T item, DragStartDetails start, Map<T, Rect> slots) {
+  void _start(T item, DragStartDetails start) {
     final box = _box;
-    if (box == null || _moving != null) return;
+    if (box is! RenderSnapLayout || _moving != null || !widget.editable) return;
+    if (box.slots.length != widget.items.length) return;
+    final slots = Map<T, Rect>.fromIterables(widget.items, box.slots);
     _anchors = slots;
     _target = slots.keys.toList().indexOf(item);
     _pointer = start.globalPosition;
@@ -119,7 +114,10 @@ class _LumaSnapGridState<T extends Object> extends State<LumaSnapGrid<T>>
         nearest = i;
       }
     }
-    if (nearest != _target) setState(() => _target = nearest);
+    if (nearest != _target) {
+      _animate();
+      setState(() => _target = nearest);
+    }
   }
 
   double _speed() {
@@ -162,6 +160,7 @@ class _LumaSnapGridState<T extends Object> extends State<LumaSnapGrid<T>>
   void _end({bool cancel = false}) {
     final item = _moving;
     if (item == null) return;
+    _animate();
     final result = _preview;
     _autoScroll.stop();
     setState(() {
@@ -173,11 +172,26 @@ class _LumaSnapGridState<T extends Object> extends State<LumaSnapGrid<T>>
     }
   }
 
+  bool _instant = false;
+
+  void _animate() {
+    if (!_instant) unawaited(_movement.forward(from: 0));
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _instant = context.reduceMotion;
+    if (_instant) _movement.value = 1;
+  }
+
   @override
   void didUpdateWidget(covariant LumaSnapGrid<T> oldWidget) {
     super.didUpdateWidget(oldWidget);
     // 键盘恢复默认等操作可能在鼠标尚未松开时替换草稿。
-    if (_moving != null && widget.items != oldWidget.items) {
+    if (widget.items != oldWidget.items) _animate();
+    if (_moving != null &&
+        (!widget.editable || widget.items != oldWidget.items)) {
       _autoScroll.stop();
       _moving = null;
       _anchors = {};
@@ -187,117 +201,104 @@ class _LumaSnapGridState<T extends Object> extends State<LumaSnapGrid<T>>
   @override
   void dispose() {
     _autoScroll.dispose();
+    _movement.dispose();
     _position.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final instant = context.reduceMotion;
-    final duration = instant
-        ? Duration.zero
-        : const Duration(milliseconds: 205);
-    return LayoutBuilder(
-      builder: (context, bounds) {
-        final slots = _layout(bounds.maxWidth);
-        final active = _moving;
-        final slot = slots[active];
-        final height = slots.values.lastOrNull?.bottom ?? 0;
-        final order = [
-          for (final item in slots.keys)
-            if (item != active) item,
-          ?active,
-        ];
-        final cards = <T, Widget>{
-          for (final item in order)
-            item: MouseRegion(
-              cursor: item == active
-                  ? SystemMouseCursors.grabbing
-                  : SystemMouseCursors.grab,
-              child: Listener(
-                // 已被拖动手势接受的取消事件也可能触发 onPanEnd。优先回滚本次预览。
-                onPointerCancel: (_) {
-                  if (_moving == item) _end(cancel: true);
-                },
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  dragStartBehavior: DragStartBehavior.down,
-                  onPanStart: (d) => _start(item, d, slots),
-                  onPanUpdate: (event) {
-                    if (_moving == item) _update(event);
-                  },
-                  onPanEnd: (_) {
-                    if (_moving == item) _end();
-                  },
-                  onPanCancel: () {
-                    if (_moving == item) _end(cancel: true);
-                  },
-                  child: AnimatedScale(
-                    duration: instant
-                        ? Duration.zero
-                        : const Duration(milliseconds: 135),
-                    scale: item == active ? .985 : 1,
-                    curve: Curves.easeOutCubic,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(18),
-                        boxShadow: [
-                          if (item == active)
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: .25),
-                              blurRadius: 18,
-                              offset: const Offset(0, 7),
-                            ),
-                        ],
-                      ),
-                      child: RepaintBoundary(child: widget.builder(item)),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        };
-        // 立即报告新的滚动范围，新增组件可在同一帧滚入视口。让位动画只移动卡片。
-        return SizedBox(
-          height: height,
-          child: ValueListenableBuilder(
-            valueListenable: _position,
-            builder: (context, point, _) => Stack(
-              key: _canvas,
-              clipBehavior: Clip.none,
-              children: [
-                if (slot != null)
-                  AnimatedPositioned.fromRect(
-                    key: const Key('snap-target'),
-                    rect: slot,
-                    duration: duration,
-                    curve: Curves.easeOutCubic,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: context.colors.primary.withValues(alpha: .14),
-                        border: Border.all(
-                          color: context.colors.primary,
-                          width: 2,
-                        ),
-                        borderRadius: BorderRadius.circular(17),
-                      ),
-                    ),
-                  ),
-                for (final item in order)
-                  AnimatedPositioned.fromRect(
-                    key: ValueKey<T>(item),
-                    rect: item == active
-                        ? point & _anchors[item]!.size
-                        : slots[item]!,
-                    duration: item == active ? Duration.zero : duration,
-                    curve: Curves.easeOutCubic,
-                    child: cards[item]!,
-                  ),
-              ],
+    final lines = widget.rows(_preview);
+    final order = lines.expand((line) => line).toList();
+    final columns = [for (final row in lines) row.length];
+    final active = _moving;
+    final children = [
+      if (active != null)
+        IgnorePointer(
+          key: const Key('snap-target'),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: context.colors.primary.withValues(alpha: .12),
+              border: Border.all(color: context.colors.primary, width: 2),
+              borderRadius: BorderRadius.circular(context.luma.radius),
             ),
           ),
-        );
-      },
+        ),
+      for (final item in order) _card(item),
+    ];
+    return AnimatedBuilder(
+      animation: _changes,
+      builder: (_, _) => SnapLayout(
+        key: _canvas,
+        spec: (
+          columns: columns,
+          gap: widget.gap,
+          extent: widget.extent,
+          active: active == null ? null : order.indexOf(active),
+          dragging: active == null
+              ? null
+              : _position.value & _anchors[active]!.size,
+          progress: Curves.easeOutCubic.transform(_movement.value),
+        ),
+        children: children,
+      ),
+    );
+  }
+
+  Widget _card(T item) {
+    final enabled = widget.editable;
+    final active = item == _moving;
+    void cancel() {
+      if (_moving == item) _end(cancel: true);
+    }
+
+    return MouseRegion(
+      key: ValueKey<T>(item),
+      cursor: !enabled
+          ? MouseCursor.defer
+          : active
+          ? SystemMouseCursors.grabbing
+          : SystemMouseCursors.grab,
+      child: Listener(
+        onPointerCancel: (_) => cancel(),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          dragStartBehavior: DragStartBehavior.down,
+          onPanStart: enabled ? (d) => _start(item, d) : null,
+          onPanUpdate: enabled
+              ? (event) {
+                  if (_moving == item) _update(event);
+                }
+              : null,
+          onPanEnd: enabled
+              ? (_) {
+                  if (_moving == item) _end();
+                }
+              : null,
+          onPanCancel: enabled ? cancel : null,
+          child: AnimatedScale(
+            duration: _instant
+                ? Duration.zero
+                : const Duration(milliseconds: 130),
+            scale: active ? .985 : 1,
+            curve: Curves.easeOutCubic,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(context.luma.radius),
+                boxShadow: [
+                  if (active)
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: .24),
+                      blurRadius: 18,
+                      offset: const Offset(0, 7),
+                    ),
+                ],
+              ),
+              child: RepaintBoundary(child: widget.builder(item)),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

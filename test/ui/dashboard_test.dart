@@ -47,6 +47,13 @@ void main() {
     expect(desk.section, Section.home);
     await _tap(tester, find.byKey(const Key('edit-home')));
     await _tap(tester, find.byTooltip('移除个人概览'));
+    final pointer = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await pointer.addPointer();
+    addTearDown(pointer.removePointer);
+    await pointer.moveTo(
+      tester.getCenter(find.byKey(const ValueKey('enabled-leaders'))),
+    );
+    await tester.pumpAndSettle();
     await _tap(tester, find.byTooltip('上移英雄胜率'));
     final leaders = find.byKey(const ValueKey('enabled-leaders'));
     Finder widthAction(String tip) =>
@@ -54,16 +61,17 @@ void main() {
     await _tap(tester, widthAction('占满一行'));
     expect(widthAction('改为并排'), findsOneWidget);
     expect(find.byTooltip('更新日志占满一行'), findsNothing);
+    await _tap(tester, find.byKey(const Key('add-home')));
     await _tap(tester, find.byKey(const ValueKey('add-quickSearch')));
-    await _tap(tester, find.text('保存布局'));
+    await _tap(tester, find.byTooltip('保存布局'));
     final layout = (await LocalLibrary(prefs).load()).dashboard;
     expect(layout.blocks.first, HomeBlock.leaders);
     expect(layout.blocks.last, HomeBlock.quickSearch);
     expect(layout.wide, {HomeBlock.leaders});
     expect(find.byKey(const Key('home-profile')), findsNothing);
     await _tap(tester, find.byKey(const Key('edit-home')));
-    await _tap(tester, find.text('恢复默认'));
-    await _tap(tester, find.text('取消'));
+    await _tap(tester, find.byTooltip('恢复默认'));
+    await _tap(tester, find.byTooltip('取消编辑'));
     expect(desk.library.dashboard.blocks, layout.blocks);
     expect(tester.takeException(), isNull);
   });
@@ -74,9 +82,10 @@ void main() {
     await openAtlas(tester, preferences: prefs, size: const Size(1180, 575));
     await _tap(tester, find.byKey(const Key('edit-home')));
     for (final block in ['favoriteHeroes', 'quickSearch']) {
+      await _tap(tester, find.byKey(const Key('add-home')));
       await _tap(tester, find.byKey(ValueKey('add-$block')));
     }
-    await _tap(tester, find.text('保存布局'));
+    await _tap(tester, find.byTooltip('保存布局'));
     final dashboard = find.byKey(const Key('dashboard-scroll'));
     final position = tester
         .state<ScrollableState>(
