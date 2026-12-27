@@ -6,7 +6,7 @@
 
 从 0.7.3 升级时，请先保存编辑中的内容，再运行 Setup。向导能自动退出同一安装目录的客户端，包括托盘中的窗口。
 
-Windows builds are unsigned. Select English in **设置 → 通用 → 语言**. [Luma UI](https://github.com/semorai2miku/luma-ui) is available separately.
+Windows builds are unsigned. Select English in Setup or in **设置 → 通用 → 语言**. Existing preferences are preserved. [Luma UI](https://github.com/semorai2miku/luma-ui) is available separately.
 
 ![异锁图鉴的个人战绩](docs/previews/atlas-dark.png)
 
@@ -24,7 +24,7 @@ Windows builds are unsigned. Select English in **设置 → 通用 → 语言**.
 
 ## 第一次使用
 
-1. 运行 Setup 安装，或将 ZIP 完整解压到单独目录，启动 `DeadlockAtlas.exe`。当前版本未签名，文件可对照发布页的 SHA-256 校验。
+1. 运行 Setup 选择简体中文或 English 并安装，或将 ZIP 完整解压到单独目录，启动 `DeadlockAtlas.exe`。当前版本未签名，文件可对照发布页的 SHA-256 校验。
 2. 在[「我的」](docs/previews/atlas-connect.png)选择「识别本机 Steam」，核对好友代码和 Steam ID 后确认关联。也可手动填入好友代码、Steam ID 或主页链接。识别使用当前用户 Steam 的 `ActiveUser` 数字值。关联仅用于选择默认玩家，不能验证所有权。
 3. 点[首页右上角的铅笔](docs/previews/atlas-edit-dark.png)原位编辑，拖动卡片到预览位置，点勾或按 `Ctrl+S` 保存，按 `Esc` 取消。用 `Ctrl+B` 收展侧栏，用 `Ctrl+K` 查询玩家或比赛。在[通用设置](docs/previews/atlas-settings.png)选择语言、布局、动画和关闭行为，在[外观](docs/previews/atlas-appearance.png)中选择主题色。新安装默认使用深色界面和蓝色主题，升级保留已有偏好。
 
@@ -44,11 +44,11 @@ Windows builds are unsigned. Select English in **设置 → 通用 → 语言**.
 
 **统计口径**　个人胜率按所选范围内去重且胜负明确的对局计算。最近胜率只看这个范围内最近 20 场中的明确结果。翻页不改变统计范围。英雄胜率榜默认跟随最新官方补丁，按相邻补丁公告的时间划分版本，并向内取整到小时。对局开局时间决定归属，未单独公告的热修无法精确拆分。段位滑块按双方平均段位过滤。筛选范围与缺失数据的处理见 [Windows 使用说明](docs/windows.md)。
 
-**社区出装**　按实际开局选用场次显示已发布方案。在[出装详情](docs/previews/atlas-community-detail.png)切换常规和可选装备，复制原方案 ID。「收藏」保留作者的只读原作，「保存」创建可编辑的本机副本。从[「我的收藏」](docs/previews/atlas-community-favorites.png)返回后保留社区列表的筛选、页码和滚动位置。Windows 上关闭游戏并确认目标 Steam 账号后，可以将编辑结果写入游戏的私人出装。操作前会备份原文件，详见[写入与恢复](docs/windows.md#社区出装与私人方案)。
+**社区出装**　按实际开局选用场次显示已发布方案。在[出装详情](docs/previews/atlas-community-detail.png)切换常规和可选装备，复制原方案 ID。「收藏」保留作者的只读原作，「保存」创建可编辑的本机副本。收藏和副本都可以按英雄筛选。从[「我的收藏」](docs/previews/atlas-community-favorites.png)返回后保留社区列表的筛选、页码和滚动位置。Windows 上关闭游戏并确认目标 Steam 账号后，可以将编辑结果写入游戏的私人出装。操作前会备份原文件，详见[写入与恢复](docs/windows.md#社区出装与私人方案)。
 
 **双语 WIKI**　随包提供 44 位英雄、44 把主武器、176 个技能、242 条物品资料和 25 篇机制文章。正文与数值可离线查阅，图片按需缓存。图文旁可以对比英雄、试算伤害和装备差价、尝试技能加点。维护者可单独修改 [wiki/atlas.json](wiki/README.md) 发布资料。取材、翻译和同步流程见[资料库说明](docs/wiki.md)。
 
-**地图推演与回放**　在「WIKI → 地图」按图层查看营地、建筑和资源，拖动时间轴预估刷新时间，在战术页拖动英雄、画路线并对照视野范围。赛后回放与装备、技能共用对局时间。位置取自公开记录，缺少数据的比赛无法回放。视野示意不计算地形遮挡。
+**地图推演与回放**　在「WIKI → 地图」查看营地、建筑和资源。用时间轴两侧的按钮跳到上一个或下一个关键时间。战术页可布阵、绘制曲线、放置标记，按步骤选择、移动或删除，并将当前地图复制为图片。赛后回放与装备、技能共用对局时间，缺少公开采样时无法显示轨迹。
 
 **网络与本机数据**　战绩和统计首次查询需要网络，公开 API 可能延迟、限频或缺少记录。昵称、玩家 ID、比赛号和统计条件会发送给 Deadlock API。图标和头像来自游戏素材服务及 Steam，公告来自 [Steam](https://store.steampowered.com/news/app/1422450?l=schinese)。WIKI 从 GitHub 读取公开资料。Windows 启动时检查正式版，点击「更新」后通过浏览器下载，安装由你确认。清除缓存会一并移除最近查询，保留账号关联、首页布局、外观、个人出装和公告归档。应用不读取游戏内存，不注入游戏进程。
 
@@ -121,9 +121,9 @@ pwsh -File tool/package_windows.ps1
 pwsh -File tool/verify_windows_package.ps1
 ```
 
-本地只交付 `build/installer/Deadlock-Atlas-Setup-x64.exe`。MSI 嵌入 Setup，安装后 `Uninstall.exe` 与 `DeadlockAtlas.exe` 在同一目录。白色向导默认安装到 `%ProgramFiles%\Deadlock Atlas`，可修改[安装位置](docs/previews/atlas-setup-location.png)，分别选择[桌面和开始菜单快捷方式](docs/previews/atlas-setup-tasks.png)。点「安装」时请求管理员确认。旧的按用户安装版请先卸载。
+本地只交付 `build/installer/Deadlock-Atlas-Setup-x64.exe`。MSI 嵌入 Setup，安装后 `Uninstall.exe` 与 `DeadlockAtlas.exe` 在同一目录。[语言选择框](docs/previews/atlas-setup-language.png)默认跟随 Windows 显示语言，新用户的应用沿用所选语言。向导默认安装到 `%ProgramFiles%\Deadlock Atlas`，可修改[安装位置](docs/previews/atlas-setup-location.png)，分别选择[桌面和开始菜单快捷方式](docs/previews/atlas-setup-tasks.png)。点「安装」时请求管理员确认。重复安装相同版本会在原目录覆盖程序文件。旧的按用户安装版请先卸载。
 
-从 Windows「已安装的应用」或安装目录的 `Uninstall.exe` 打开同一个[卸载向导](docs/previews/atlas-uninstall.png)。默认保留数据。取消勾选、单独确认并成功卸载后，才清理当前 Windows 用户的应用数据库。**同一用户的免安装版也使用这份数据**。升级和直接用 MSI 移除程序都保留数据。详见[卸载范围](docs/windows.md#安装与卸载)。
+从 Windows「已安装的应用」或安装目录的 `Uninstall.exe` 打开同一个[卸载向导](docs/previews/atlas-uninstall.png)。默认保留个人数据。点「卸载」会再次确认，确认后关闭该安装目录中的程序并卸载，未保存的修改会丢失。只有取消勾选、确认删除且成功卸载后，才清理当前 Windows 用户的应用数据库。**同一用户的免安装版也使用这份数据**。升级和直接用 MSI 移除程序都保留数据。详见[卸载范围](docs/windows.md#安装与卸载)。
 
 [校验脚本](tool/verify_windows_package.ps1)执行向导导航与关闭事件测试，用临时文件验证卸载的数据保留选项。随后检查 Windows 卸载入口、直接从 Setup 提取的 MSI、Flutter Release 文件、随包 WIKI 和运行库签名。验证不会安装应用或访问真实用户数据库。预览在 `build/installer/previews`，解压与日志在 `build/installer/verify-*`。0.7.4 为未签名构建，验证范围不含在真实用户环境安装、升级和卸载。
 
