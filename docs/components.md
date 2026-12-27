@@ -1,6 +1,6 @@
 # Luma UI 组件指南
 
-自有代码通过 [luma_ui.dart](../lib/luma_ui.dart) 暴露。组件只接收普通值、Widget 和回调。按钮、输入框、滑块和选择芯片尽量沿用官方组件，通过主题统一外观。
+[Luma UI](https://github.com/semorai2miku/luma-ui/tree/v0.1.0) 独立发版。异锁图鉴通过 [luma_ui.dart](../lib/luma_ui.dart) 统一导入锁定版本。独立项目可直接用 `package:luma_ui/luma_ui.dart`，交互示例见[组件仓库](https://github.com/semorai2miku/luma-ui/tree/v0.1.0/example)。组件只接收普通值、Widget 和回调。按钮、输入框、滑块和选择芯片尽量沿用官方组件，通过主题统一外观。
 
 ## 最小接入
 
@@ -35,19 +35,19 @@ void main() {
 
 | 需求 | 入口 | 注意事项 |
 | --- | --- | --- |
-| 页面框架 | [LumaShell、LumaDestination](../lib/src/ui/adaptive_shell.dart) | 外部维护选中项。宽度小于 680 或高度小于 310 时用底栏，宽度达到 1020 时展开侧栏 |
-| 标签页状态 | [LumaPageStack](../lib/src/ui/adaptive_shell.dart) | 首次访问才挂载，按索引保留状态。适合少量固定目的地。隐藏页暂停动画和焦点，外部订阅由使用方管理 |
-| 响应式内容 | [LumaColumns](../lib/src/ui/panels.dart) | 依据父容器宽度和字号切换单列、双列。长列表应使用惰性构建的列表视图 |
-| 分组与选项 | [LumaPanel、LumaGroup、LumaTile、LumaSwitchTile](../lib/src/ui/panels.dart) | 统一标题、留白、分割线和操作区域。开关整行可点 |
-| 下拉选择 | [LumaSelect](../lib/src/ui/select.dart) | 用值、标签和回调定义选项。可传入头像、匹配函数和独立菜单宽度。菜单在上方或下方展开，只构建可见项和短缓冲区 |
-| 拖动排布 | [LumaSnapGrid](../lib/src/ui/snap_grid.dart) | 使用稳定的组件标识，外部传入分行规则、滚动控制器和行高。松手时返回候选顺序，业务页负责保存或取消 |
-| 密度和响应式布局 | [LumaDensityScope](../lib/src/ui/theme.dart)、[LumaResponsive](../lib/src/ui/responsive.dart) | 在局部对可见元素的间距做插值。用宽度断点决定结构，避免每个像素变化都重建列表 |
-| 离散范围 | [LumaRangePicker](../lib/src/ui/range_picker.dart) | 拖动时连续跟随指针，只向外返回整数档位，松手吸附。左右端点均计入，可重合。由使用页面决定何时应用，拖动期间不联网 |
-| 自适应弹窗 | [LumaDetailDialog](../lib/src/ui/panels.dart) | 明确内容宽度，操作区保持可见。可在内容区放置根据宽度决定列数的组件 |
-| 互斥选择 | [LumaIconChoice、LumaSwatches](../lib/src/ui/controls.dart) | 选项使用稳定键，标签同时用于提示和读屏。较多选项适合改用列表 |
-| 异步按钮 | [LumaTaskButton](../lib/src/ui/controls.dart) | `task` 返回 Future。执行期间锁定按钮，失败交给 `onError`，传入 null 可禁用 |
-| 内容状态 | [LumaStatus](../lib/src/ui/status.dart) | `loading`、`empty`、`failure` 可放在页面或面板中。重试动作由宿主提供 |
-| 交互反馈 | [showLumaNotice、confirmLumaAction、showLumaSheet](../lib/src/ui/feedback.dart) | 短消息替换上一条。确认框关闭时返回 false。选择面板在窄屏支持拖动，宽屏居中显示 |
+| 页面框架 | [LumaShell、LumaDestination](https://github.com/semorai2miku/luma-ui/blob/v0.1.0/lib/src/adaptive_shell.dart) | 外部维护选中项。宽度小于 680 或高度小于 310 时用底栏，宽度达到 1020 时展开侧栏 |
+| 标签页状态 | [LumaPageStack](https://github.com/semorai2miku/luma-ui/blob/v0.1.0/lib/src/adaptive_shell.dart) | 首次访问才挂载，按索引保留状态。适合少量固定目的地。隐藏页暂停动画和焦点，外部订阅由使用方管理 |
+| 响应式内容 | [LumaColumns](https://github.com/semorai2miku/luma-ui/blob/v0.1.0/lib/src/panels.dart) | 依据父容器宽度和字号切换单列、双列。长列表应使用惰性构建的列表视图 |
+| 分组与选项 | [LumaPanel、LumaGroup、LumaTile、LumaSwitchTile](https://github.com/semorai2miku/luma-ui/blob/v0.1.0/lib/src/panels.dart) | 统一标题、留白、分割线和操作区域。开关整行可点 |
+| 下拉选择 | [LumaSelect](https://github.com/semorai2miku/luma-ui/blob/v0.1.0/lib/src/select.dart) | 用值、标签和回调定义选项。可传入头像、匹配函数和独立菜单宽度。菜单在上方或下方展开，只构建可见项和短缓冲区 |
+| 拖动排布 | [LumaSnapGrid](https://github.com/semorai2miku/luma-ui/blob/v0.1.0/lib/src/snap_grid.dart) | 使用稳定的组件标识，外部传入分行规则、滚动控制器和行高。松手时返回候选顺序，业务页负责保存或取消 |
+| 密度和响应式布局 | [LumaDensityScope](https://github.com/semorai2miku/luma-ui/blob/v0.1.0/lib/src/theme.dart)、[LumaResponsive](https://github.com/semorai2miku/luma-ui/blob/v0.1.0/lib/src/responsive.dart) | 在局部对可见元素的间距做插值。用宽度断点决定结构，避免每个像素变化都重建列表 |
+| 离散范围 | [LumaRangePicker](https://github.com/semorai2miku/luma-ui/blob/v0.1.0/lib/src/range_picker.dart) | 拖动时连续跟随指针，只向外返回整数档位，松手吸附。左右端点均计入，可重合。由使用页面决定何时应用，拖动期间不联网 |
+| 自适应弹窗 | [LumaDetailDialog](https://github.com/semorai2miku/luma-ui/blob/v0.1.0/lib/src/panels.dart) | 明确内容宽度，操作区保持可见。可在内容区放置根据宽度决定列数的组件 |
+| 互斥选择 | [LumaIconChoice、LumaSwatches](https://github.com/semorai2miku/luma-ui/blob/v0.1.0/lib/src/controls.dart) | 选项使用稳定键，标签同时用于提示和读屏。较多选项适合改用列表 |
+| 异步按钮 | [LumaTaskButton](https://github.com/semorai2miku/luma-ui/blob/v0.1.0/lib/src/controls.dart) | `task` 返回 Future。执行期间锁定按钮，失败交给 `onError`，传入 null 可禁用 |
+| 内容状态 | [LumaStatus](https://github.com/semorai2miku/luma-ui/blob/v0.1.0/lib/src/status.dart) | `loading`、`empty`、`failure` 可放在页面或面板中。重试动作由宿主提供 |
+| 交互反馈 | [showLumaNotice、confirmLumaAction、showLumaSheet](https://github.com/semorai2miku/luma-ui/blob/v0.1.0/lib/src/feedback.dart) | 短消息替换上一条。确认框关闭时返回 false。选择面板在窄屏支持拖动，宽屏居中显示 |
 
 ## 桌面选择与拖放
 

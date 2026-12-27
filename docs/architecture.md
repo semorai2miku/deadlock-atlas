@@ -14,7 +14,7 @@
 
 | 场景 | 入口与数据流 |
 | --- | --- |
-| 导航 | [AtlasShell](../lib/src/desk/shell.dart) 按需挂载，切页只发出导航通知。[LumaRetainedPage](../lib/src/ui/responsive.dart) 让不可见的页面停用焦点和动画，并沿用上次布局尺寸 |
+| 导航 | [AtlasShell](../lib/src/desk/shell.dart) 按需挂载，切页只发出导航通知。[LumaRetainedPage](https://github.com/semorai2miku/luma-ui/blob/v0.1.0/lib/src/responsive.dart) 让不可见的页面停用焦点和动画，并沿用上次布局尺寸 |
 | 首页 | [布局模型](../lib/src/atlas/dashboard.dart) 保存模块标识、顺序与宽度。[编辑器](../lib/src/desk/dashboard_editor.dart)在草稿中预览磁吸落位，保存后生效。首页直接复用玩家头部、排名行、更新条目与查询 |
 | 战绩与单局 | [BattleLog](../lib/src/atlas/battle_log.dart) 先筛选已去重的记录，概览与近期走势使用同一份筛选结果。翻页只切片，输入页码在提交时才触发跳转。[MatchReport](../lib/src/atlas/reports.dart) 根据队伍和采样时刻计算总量。[MatchDetails](../lib/src/desk/report_page.dart) 在比赛号、首页和玩家详情间复用 |
 | 玩家排行 | [LadderFilter 和 LadderPage](../lib/src/atlas/leaderboard.dart) 提供测试赛季 1、2，按英雄和地区独立分页。[LadderQuery](../lib/src/deadlock/leaderboard_query.dart) 每组读 1,000 个世界名次，每批最多查 100 名玩家的常用服务器。地区榜先按账号去重、再按地区计数，保留并列名次。满 100 人后再取一人判断是否有下一页。每轮最多检查 6 组，未满时可继续加载。只有本页需要[批量查询玩家资料](../lib/src/desk/leaderboard_rows.dart) |
@@ -58,7 +58,7 @@
 | `network` | Dio、HTTPS 请求和响应头解析 | 页面、Drift 表和业务计算 |
 | `storage` | Drift 表、事务、查询、文件数据库和内存执行器 | 网络请求和组件状态 |
 | `atlas_storage` | [DriftJournal](../lib/src/atlas_storage/update_journal.dart) 批量归档公告，[WikiArchive](../lib/src/atlas_storage/wiki_archive.dart) 只读访问随包提供的图鉴 | 网络请求、UI 和加载策略 |
-| `ui` | Flutter、官方 `material_ui` 和本模块的视觉规范 | 业务、存储、网络和 Riverpod |
+| `luma_ui` 组件包 | Flutter、官方 `material_ui` 和本模块的视觉规范 | 业务、存储、网络和 Riverpod |
 | `gallery` | 自有 UI、外观值与演示用的局部状态 | 实际数据库和网络客户端 |
 | `app` | 平台目录、生命周期、用例与具体依赖装配 | 具体业务规则 |
 

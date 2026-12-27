@@ -14,8 +14,8 @@ final class SteamDraftGateway implements DraftGateway {
 
   static SteamDraftGateway? get current =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.windows
-          ? const SteamDraftGateway()
-          : null;
+      ? const SteamDraftGateway()
+      : null;
 
   static Future<Object?> _call(String method, [Object? argument]) async {
     try {

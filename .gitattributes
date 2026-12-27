@@ -6,3 +6,7 @@
 *.png binary
 *.ico binary
 *.jar binary
+LICENSE text eol=lf
+*.arb text eol=lf
+/wiki/*.json text eol=lf
+*.sqlite binary

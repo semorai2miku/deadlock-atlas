@@ -42,7 +42,6 @@ const _allowed = {
     'package:http/',
     'package:win_http/',
   ],
-  'ui': _widgets,
   'gallery': [
     ..._widgets,
     'package:luma/luma_ui.dart',
@@ -62,9 +61,14 @@ Iterable<String> _imports(File file) sync* {
 }
 
 void main() {
+  test('应用 UI 统一引用独立组件库，不依赖内部文件', () {
+    expect(_imports(File('lib/luma_ui.dart')), [
+      'package:luma_ui/luma_ui.dart',
+    ]);
+  });
+
   test('公开入口只导出本模块的文件', () {
     const names = {
-      'luma_ui': 'ui',
       'foundation': 'foundation',
       'storage': 'storage',
       'network': 'network',

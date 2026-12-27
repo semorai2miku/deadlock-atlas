@@ -6,6 +6,9 @@ import 'package:luma/luma_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
 Widget _host(Widget child) => MaterialApp(
+  localizationsDelegates: GlobalMaterialLocalizations.delegates,
+  supportedLocales: const [Locale('zh'), Locale('en')],
+  locale: const Locale('zh'),
   theme: LumaTheme.build(),
   home: Scaffold(body: Center(child: child)),
 );
