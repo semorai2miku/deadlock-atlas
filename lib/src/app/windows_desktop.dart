@@ -17,6 +17,8 @@ final class WindowsDesktop extends ValueNotifier<int> {
 
   static const _channel = OptionalMethodChannel('dev.semorai.luma/desktop');
   final supported = !kIsWeb && defaultTargetPlatform == TargetPlatform.windows;
+  Future<bool> Function(int)? onMaintenance;
+  void Function(int)? onWithdraw;
   bool _closed = false;
   bool _receivedChange = false;
   final caption = ValueNotifier<CaptionState>((
@@ -32,6 +34,24 @@ final class WindowsDesktop extends ValueNotifier<int> {
 
   Future<void> _receive(MethodCall call) async {
     if (_closed) return;
+    if (call.method == 'withdrawMaintenance' && call.arguments is int) {
+      onWithdraw?.call(call.arguments as int);
+    }
+    if (call.method == 'prepareMaintenance' && call.arguments is int) {
+      final id = call.arguments as int;
+      var approved = false;
+      try {
+        approved = await onMaintenance?.call(id) ?? false;
+      } finally {
+        if (!_closed) {
+          await _channel.invokeMethod<void>(
+            approved ? 'maintenanceReady' : 'maintenanceRefused',
+            id,
+          );
+        }
+      }
+      return;
+    }
     if (call.method == 'captionChanged') {
       if (call.arguments case [
         final bool pinned,
@@ -53,6 +73,10 @@ final class WindowsDesktop extends ValueNotifier<int> {
 
   void _action(String method) {
     if (supported && !_closed) unawaited(_channel.invokeMethod<void>(method));
+  }
+
+  Future<void> restore() async {
+    if (supported && !_closed) await _channel.invokeMethod<void>('restore');
   }
 
   void togglePin() => _action('togglePin');

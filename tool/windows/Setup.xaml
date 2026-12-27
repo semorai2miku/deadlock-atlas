@@ -78,13 +78,13 @@
           <CheckBox x:Name="StartMenu" Content="创建开始菜单快捷方式(_S)" IsChecked="True"/>
         </StackPanel>
         <StackPanel x:Name="Summary" Visibility="Collapsed">
-          <TextBlock Text="单击“安装”开始安装，或单击“上一步”查看和修改设置。"/>
+          <TextBlock Text="安装时将自动关闭正在运行的异锁图鉴，请先保存修改。"/>
           <TextBox x:Name="Review" IsReadOnly="True" Background="White" Margin="0,13,0,0"
                    Height="150" Padding="8,6" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
                    AutomationProperties.Name="安装选项"/>
         </StackPanel>
         <StackPanel x:Name="Removal" Visibility="Collapsed">
-          <TextBlock Text="是否从此电脑卸载异锁图鉴？"/>
+          <TextBlock Text="卸载时将自动关闭正在运行的异锁图鉴。"/>
           <CheckBox x:Name="KeepData" Content="保留个人数据(_K)" IsChecked="True" Margin="0,22,0,7"/>
           <TextBlock x:Name="Scope" Margin="21,0,0,0" LineHeight="19"/>
         </StackPanel>

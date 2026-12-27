@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:luma/luma_ui.dart';
 import 'package:luma/src/app/appearance_controller.dart';
+import 'package:luma/src/app/maintenance_exit.dart';
 import 'package:luma/src/app/providers.dart';
 import 'package:luma/src/app/steam_account.dart';
 import 'package:luma/src/app/steam_draft.dart';
@@ -81,12 +82,20 @@ class AtlasApp extends ConsumerStatefulWidget {
 
 class _AtlasAppState extends ConsumerState<AtlasApp> {
   final _desktop = WindowsDesktop();
+  final _maintenance = MaintenanceExit();
   final _themes = <Brightness, ThemeData>{};
   (int, DynamicSchemeVariant)? _palette;
 
   @override
   void initState() {
     super.initState();
+    _desktop.onMaintenance = (request) => _maintenance.prepare(
+      request,
+      preferences: ref.read(appearanceProvider.notifier).pending,
+      desk: ref.read(atlasProvider),
+      restore: _desktop.restore,
+    );
+    _desktop.onWithdraw = _maintenance.withdraw;
     _desktop.addListener(_accentChanged);
     ref.listenManual(
       appearanceProvider.select((state) => state.value?.value.language),
@@ -139,6 +148,7 @@ class _AtlasAppState extends ConsumerState<AtlasApp> {
       ),
     );
     return MaterialApp(
+      navigatorKey: _maintenance.navigator,
       onGenerateTitle: (context) => context.l10n.appName,
       debugShowCheckedModeBanner: false,
       locale: Locale(appearance.language.name),

@@ -54,6 +54,8 @@ DesktopControls::DesktopControls(HWND window, HWND view,
                                  flutter::BinaryMessenger* messenger)
     : window_(window),
       taskbar_created_(RegisterWindowMessageW(L"TaskbarCreated")),
+      maintenance_message_(RegisterWindowMessageW(
+          L"dev.semorai.DeadlockAtlas.Maintenance.v1")),
       channel_(messenger, "dev.semorai.luma/desktop",
                &flutter::StandardMethodCodec::GetInstance()),
       caption_(window, view, [this](bool pinned, bool zoomed, bool hover) {
@@ -109,6 +111,17 @@ DesktopControls::DesktopControls(HWND window, HWND view,
           } else {
             if (has_icon_ && !IsWindowVisible(window_) && !quitting_) Restore();
             RemoveIcon();
+          }
+          result->Success();
+        } else if (call.method_name() == "restore") {
+          Restore();
+          result->Success();
+        } else if (call.method_name() == "maintenanceReady" ||
+                   call.method_name() == "maintenanceRefused") {
+          const auto request = std::get_if<int32_t>(call.arguments());
+          if (request && *request > 0 && *request == maintenance_request_) {
+            maintenance_request_ = 0;
+            if (call.method_name() == "maintenanceReady") Quit();
           }
           result->Success();
         } else if (call.method_name() == "quit") {
@@ -191,9 +204,32 @@ void DesktopControls::Quit() {
   PostMessage(window_, WM_CLOSE, 0, 0);
 }
 
+// Setup sends a positive request ID, polls with 0, and withdraws with -ID.
+// A stale reply must never close a window after the operation was cancelled.
+LRESULT DesktopControls::Maintenance(WPARAM process, LPARAM request) {
+  constexpr LRESULT pending = 1, closing = 2, refused = 3;
+  if (process != GetCurrentProcessId()) return refused;
+  if (quitting_) return closing;
+  if (request > 0 && request <= INT32_MAX) {
+    if (maintenance_request_ != 0) return refused;
+    maintenance_request_ = static_cast<int32_t>(request);
+    channel_.InvokeMethod("prepareMaintenance",
+                          std::make_unique<Value>(maintenance_request_));
+  } else if (request < 0 && request == -maintenance_request_) {
+    const auto previous = maintenance_request_;
+    maintenance_request_ = 0;
+    channel_.InvokeMethod("withdrawMaintenance",
+                          std::make_unique<Value>(previous));
+  }
+  return maintenance_request_ ? pending : refused;
+}
+
 std::optional<LRESULT> DesktopControls::HandleMessage(UINT message,
                                                       WPARAM wparam,
                                                       LPARAM lparam) {
+  if (maintenance_message_ && message == maintenance_message_) {
+    return Maintenance(wparam, lparam);
+  }
   if (auto result = caption_.HandleMessage(message, wparam, lparam)) return result;
   if (taskbar_created_ && message == taskbar_created_ && keep_in_tray_ &&
       !quitting_) {

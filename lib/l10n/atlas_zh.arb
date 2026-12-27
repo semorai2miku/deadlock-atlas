@@ -1553,5 +1553,9 @@
   "standardGear": "常规",
   "sectionFilterAll": "全部",
   "cachedOriginal": "上次收藏的版本",
-  "copyExists": "已保存"
+  "copyExists": "已保存",
+  "maintenanceExit": "安装程序请求退出异锁图鉴",
+  "unsavedExit": "有尚未保存的修改。继续安装或卸载将放弃这些修改。",
+  "discardExit": "放弃修改并退出",
+  "continueEditing": "继续编辑"
 }

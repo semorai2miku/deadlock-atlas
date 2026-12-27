@@ -151,7 +151,12 @@ internal static class VerifySetup {
     private sealed class TestProduct : IRemovalService {
         internal bool Registered = true, LeaveRegistered, FailCleanup;
         internal int Code, Runs, Cleanups;
-        public bool Running { get; set; }
+        internal bool Refuse;
+        internal int Requests;
+        public Task<bool> CloseClient() {
+            Requests++;
+            return Task.FromResult(!Refuse);
+        }
         public bool Installed(string version) { return Registered; }
         public Task<int> Remove(string version, IntPtr owner) {
             Runs++;
@@ -171,19 +176,20 @@ internal static class VerifySetup {
         var product = new TestProduct();
         var view = new Uninstall(product, delegate { questions++; return permit; }).View;
         Click(view.Primary);
-        Check(view.Page == Step.Finish && product.Runs == 1 && product.Cleanups == 0 && questions == 0,
+        Check(view.Page == Step.Finish && product.Requests == 1 && product.Runs == 1 && product.Cleanups == 0 && questions == 0,
             "Default removal preserves the profile without asking to erase it");
 
         product = new TestProduct();
         view = new Uninstall(product, delegate { questions++; return permit; }).View;
         view.Find<CheckBox>("KeepData").IsChecked = false;
         Click(view.Primary);
-        Check(view.Page == Step.Removal && questions == 1 && product.Runs == 0, "Decline erasure");
-        product.Running = true;
+        Check(view.Page == Step.Removal && questions == 1 && product.Runs == 0 && product.Requests == 0, "Decline erasure");
+        product.Refuse = true;
         permit = true;
         Click(view.Primary);
-        Check(product.Runs == 0 && questions == 1, "No action while tray is running");
-        product.Running = false;
+        Check(product.Runs == 0 && questions == 2 && product.Requests == 1 && product.Cleanups == 0 &&
+            view.Page == Step.Removal, "An unsaved draft blocks removal");
+        product.Refuse = false;
         foreach (int code in new[] { 1223, 1602, 1603, 1618 }) {
             product.Code = code;
             Click(view.Primary);
@@ -195,7 +201,7 @@ internal static class VerifySetup {
         Check(product.Cleanups == 0 && view.Page == Step.Removal, "Registration still present");
         product.LeaveRegistered = false;
         Click(view.Primary);
-        Check(view.Page == Step.Finish && product.Cleanups == 1 && questions == 7,
+        Check(view.Page == Step.Finish && product.Cleanups == 1 && questions == 8,
             "Fresh consent and successful removal required for erasure");
 
         product = new TestProduct { Code = 3010, FailCleanup = true };

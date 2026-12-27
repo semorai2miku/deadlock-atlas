@@ -448,7 +448,49 @@ Future<void> main() async {
     _measurements['fixtures'] = previews.existsSync();
     // SC_MAXIMIZE changes the hidden window's presentation state. The steady
     // run skips it to preserve the same conditions as older frame samples.
-    if (mode == 'desktop') {
+    if (mode == 'theme') {
+      keepProbeHidden();
+      for (final section in Section.values) {
+        state.select(section);
+        await _wait(255);
+      }
+      state.select(Section.settings);
+      await _wait(1500);
+      await _sample('theme', () async {
+        for (var i = 0; i < 10; i++) {
+          await container
+              .read(appearanceProvider.notifier)
+              .apply(
+                appearance.copyWith(
+                  mode: i.isEven ? AppearanceMode.light : AppearanceMode.dark,
+                ),
+              );
+          await _wait(385);
+        }
+      });
+    } else if (mode.startsWith('maintenance')) {
+      keepProbeHidden();
+      if (mode.startsWith('maintenance-tray')) {
+        await container
+            .read(appearanceProvider.notifier)
+            .apply(
+              appearance.copyWith(
+                minimizeOnClose: true,
+                language: mode.endsWith('-en')
+                    ? AppLanguage.en
+                    : AppLanguage.zh,
+              ),
+            );
+        await const MethodChannel('dev.semorai.luma/desktop')
+            .invokeMethod<void>('closeWindow');
+        await _wait(350);
+      }
+      _measurements['awaitingExit'] = mode;
+      _measurements['process'] = pid;
+      _write();
+      await _wait(20000);
+      throw StateError('The wizard did not close the test client');
+    } else if (mode == 'desktop') {
       await _desktop(container, appearance);
     } else if (mode == 'review') {
       await _review(state, feeds);

@@ -99,7 +99,9 @@
 
 1. 打开 [Setup](previews/atlas-setup-location.png)，选择安装目录。默认位置为 `C:\Program Files\Deadlock Atlas`。旧的按用户安装版本需先卸载。
 2. 选择[附加快捷方式](previews/atlas-setup-tasks.png)，检查[安装清单](previews/atlas-setup-review.png)，单击「安装」。执行前可以点上一步修改，点取消、关闭或按 Esc 会询问是否退出，默认选「否」。安装完成时可选择立即启动。
-3. 卸载前先退出应用，包括托盘中的程序。在 Windows「已安装的应用」中选择 Deadlock Atlas，或运行安装目录的 `Uninstall.exe`。两处都进入[白色卸载向导](previews/atlas-uninstall.png)。
+3. 在 Windows「已安装的应用」中选择 Deadlock Atlas，或运行安装目录的 `Uninstall.exe`。两处都进入[白色卸载向导](previews/atlas-uninstall.png)。
+
+确认安装、升级或卸载后，向导会自动关闭对应安装目录的客户端，包括托盘中的窗口。首页布局或出装有未保存的修改时，可返回编辑，或放弃修改并退出。旧版 0.7.3 没有草稿检查，升级前请保存修改，托盘菜单可能短暂出现。
 
 「保留个人数据」默认勾选，重新安装后可以继续使用原来的账号关联、首页布局、收藏出装、设置、公告与缓存。若[取消保留](previews/atlas-uninstall-delete.png)，还需单独确认删除。取消操作、拒绝授权和卸载失败都不会触发清理。
 

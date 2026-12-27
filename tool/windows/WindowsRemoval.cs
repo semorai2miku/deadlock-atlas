@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 // the prompt and the profile and can leave the latter untouched on any error.
 internal interface IRemovalService {
     bool Installed(string version);
-    bool Running { get; }
+    Task<bool> CloseClient();
     Task<int> Remove(string version, IntPtr owner);
     void ErasePersonalData();
 }
@@ -22,7 +22,7 @@ internal sealed class WindowsRemoval : IRemovalService {
         return MsiQueryProductState(InstallPlan.ProductCode(version)) == installed;
     }
 
-    public bool Running { get { return InstallPlan.IsRunning(); } }
+    public Task<bool> CloseClient() { return Task.Run(() => ClientExit.CloseInstalled()); }
 
     internal static ProcessStartInfo Command(string version) {
         return new ProcessStartInfo {

@@ -5,6 +5,7 @@ import 'package:luma/src/atlas/catalog.dart';
 import 'package:luma/src/atlas/library.dart';
 import 'package:luma/src/atlas/private_build.dart';
 import 'package:luma/src/desk/community_guides.dart';
+import 'package:luma/src/desk/exit_safety.dart';
 import 'package:luma/src/desk/guide_authors.dart';
 import 'package:luma/src/desk/guide_editor.dart';
 import 'package:luma/src/desk/guide_marks.dart';
@@ -72,7 +73,15 @@ class GuideDetails extends StatefulWidget {
   State<GuideDetails> createState() => _GuideDetailsState();
 }
 
-class _GuideDetailsState extends State<GuideDetails> {
+class _GuideDetailsState extends State<GuideDetails>
+    with ExitGuard<GuideDetails> {
+  @override
+  ExitSafety get exitSafety => _saving
+      ? ExitSafety.busy
+      : _modified
+      ? ExitSafety.unsaved
+      : ExitSafety.ready;
+
   late final _groups = widget.guide.sections
       .map((s) => s.withItems([...s.items]))
       .toList();

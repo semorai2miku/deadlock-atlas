@@ -1,4 +1,3 @@
-using Microsoft.Win32;
 using System;
 using System.ComponentModel;
 using System.Diagnostics;
@@ -34,19 +33,6 @@ internal static class Installer {
         return false;
     }
 
-    internal static InstallPlan SavedOptions() {
-        using (var key = Registry.LocalMachine.OpenSubKey(InstallPlan.RegistryKey)) {
-            if (key != null) {
-                try {
-                    return new InstallPlan(key.GetValue("InstallDir") as string,
-                        key.GetValue(InstallPlan.DesktopLink) != null,
-                        key.GetValue(InstallPlan.StartLink) != null);
-                } catch (ArgumentException) { /* Ignore a stale registration. */ }
-            }
-        }
-        return new InstallPlan(InstallPlan.DefaultFolder, true, true);
-    }
-
     private static void ValidateTarget(string folder) {
         var drive = new DriveInfo(Path.GetPathRoot(folder));
         if (!drive.IsReady || drive.DriveType == DriveType.Network || drive.DriveType == DriveType.CDRom)
@@ -55,8 +41,6 @@ internal static class Installer {
                 !File.Exists(Path.Combine(folder, InstallPlan.Executable)) &&
                 Directory.EnumerateFileSystemEntries(folder).Any()))
             throw new ArgumentException("目录已被占用，请选择单独的应用文件夹。");
-
-        if (InstallPlan.IsRunning()) throw new ArgumentException("请先退出正在运行的异锁图鉴。");
     }
 
     internal static int Run(InstallPlan plan, IntPtr owner) {
@@ -75,6 +59,8 @@ internal static class Installer {
                     embedded.Position = 0;
                     if (!hash.ComputeHash(embedded).SequenceEqual(hash.ComputeHash(locked)))
                         throw new InvalidDataException("安装包校验失败。");
+                    if (!ClientExit.CloseInstalled(plan.Folder))
+                        throw new InvalidDataException("异锁图鉴尚未退出。请检查是否有未保存的修改，然后重试。");
                     var start = new ProcessStartInfo {
                         FileName = Path.Combine(Environment.SystemDirectory, "msiexec.exe"),
                         WorkingDirectory = Environment.SystemDirectory,

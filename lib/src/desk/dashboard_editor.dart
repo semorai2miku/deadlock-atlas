@@ -1,8 +1,10 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show listEquals, setEquals;
 import 'package:flutter/services.dart';
 import 'package:luma/luma_ui.dart';
 import 'package:luma/src/atlas/dashboard.dart';
+import 'package:luma/src/desk/exit_safety.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/desk/widgets.dart';
 import 'package:luma/src/l10n/strings.dart';
@@ -30,7 +32,20 @@ class DashboardEditor extends StatefulWidget {
   State<DashboardEditor> createState() => _DashboardEditorState();
 }
 
-class _DashboardEditorState extends State<DashboardEditor> {
+class _DashboardEditorState extends State<DashboardEditor>
+    with ExitGuard<DashboardEditor> {
+  @override
+  ExitSafety get exitSafety {
+    if (_busy) return ExitSafety.busy;
+    final draft = _draft;
+    if (draft == null) return ExitSafety.ready;
+    final saved = AtlasScope.read(context).library.dashboard;
+    return listEquals(draft.blocks, saved.blocks) &&
+            setEquals(draft.wide, saved.wide)
+        ? ExitSafety.ready
+        : ExitSafety.unsaved;
+  }
+
   final _scroll = ScrollController();
   final _shortcuts = FocusScopeNode(debugLabel: 'dashboard-editor');
   final _highlight = ValueNotifier<HomeBlock?>(null);

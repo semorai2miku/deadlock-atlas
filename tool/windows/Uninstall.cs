@@ -56,15 +56,15 @@ internal sealed class Uninstall {
             view.Error("未找到此版本的安装记录。");
             return;
         }
-        if (service.Running) {
-            view.Error("请先退出正在运行的异锁图鉴，包括系统托盘中的程序。");
-            return;
-        }
         bool keep = view.KeepData;
         bool confirmed = !keep && confirmErase();
         if (!keep && !confirmed) return;
         try {
             view.Working();
+            if (!await service.CloseClient()) {
+                Retry("异锁图鉴尚未退出。请检查是否有未保存的修改，然后重试。");
+                return;
+            }
             result = await service.Remove(view.Version, view.Handle);
             if (result != 0 && result != 3010) {
                 Retry(result == Cancelled ? "卸载已取消。" : "卸载失败，错误码 " + result + "。");

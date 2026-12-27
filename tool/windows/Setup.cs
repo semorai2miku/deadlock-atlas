@@ -20,7 +20,7 @@ internal sealed class Setup {
 
     [STAThread]
     private static int Main() {
-        var setup = new Setup(Installer.SavedOptions());
+        var setup = new Setup(InstallPlan.Registered() ?? new InstallPlan(InstallPlan.DefaultFolder, true, true));
         setup.view.Window.ShowDialog();
         return setup.result;
     }

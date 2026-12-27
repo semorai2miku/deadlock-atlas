@@ -11,6 +11,8 @@ import 'package:luma/src/deadlock/api.dart';
 import 'package:luma/src/desk/journal_controller.dart';
 import 'package:luma/src/l10n/language.dart';
 
+enum ExitSafety { ready, unsaved, busy }
+
 enum Section {
   home,
   profile,
@@ -83,6 +85,29 @@ class AtlasState extends ChangeNotifier {
   bool heroError = false;
   bool _closed = false;
   Future<void> _writes = Future.value();
+
+  final exitChecks = <ExitSafety Function()>{};
+
+  Future<ExitSafety> prepareExit() async {
+    Future<void> pending;
+    do {
+      pending = _writes;
+      await pending;
+    } while (pending != _writes);
+    if (_closed) return ExitSafety.busy;
+    var result = ExitSafety.ready;
+    for (final check in exitChecks) {
+      switch (check()) {
+        case ExitSafety.ready:
+          break;
+        case ExitSafety.unsaved:
+          result = ExitSafety.unsaved;
+        case ExitSafety.busy:
+          return ExitSafety.busy;
+      }
+    }
+    return result;
+  }
 
   /// 仅用于搜索页，关联账号始终从 library.linkedAccount 读取。
   int? current;

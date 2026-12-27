@@ -40,6 +40,8 @@
 
 [设置页](../lib/src/desk/settings_page.dart)分为通用、外观和本地数据。[WindowsDesktop](../lib/src/app/windows_desktop.dart)向宿主传递关闭行为、置顶与托盘菜单语言，并监听系统强调色。启用「退出时最小化」时，关闭键隐藏窗口，最小化键保留任务栏入口。恢复窗口时保持托盘图标。置顶只影响当前窗口。
 
+安装和卸载向导在用户确认操作后按会话、安装路径和产品标识定位应用。[退出请求](../tool/windows/ClientExit.cs)按窗口和请求编号发送。应用等待本地写入，检查后台编辑页的草稿，确认后走原来的退出流程。取消、超时或进程未退出都会阻止后续安装和清理。0.7.3 的兼容逻辑只在已核验的原版窗口上触发它自己的退出菜单。
+
 [关于页检查](../lib/src/desk/release_check.dart)由用户触发。[ReleaseFeed](../lib/src/deadlock/release_feed.dart)查询 GitHub 最新正式发行版，受限时读取项目固定发布页的重定向。只打开[项目声明](../lib/src/atlas/release.dart)中可构造的地址，附件须匹配版本和平台。没有自动运行安装包的逻辑。
 
 1. [画廊](../lib/src/gallery/gallery.dart)把外观值与回调交给调色带和设置行。选项变化时，组件返回一份新的不可变 `Appearance`。
@@ -150,6 +152,8 @@ Get-Content -LiteralPath .\build\windows-frame-times.json -Encoding utf8
 | `busy` | 在计时器到期前向本进程窗口发送鼠标移动消息，核对操作中和停止后的绘制区域 |
 | `steady` | 跨页导航、侧栏收展、战绩滚动、两组连续拖动、出装下拉菜单、紧凑布局。战绩每页显示 50 场 |
 | `items` | 打开 WIKI，从实际挂载的网格读取普通物品数，核对已加载随包目录，再执行两组拖动 |
+| `theme` | 在全部页面都已访问后连续切换十次深浅色，记录构建和光栅化耗时 |
+| `maintenance`、`maintenance-tray`、`maintenance-tray-en` | 配合 `tool/windows/verify_client_exit.ps1` 在独立目录验证安装器关闭应用的行为 |
 | `desktop` | 检查关闭策略、任务栏最小化、托盘恢复与会话置顶 |
 | `review` | 在英雄榜上下滚动两轮，从第一名的战绩进入一场比赛，在应用内快速来回拖动装备时间条。记录帧时序、实际到达的秒数和附加请求数 |
 | `rank` | 打开英雄榜段位选择器，约每 8 毫秒发送一次指针移动，共 240 次，往返 4 轮。记录拖动帧耗时、滑块位置和快捷选项是否复用 |

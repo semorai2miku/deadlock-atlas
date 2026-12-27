@@ -15,6 +15,7 @@ final appearanceProvider =
 class AppearanceController extends AsyncNotifier<AppearanceState> {
   Future<void> _pending = Future.value();
   int _revision = 0;
+  Future<void> get pending => _pending;
 
   @override
   Future<AppearanceState> build() async {

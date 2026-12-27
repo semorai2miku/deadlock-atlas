@@ -100,7 +100,7 @@ internal sealed class SetupView {
             plan.Desktop ? "桌面" : plan.StartMenu ? "开始菜单" : "不创建";
         Find<TextBox>("Review").Text = "安装位置\r\n    " + plan.Folder +
             "\r\n\r\n快捷方式\r\n    " + shortcuts;
-        Show(Step.Summary, "准备安装", "安装程序已准备好在您的电脑上安装异锁图鉴。", "安装(_I)");
+        Show(Step.Summary, "准备安装", "确认安装位置和快捷方式。", "安装(_I)");
     }
 
     internal void Removal() {

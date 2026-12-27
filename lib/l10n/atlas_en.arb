@@ -703,5 +703,9 @@
   "standardGear": "Core",
   "sectionFilterAll": "All",
   "cachedOriginal": "Bookmarked version",
-  "copyExists": "Saved"
+  "copyExists": "Saved",
+  "maintenanceExit": "Setup needs to close Deadlock Atlas",
+  "unsavedExit": "You have unsaved changes. Continuing setup or removal will discard them.",
+  "discardExit": "Discard and quit",
+  "continueEditing": "Keep editing"
 }

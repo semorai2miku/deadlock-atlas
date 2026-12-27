@@ -1,3 +1,4 @@
+using Microsoft.Win32;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -28,6 +29,19 @@ internal sealed class InstallPlan {
 
     internal static string ProductCode(string version) {
         return Id("machine/version/" + version);
+    }
+
+    internal static InstallPlan Registered() {
+        using (var key = Registry.LocalMachine.OpenSubKey(InstallPlan.RegistryKey)) {
+            if (key != null) {
+                try {
+                    return new InstallPlan(key.GetValue("InstallDir") as string,
+                        key.GetValue(InstallPlan.DesktopLink) != null,
+                        key.GetValue(InstallPlan.StartLink) != null);
+                } catch (ArgumentException) { /* Ignore a stale registration. */ }
+            }
+        }
+        return null;
     }
 
     internal static bool IsRunning() {
