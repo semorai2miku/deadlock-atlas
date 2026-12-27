@@ -220,36 +220,38 @@ class _RankBadge extends StatelessWidget {
         children: [
           RankIcon(rank, size: 58),
           const SizedBox(width: 9),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                context.l10n.rankName(rank),
-                style: context.type.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
+          Flexible(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  context.l10n.rankName(rank),
+                  style: context.type.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-              ),
-              if (rank.badge != null)
-                QueryView<RankDistribution>(
-                  query: AtlasScope.read(context).api.distribution(),
-                  builder: (context, data, _) {
-                    final percentage = data.value.below(rank.badge);
-                    if (percentage == null) {
-                      return Text(context.l10n.ladderRank, style: secondary);
-                    }
-                    final shown = (percentage * 10).floor() / 10;
-                    final formatted = shown.toStringAsFixed(
-                      shown == shown.toInt() ? 0 : 1,
-                    );
-                    return Text(
-                      context.l10n.abovePlayers(formatted),
-                      style: secondary,
-                    );
-                  },
-                  fallback: (_, _, _) =>
-                      Text(context.l10n.ladderRank, style: secondary),
-                ),
-            ],
+                if (rank.badge != null)
+                  QueryView<RankDistribution>(
+                    query: AtlasScope.read(context).api.distribution(),
+                    builder: (context, data, _) {
+                      final percentage = data.value.below(rank.badge);
+                      if (percentage == null) {
+                        return Text(context.l10n.ladderRank, style: secondary);
+                      }
+                      final shown = (percentage * 10).floor() / 10;
+                      final formatted = shown.toStringAsFixed(
+                        shown == shown.toInt() ? 0 : 1,
+                      );
+                      return Text(
+                        context.l10n.abovePlayers(formatted),
+                        style: secondary,
+                      );
+                    },
+                    fallback: (_, _, _) =>
+                        Text(context.l10n.ladderRank, style: secondary),
+                  ),
+              ],
+            ),
           ),
         ],
       ),

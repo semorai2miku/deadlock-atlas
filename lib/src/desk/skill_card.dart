@@ -6,6 +6,7 @@ import 'package:luma/src/desk/attribute_grid.dart';
 import 'package:luma/src/desk/widgets.dart';
 import 'package:luma/src/desk/wiki_content.dart';
 import 'package:luma/src/desk/wiki_metrics.dart';
+import 'package:luma/src/l10n/strings.dart';
 import 'package:material_ui/material_ui.dart';
 
 class SkillCard extends StatelessWidget {
@@ -82,7 +83,7 @@ class _SkillContent extends StatelessWidget {
                   ),
                   child: Text(
                     '$number',
-                    semanticsLabel: '技能 $number',
+                    semanticsLabel: context.l10n.skillName(number!),
                     style: context.type.titleSmall?.copyWith(
                       color: context.colors.onSurfaceVariant,
                       fontWeight: FontWeight.bold,
@@ -207,7 +208,7 @@ class _Extra extends StatelessWidget {
       );
     }
     return ExpansionTile(
-      title: const Text('更多属性'),
+      title: Text(context.l10n.moreAttributes),
       tilePadding: EdgeInsets.zero,
       shape: const Border(),
       collapsedShape: const Border(),

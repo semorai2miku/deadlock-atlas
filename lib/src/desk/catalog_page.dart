@@ -6,6 +6,7 @@ import 'package:luma/src/desk/hero_details.dart';
 import 'package:luma/src/desk/item_browser.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/desk/widgets.dart';
+import 'package:luma/src/l10n/strings.dart';
 import 'package:material_ui/material_ui.dart';
 
 class CatalogPage extends StatefulWidget {
@@ -43,12 +44,12 @@ class _CatalogPageState extends State<CatalogPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           PageHead(
-            _items ? '物品图鉴' : '英雄图鉴',
+            _items ? context.l10n.itemIndex : context.l10n.heroIndex,
             trailing: SegmentedButton<bool>(
               showSelectedIcon: false,
-              segments: const [
-                ButtonSegment(value: true, label: Text('物品')),
-                ButtonSegment(value: false, label: Text('英雄')),
+              segments: [
+                ButtonSegment(value: true, label: Text(context.l10n.items)),
+                ButtonSegment(value: false, label: Text(context.l10n.hero)),
               ],
               selected: {_items},
               onSelectionChanged: (selected) => setState(() {
@@ -63,12 +64,12 @@ class _CatalogPageState extends State<CatalogPage> {
               controller: _text,
               onChanged: (value) => setState(() => _filter = value.trim()),
               decoration: InputDecoration(
-                hintText: '英雄、拼音、技能或武器',
+                hintText: context.l10n.heroSearchHint,
                 prefixIcon: const Icon(Icons.search_rounded),
                 suffixIcon: _text.text.isEmpty
                     ? null
                     : IconButton(
-                        tooltip: '清空',
+                        tooltip: context.l10n.clearInput,
                         icon: const Icon(Icons.close_rounded),
                         onPressed: () => setState(() {
                           _text.clear();
@@ -88,7 +89,7 @@ class _CatalogPageState extends State<CatalogPage> {
                   child: desk.loadingHeroes
                       ? const LumaStatus.loading()
                       : LumaStatus.failure(
-                          title: '无法获取英雄图鉴',
+                          title: context.l10n.heroesUnavailable,
                           retry: () => unawaited(desk.loadHeroes()),
                         ),
                 ),
@@ -99,11 +100,11 @@ class _CatalogPageState extends State<CatalogPage> {
               TextButton.icon(
                 onPressed: desk.loadHeroes,
                 icon: const Icon(Icons.refresh_rounded),
-                label: const Text('正在显示本地资料，重试更新'),
+                label: Text(context.l10n.usingLocal),
               ),
             Expanded(
               child: heroes.isEmpty
-                  ? const Center(child: Text('没有匹配的英雄'))
+                  ? Center(child: Text(context.l10n.noMatchingHeroes))
                   : _CatalogGrid(
                       count: heroes.length,
                       buildTile: (context, index) {

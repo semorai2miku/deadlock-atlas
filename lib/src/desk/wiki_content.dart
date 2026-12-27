@@ -1,5 +1,6 @@
 import 'package:luma/luma_ui.dart';
 import 'package:luma/src/desk/item_visuals.dart';
+import 'package:luma/src/l10n/strings.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// 左栏讲效果和数值，右栏补充机制。两个区域共用一个滚动面，不截获滚轮。
@@ -83,7 +84,7 @@ class WikiNotes extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (notes.isNotEmpty) ...[
-          heading('机制说明', Icons.notes_rounded),
+          heading(context.l10n.mechanics, Icons.notes_rounded),
           for (final (i, note) in notes.indexed)
             Padding(
               padding: EdgeInsets.only(top: i == 0 ? 0 : 10),
@@ -115,7 +116,7 @@ class WikiNotes extends StatelessWidget {
         ],
         if (tags.isNotEmpty) ...[
           if (notes.isNotEmpty) const SizedBox(height: 20),
-          heading('适用对象', Icons.filter_center_focus_rounded),
+          heading(context.l10n.targets, Icons.filter_center_focus_rounded),
           WikiTags(tags),
         ],
         if (extra != null) ...[

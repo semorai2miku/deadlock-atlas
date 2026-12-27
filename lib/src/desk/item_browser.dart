@@ -2,9 +2,11 @@ import 'package:luma/luma_ui.dart';
 import 'package:luma/src/atlas/catalog.dart';
 import 'package:luma/src/atlas/item_shelf.dart';
 import 'package:luma/src/deadlock/query.dart';
+import 'package:luma/src/desk/game_labels.dart';
 import 'package:luma/src/desk/item_board.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/desk/widgets.dart';
+import 'package:luma/src/l10n/strings.dart';
 import 'package:material_ui/material_ui.dart';
 
 class ItemBrowser extends StatelessWidget {
@@ -51,7 +53,7 @@ class _BrowserState extends State<_Browser> {
     autofocus: small,
     onChanged: (_) => setState(() {}),
     decoration: InputDecoration(
-      hintText: '物品、属性、机制',
+      hintText: context.l10n.itemHint,
       hintStyle: context.type.bodySmall?.copyWith(
         color: context.colors.onSurfaceVariant,
         fontSize: 13,
@@ -62,7 +64,7 @@ class _BrowserState extends State<_Browser> {
       suffixIcon: !small && _text.text.isEmpty
           ? null
           : IconButton(
-              tooltip: '清空',
+              tooltip: context.l10n.clearInput,
               icon: const Icon(Icons.close_rounded, size: 18),
               onPressed: () => setState(() {
                 _text.clear();
@@ -78,8 +80,8 @@ class _BrowserState extends State<_Browser> {
     final sync = dateText(data.checkedAt);
     final refresh = IconButton(
       tooltip: data.failure == null
-          ? '刷新物品 · 上次同步 $sync'
-          : '${messageFor(context, data.failure)}，点击重试',
+          ? context.l10n.refreshItems(sync)
+          : context.l10n.tapRetry(messageFor(context, data.failure)),
       icon: Icon(
         data.failure == null ? Icons.refresh_rounded : Icons.cloud_off_outlined,
         size: 20,
@@ -97,7 +99,7 @@ class _BrowserState extends State<_Browser> {
           children: [
             if (layout.small)
               IconButton(
-                tooltip: '搜索物品',
+                tooltip: context.l10n.searchItems,
                 icon: const Icon(Icons.search_rounded, size: 20),
                 onPressed: () => setState(() => _searching = true),
               )
@@ -112,7 +114,7 @@ class _BrowserState extends State<_Browser> {
                   child: Padding(
                     padding: const EdgeInsets.only(right: 6),
                     child: ChoiceChip(
-                      label: Text(kind.title, maxLines: 1),
+                      label: Text(context.l10n.itemKind(kind), maxLines: 1),
                       labelPadding: const EdgeInsets.symmetric(horizontal: 4),
                       selected: _kind == kind,
                       showCheckmark: false,
@@ -127,7 +129,7 @@ class _BrowserState extends State<_Browser> {
                   key: const Key('item-kind'),
                   value: _kind,
                   options: ItemKind.values,
-                  label: (kind) => kind.title,
+                  label: context.l10n.itemKind,
                   onChanged: _selectKind,
                   width: 128,
                 ),
@@ -141,7 +143,7 @@ class _BrowserState extends State<_Browser> {
                   key: const Key('item-tier'),
                   value: _tier,
                   options: tiers.length > 1 ? [0, ...tiers] : const [],
-                  label: (tier) => tier == 0 ? '全部阶级' : 'T$tier',
+                  label: (tier) => tier == 0 ? context.l10n.allTiers : 'T$tier',
                   onChanged: (tier) => setState(() => _tier = tier),
                   width: 112,
                   accent: _tier != 0,
@@ -155,7 +157,7 @@ class _BrowserState extends State<_Browser> {
               SizedBox(
                 width: 56 * scale,
                 child: Text(
-                  '$count 件',
+                  context.l10n.itemsCount(count),
                   textAlign: TextAlign.end,
                   style: context.type.bodySmall,
                   maxLines: 1,

@@ -8,6 +8,7 @@ import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/desk/widgets.dart';
 import 'package:luma/src/desk/wiki_content.dart';
 import 'package:luma/src/desk/wiki_reference.dart';
+import 'package:luma/src/l10n/strings.dart';
 import 'package:material_ui/material_ui.dart';
 
 class HeroDetails extends StatelessWidget {
@@ -37,14 +38,14 @@ class HeroDetails extends StatelessWidget {
             ],
             if (MediaQuery.sizeOf(context).width < 480)
               IconButton.filled(
-                tooltip: '查看出装',
+                tooltip: context.l10n.viewBuilds,
                 icon: const Icon(Icons.layers_outlined),
                 onPressed: builds,
               )
             else
               FilledButton.icon(
                 icon: const Icon(Icons.layers_outlined),
-                label: const Text('查看出装'),
+                label: Text(context.l10n.viewBuilds),
                 onPressed: builds,
               ),
           ],
@@ -58,10 +59,10 @@ class HeroDetails extends StatelessWidget {
                 if (data.failure != null) SyncLine(data),
                 _Overview(hero, article, catalog.weapons[hero.weapon]),
                 gap,
-                Text('英雄技能', style: context.type.titleLarge),
+                Text(context.l10n.abilities, style: context.type.titleLarge),
                 gap,
                 if (hero.skills.isEmpty)
-                  const LumaPanel(child: Text('暂未收录技能资料')),
+                  LumaPanel(child: Text(context.l10n.noAbilities)),
                 for (final (index, key) in hero.skills.indexed) ...[
                   if (catalog.byName[key] case final skill?)
                     SkillCard(
@@ -71,7 +72,9 @@ class HeroDetails extends StatelessWidget {
                       key: ValueKey(key),
                     )
                   else
-                    LumaPanel(child: Text('技能 ${index + 1} 的资料暂不可用')),
+                    LumaPanel(
+                      child: Text(context.l10n.missingAbility(index + 1)),
+                    ),
                   gap,
                 ],
               ],
@@ -103,12 +106,13 @@ class _OverviewState extends State<_Overview> {
     final article = widget.article;
     final tags = [
       ...?article?.tags,
-      if (hero.complexity != null) '操作难度  ${hero.complexity}',
+      if (hero.complexity != null) context.l10n.complexity(hero.complexity!),
     ];
     final lines = switch (expanded) {
       _Section.initial => hero.stats,
       _Section.growth => hero.growth,
       _Section.weapon when widget.weapon != null => _weaponLines(
+        context,
         widget.weapon!,
         article,
       ),
@@ -133,11 +137,23 @@ class _OverviewState extends State<_Overview> {
       runSpacing: 4,
       children: [
         if (hero.stats.isNotEmpty)
-          toggle(_Section.initial, '初始属性', Icons.shield_outlined),
+          toggle(
+            _Section.initial,
+            context.l10n.baseStats,
+            Icons.shield_outlined,
+          ),
         if (widget.weapon != null)
-          toggle(_Section.weapon, '主武器', Icons.gps_fixed_rounded),
+          toggle(
+            _Section.weapon,
+            context.l10n.primaryWeapon,
+            Icons.gps_fixed_rounded,
+          ),
         if (hero.growth.isNotEmpty)
-          toggle(_Section.growth, '属性成长', Icons.trending_up_rounded),
+          toggle(
+            _Section.growth,
+            context.l10n.statGrowth,
+            Icons.trending_up_rounded,
+          ),
       ],
     );
     return LumaPanel(
@@ -197,7 +213,7 @@ class _OverviewState extends State<_Overview> {
               const SizedBox(height: 12),
             ],
             if (expanded == _Section.growth) ...[
-              Text('每次标准升级', style: context.type.titleMedium),
+              Text(context.l10n.perBoon, style: context.type.titleMedium),
               const SizedBox(height: 8),
             ],
             AttributeGrid(lines),
@@ -221,7 +237,7 @@ class _InnateTraits extends StatelessWidget {
         Icon(Icons.auto_awesome_rounded, size: 17, color: ink),
         const SizedBox(width: 7),
         Text(
-          '天生特性',
+          context.l10n.innate,
           style: context.type.titleSmall?.copyWith(
             color: ink,
             fontWeight: FontWeight.bold,
@@ -270,20 +286,25 @@ class _Highlights extends StatelessWidget {
       children: [
         for (final (label, value, icon, color) in [
           (
-            '武器秒伤',
+            context.l10n.weaponDps,
             damage.toStringAsFixed(1),
             Icons.gps_fixed_rounded,
             itemTone(context, '武器'),
           ),
           if (stats['最大生命'] case final health?)
             (
-              '生命值',
+              context.l10n.health,
               health,
               Icons.favorite_border_rounded,
               itemTone(context, '活力'),
             ),
           if (stats['移动速度'] case final speed?)
-            ('移速', speed, Icons.directions_run_rounded, context.colors.primary),
+            (
+              context.l10n.movement,
+              speed,
+              Icons.directions_run_rounded,
+              context.colors.primary,
+            ),
         ])
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -318,37 +339,57 @@ class _Highlights extends StatelessWidget {
   }
 }
 
-List<PropertyLine> _weaponLines(WeaponStats stats, WikiPage? page) {
+List<PropertyLine> _weaponLines(
+  BuildContext context,
+  WeaponStats stats,
+  WikiPage? page,
+) {
   String decimal(num number) =>
       number.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '');
   PropertyLine property(String title, String value) =>
       (label: title, value: value, detail: '');
   return [
     property(
-      stats.spinCycle == null ? '理论秒伤' : '满速秒伤',
+      stats.spinCycle == null ? context.l10n.theoryDps : context.l10n.maxDps,
       stats
           .peakDps(singleHit: page?.weapon?.singleHit == true)
           .toStringAsFixed(1),
     ),
-    property('单发子弹伤害', decimal(stats.damage)),
+    property(context.l10n.bulletDamage, decimal(stats.damage)),
     property(
-      stats.spinCycle == null ? '每秒射击' : '起始射速',
+      stats.spinCycle == null
+          ? context.l10n.shotsPerSecond
+          : context.l10n.startFireRate,
       decimal(stats.shotsPerSecond),
     ),
-    if (stats.spinCycle case final peak?) property('最高射速', decimal(1 / peak)),
-    if (stats.ammo != null) property('弹匣容量', '${stats.ammo}'),
-    if (stats.reload != null) property('换弹时间', '${decimal(stats.reload!)} 秒'),
-    if (stats.burst > 1) property('每轮连发', '${stats.burst} 发'),
-    if (stats.pellets > 1) property('每发弹丸', '${stats.pellets} 枚'),
-    if (stats.speed != null) property('弹速', '${decimal(stats.speed!)} 米/秒'),
+    if (stats.spinCycle case final peak?)
+      property(context.l10n.maxFireRate, decimal(1 / peak)),
+    if (stats.ammo != null) property(context.l10n.magazine, '${stats.ammo}'),
+    if (stats.reload != null)
+      property(
+        context.l10n.reload,
+        context.l10n.timeSeconds(decimal(stats.reload!)),
+      ),
+    if (stats.burst > 1)
+      property(context.l10n.burst, context.l10n.shots(stats.burst)),
+    if (stats.pellets > 1)
+      property(context.l10n.pelletCount, context.l10n.pellets(stats.pellets)),
+    if (stats.speed != null)
+      property(
+        context.l10n.bulletSpeed,
+        context.l10n.speedMps(decimal(stats.speed!)),
+      ),
     if (page?.weapon?.canCrit == false)
-      property('爆头暴击', '无')
+      property(context.l10n.crits, context.l10n.none)
     else if (stats.critical != null)
-      property('近距暴击倍率', '${decimal(stats.critical!)}×'),
+      property(context.l10n.criticalDamage, '${decimal(stats.critical!)}×'),
     if (stats.falloffStart != null && stats.falloffEnd != null)
       property(
-        '伤害衰减距离',
-        '${decimal(stats.falloffStart!)} – ${decimal(stats.falloffEnd!)} 米',
+        context.l10n.damageFalloff,
+        context.l10n.rangeMetres(
+          decimal(stats.falloffStart!),
+          decimal(stats.falloffEnd!),
+        ),
       ),
     for (final line in page?.values ?? const <WikiMetric>[])
       property(line.label, line.value),

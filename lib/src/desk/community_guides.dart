@@ -24,6 +24,7 @@ class CommunityGuides extends StatefulWidget {
 
 class _CommunityGuidesState extends State<CommunityGuides> {
   final _search = TextEditingController();
+  final _filters = ScrollController();
   SampleWindow _period = SampleWindow();
   BuildOrder _order = BuildOrder.favorites;
   String _term = '';
@@ -43,6 +44,7 @@ class _CommunityGuidesState extends State<CommunityGuides> {
 
   @override
   void dispose() {
+    _filters.dispose();
     _search.dispose();
     super.dispose();
   }
@@ -59,83 +61,103 @@ class _CommunityGuidesState extends State<CommunityGuides> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Wrap(
-          spacing: 10,
-          runSpacing: 8,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            HeroChoice(
-              key: const Key('guide-hero'),
-              value: widget.hero,
-              ids: desk.heroes.keys.toList(),
-              onChanged: (id) {
-                if (id != null) desk.showBuilds(id);
-              },
-            ),
-            SizedBox(
-              width: 256,
-              child: TextField(
-                key: const Key('guide-search'),
-                controller: _search,
-                inputFormatters: [LengthLimitingTextInputFormatter(80)],
-                textInputAction: TextInputAction.search,
-                onSubmitted: (_) => _submit(),
-                decoration: InputDecoration(
-                  hintText: context.l10n.buildHint,
-                  prefixIcon: IconButton(
-                    tooltip: context.l10n.searchBuilds,
-                    onPressed: _submit,
-                    icon: const Icon(Icons.search_rounded, size: 20),
+        LayoutBuilder(
+          builder: (context, width) {
+            final filters = Wrap(
+              spacing: 10,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                HeroChoice(
+                  key: const Key('guide-hero'),
+                  value: widget.hero,
+                  ids: desk.heroes.keys.toList(),
+                  onChanged: (id) {
+                    if (id != null) desk.showBuilds(id);
+                  },
+                ),
+                SizedBox(
+                  width: 256,
+                  child: TextField(
+                    key: const Key('guide-search'),
+                    controller: _search,
+                    inputFormatters: [LengthLimitingTextInputFormatter(80)],
+                    textInputAction: TextInputAction.search,
+                    onSubmitted: (_) => _submit(),
+                    decoration: InputDecoration(
+                      hintText: context.l10n.buildHint,
+                      prefixIcon: IconButton(
+                        tooltip: context.l10n.searchBuilds,
+                        onPressed: _submit,
+                        icon: const Icon(Icons.search_rounded, size: 20),
+                      ),
+                      suffixIcon: ValueListenableBuilder(
+                        valueListenable: _search,
+                        builder: (context, value, _) =>
+                            value.text.isEmpty && _term.isEmpty
+                            ? const SizedBox.shrink()
+                            : IconButton(
+                                tooltip: context.l10n.clearBuildSearch,
+                                onPressed: () {
+                                  _search.clear();
+                                  _submit();
+                                },
+                                icon: const Icon(Icons.close_rounded, size: 17),
+                              ),
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                    ),
                   ),
-                  suffixIcon: ValueListenableBuilder(
-                    valueListenable: _search,
-                    builder: (context, value, _) =>
-                        value.text.isEmpty && _term.isEmpty
-                        ? const SizedBox.shrink()
-                        : IconButton(
-                            tooltip: context.l10n.clearBuildSearch,
-                            onPressed: () {
-                              _search.clear();
-                              _submit();
-                            },
-                            icon: const Icon(Icons.close_rounded, size: 17),
-                          ),
+                ),
+                if (id == null) ...[
+                  PeriodChoice(
+                    _period,
+                    (p) => setState(() {
+                      _period = p;
+                      _page = 0;
+                    }),
                   ),
-                  contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                  LumaSelect<BuildOrder>(
+                    key: const Key('guide-sort'),
+                    value: _order,
+                    width: 136,
+                    options: BuildOrder.values,
+                    label: (order) => order == BuildOrder.newest
+                        ? context.l10n.recentUpdates
+                        : context.l10n.weeklyFavorites,
+                    onChanged: (order) => setState(() {
+                      _order = order;
+                      _page = 0;
+                    }),
+                  ),
+                ],
+                IconButton(
+                  tooltip: context.l10n.refreshBuilds,
+                  icon: const Icon(Icons.refresh_rounded),
+                  onPressed: () => setState(() {
+                    _revision++;
+                    _period = SampleWindow(days: _period.days);
+                  }),
+                ),
+              ],
+            );
+            final screen = MediaQuery.sizeOf(context);
+            if (width.maxWidth >= 595 || screen.height >= 560) return filters;
+            return ScrollConfiguration(
+              behavior: ScrollConfiguration.of(context)
+                  .copyWith(scrollbars: false),
+              child: Scrollbar(
+                controller: _filters,
+                thumbVisibility: true,
+                child: SingleChildScrollView(
+                  controller: _filters,
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: filters,
                 ),
               ),
-            ),
-            if (id == null) ...[
-              PeriodChoice(
-                _period,
-                (p) => setState(() {
-                  _period = p;
-                  _page = 0;
-                }),
-              ),
-              LumaSelect<BuildOrder>(
-                key: const Key('guide-sort'),
-                value: _order,
-                width: 136,
-                options: BuildOrder.values,
-                label: (order) => order == BuildOrder.newest
-                    ? context.l10n.recentUpdates
-                    : context.l10n.weeklyFavorites,
-                onChanged: (order) => setState(() {
-                  _order = order;
-                  _page = 0;
-                }),
-              ),
-            ],
-            IconButton(
-              tooltip: context.l10n.refreshBuilds,
-              icon: const Icon(Icons.refresh_rounded),
-              onPressed: () => setState(() {
-                _revision++;
-                _period = SampleWindow(days: _period.days);
-              }),
-            ),
-          ],
+            );
+          },
         ),
         SizedBox(height: context.luma.gap),
         Expanded(

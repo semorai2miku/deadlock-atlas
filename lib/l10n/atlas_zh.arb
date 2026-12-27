@@ -1198,5 +1198,174 @@
   "compareEnglish": "对照英文",
   "readChinese": "阅读中文",
   "readSource": "查看原文",
-  "mediaOnly": "这条公告主要包含图片或视频。"
+  "mediaOnly": "这条公告主要包含图片或视频。",
+  "itemIndex": "物品图鉴",
+  "heroIndex": "英雄图鉴",
+  "items": "物品",
+  "heroSearchHint": "英雄、拼音、技能或武器",
+  "heroesUnavailable": "无法获取英雄图鉴",
+  "usingLocal": "正在显示本地资料，重试更新",
+  "noMatchingHeroes": "没有匹配的英雄",
+  "abilities": "英雄技能",
+  "noAbilities": "暂未收录技能资料",
+  "missingAbility": "技能 {n} 的资料暂不可用",
+  "@missingAbility": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "complexity": "操作难度  {level}",
+  "@complexity": {
+    "placeholders": {
+      "level": {
+        "type": "Object"
+      }
+    }
+  },
+  "baseStats": "初始属性",
+  "primaryWeapon": "主武器",
+  "statGrowth": "属性成长",
+  "perBoon": "每次标准升级",
+  "innate": "天生特性",
+  "weaponDps": "武器秒伤",
+  "health": "生命值",
+  "movement": "移速",
+  "theoryDps": "理论秒伤",
+  "maxDps": "满速秒伤",
+  "bulletDamage": "单发子弹伤害",
+  "shotsPerSecond": "每秒射击",
+  "startFireRate": "起始射速",
+  "maxFireRate": "最高射速",
+  "magazine": "弹匣容量",
+  "reload": "换弹时间",
+  "burst": "每轮连发",
+  "pelletCount": "每发弹丸",
+  "bulletSpeed": "弹速",
+  "crits": "爆头暴击",
+  "none": "无",
+  "criticalDamage": "近距暴击倍率",
+  "damageFalloff": "伤害衰减距离",
+  "timeSeconds": "{value} 秒",
+  "@timeSeconds": {
+    "placeholders": {
+      "value": {
+        "type": "Object"
+      }
+    }
+  },
+  "shots": "{count} 发",
+  "@shots": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pellets": "{count} 枚",
+  "@pellets": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "speedMps": "{value} 米/秒",
+  "@speedMps": {
+    "placeholders": {
+      "value": {
+        "type": "Object"
+      }
+    }
+  },
+  "rangeMetres": "{from} – {to} 米",
+  "@rangeMetres": {
+    "placeholders": {
+      "from": {
+        "type": "Object"
+      },
+      "to": {
+        "type": "Object"
+      }
+    }
+  },
+  "noMatchingItems": "没有匹配的物品",
+  "showAllCategories": "显示全部类型",
+  "brawlLegendary": "乱斗传说",
+  "eventOnly": "节日限定",
+  "specialGear": "特殊装备",
+  "active": "主动",
+  "itemHint": "物品、属性、机制",
+  "searchItems": "搜索物品",
+  "allTiers": "全部阶级",
+  "refreshItems": "刷新物品 · 上次同步 {time}",
+  "@refreshItems": {
+    "placeholders": {
+      "time": {
+        "type": "Object"
+      }
+    }
+  },
+  "tapRetry": "{error}，点击重试",
+  "@tapRetry": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "itemsCount": "{count} 件",
+  "@itemsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "standardItems": "普通物品",
+  "legendaryItems": "传说物品",
+  "christmasItems": "圣诞特供",
+  "corruptedItems": "异化物品",
+  "enhancedItems": "增强物品",
+  "basic": "基础",
+  "enhancedEffect": "增强变化",
+  "corruptedEffect": "异化变化",
+  "randomDebuff": "随机负面效果随抽取结果变化。",
+  "noAttributes": "暂无属性说明",
+  "temporary": "临时状态",
+  "legacyItem": "历史物品",
+  "streetBrawl": "街头乱斗",
+  "tentativeName": "中文暂译",
+  "backItem": "上一件物品",
+  "attributes": "基础属性",
+  "activeEffect": "主动效果",
+  "passiveEffect": "被动效果",
+  "attributesAndEffects": "属性与效果",
+  "components": "合成材料",
+  "upgradesTo": "可升级为",
+  "relatedStatuses": "相关状态",
+  "baseItem": "原始物品",
+  "soulsUnit": "魂",
+  "skillName": "技能 {number}",
+  "@skillName": {
+    "placeholders": {
+      "number": {
+        "type": "Object"
+      }
+    }
+  },
+  "moreAttributes": "更多属性",
+  "mechanics": "机制说明",
+  "targets": "适用对象",
+  "apUpgrade": "{n} 点升级",
+  "@apUpgrade": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "wikiCredits": "资料与许可",
+  "wikiAttribution": "条目由 The Deadlock Wiki 贡献者编写，异锁图鉴节选、翻译并重新排版。游戏数据及中文名称由 Deadlock API 提供。"
 }

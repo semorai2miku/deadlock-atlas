@@ -1,5 +1,6 @@
 import 'package:luma/luma_ui.dart';
 import 'package:luma/src/desk/widgets.dart';
+import 'package:luma/src/l10n/strings.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// 三类物品在目录、详情和合成关系中使用相同的颜色和符号。
@@ -47,7 +48,10 @@ class SoulPrice extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 4),
-        Text('魂', style: context.type.labelMedium?.copyWith(color: color)),
+        Text(
+          context.l10n.soulsUnit,
+          style: context.type.labelMedium?.copyWith(color: color),
+        ),
       ],
     );
   }

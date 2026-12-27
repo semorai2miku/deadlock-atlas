@@ -2,6 +2,7 @@ import 'package:luma/luma_ui.dart';
 import 'package:luma/src/atlas/catalog.dart';
 import 'package:luma/src/atlas/wiki.dart';
 import 'package:luma/src/atlas/wiki_stats.dart';
+import 'package:luma/src/desk/game_labels.dart';
 import 'package:luma/src/desk/item_metrics.dart';
 import 'package:luma/src/desk/item_visuals.dart';
 import 'package:luma/src/desk/skill_card.dart';
@@ -10,6 +11,7 @@ import 'package:luma/src/desk/widgets.dart';
 import 'package:luma/src/desk/wiki_content.dart';
 import 'package:luma/src/desk/wiki_metrics.dart';
 import 'package:luma/src/desk/wiki_reference.dart';
+import 'package:luma/src/l10n/strings.dart';
 import 'package:material_ui/material_ui.dart';
 
 Future<void> showItem(
@@ -116,7 +118,9 @@ class _ItemDetailsState extends State<_ItemDetails> {
                             for (final value in modes)
                               ChoiceChip(
                                 label: Text(
-                                  value == item.kind ? '基础' : value.title,
+                                  value == item.kind
+                                      ? context.l10n.basic
+                                      : context.l10n.itemKind(value),
                                 ),
                                 selected: mode == value,
                                 showCheckmark: false,
@@ -184,13 +188,15 @@ class _ItemBody extends StatelessWidget {
         if (intro) WikiEffectText(article.summary),
         if (changes.isNotEmpty) ...[
           _GroupTitle(
-            mode == ItemKind.enhanced ? '增强变化' : '异化变化',
+            mode == ItemKind.enhanced
+                ? context.l10n.enhancedEffect
+                : context.l10n.corruptedEffect,
             Icons.compare_arrows_rounded,
             accent,
             first: !intro,
           ),
           ItemMetrics(changes, accent),
-          if (mode == ItemKind.corrupted) const _Note('随机负面效果随抽取结果变化。'),
+          if (mode == ItemKind.corrupted) _Note(context.l10n.randomDebuff),
         ],
         for (final (i, group) in item.sections.indexed)
           _Effect(
@@ -200,7 +206,7 @@ class _ItemBody extends StatelessWidget {
             first: i == 0 && !intro && changes.isEmpty,
           ),
         if (item.sections.isEmpty && changes.isEmpty && article == null)
-          const _Note('暂无属性说明'),
+          _Note(context.l10n.noAttributes),
       ],
     );
   }
@@ -217,10 +223,10 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = itemTone(context, item.category);
     final subtitle = switch (item.kind) {
-      ItemKind.holiday => '节日限定',
-      ItemKind.legendary => '乱斗传说',
-      _ when item.variantOf != null => '临时状态',
-      _ when item.kind == null && !item.isAbility => '历史物品',
+      ItemKind.holiday => context.l10n.eventOnly,
+      ItemKind.legendary => context.l10n.brawlLegendary,
+      _ when item.variantOf != null => context.l10n.temporary,
+      _ when item.kind == null && !item.isAbility => context.l10n.legacyItem,
       _ => '',
     };
     final meta = Wrap(
@@ -229,7 +235,7 @@ class _Header extends StatelessWidget {
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         Text(
-          item.category,
+          context.l10n.categoryName(item.category),
           style: context.type.labelLarge?.copyWith(color: color),
         ),
         if (item.cost case final cost?) SoulPrice(cost),
@@ -237,9 +243,11 @@ class _Header extends StatelessWidget {
           Text(subtitle, style: context.type.labelMedium),
         if (article != null)
           for (final tag in article!.traits)
-            if (tag != '街头乱斗' || item.kind != ItemKind.legendary)
+            if (tag != context.l10n.streetBrawl ||
+                item.kind != ItemKind.legendary)
               Text(tag, style: context.type.labelMedium),
-        if (item.translated) Text('中文暂译', style: context.type.labelMedium),
+        if (item.translated && !context.isEnglish)
+          Text(context.l10n.tentativeName, style: context.type.labelMedium),
       ],
     );
     final top = Row(
@@ -247,7 +255,7 @@ class _Header extends StatelessWidget {
       children: [
         if (back != null)
           IconButton(
-            tooltip: '上一件物品',
+            tooltip: context.l10n.backItem,
             onPressed: back,
             icon: const Icon(Icons.arrow_back_rounded, size: 19),
             constraints: const BoxConstraints.tightFor(width: 30, height: 38),
@@ -275,7 +283,7 @@ class _Header extends StatelessWidget {
         if (!small && article != null) WikiSourceButton(article!),
         IconButton(
           key: const Key('close-item'),
-          tooltip: '关闭',
+          tooltip: context.l10n.close,
           onPressed: () => Navigator.pop(context),
           icon: const Icon(Icons.close_rounded, size: 21),
         ),
@@ -341,10 +349,16 @@ class _Effect extends StatelessWidget {
       return const SizedBox.shrink();
     }
     final (label, icon) = switch (section.type) {
-      ItemSectionType.innate => ('基础属性', Icons.tune_rounded),
-      ItemSectionType.active => ('主动效果', Icons.bolt_rounded),
-      ItemSectionType.passive => ('被动效果', Icons.autorenew_rounded),
-      ItemSectionType.legacy => ('属性与效果', Icons.info_outline_rounded),
+      ItemSectionType.innate => (context.l10n.attributes, Icons.tune_rounded),
+      ItemSectionType.active => (context.l10n.activeEffect, Icons.bolt_rounded),
+      ItemSectionType.passive => (
+        context.l10n.passiveEffect,
+        Icons.autorenew_rounded,
+      ),
+      ItemSectionType.legacy => (
+        context.l10n.attributesAndEffects,
+        Icons.info_outline_rounded,
+      ),
     };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -384,13 +398,25 @@ class _Relations extends StatelessWidget {
   Widget build(BuildContext context) {
     final groups = [
       (
-        '合成材料',
+        context.l10n.components,
         Icons.call_merge_rounded,
         [for (final name in item.components) ?catalog.byName[name]],
       ),
-      ('可升级为', Icons.upgrade_rounded, catalog.upgradesTo(item.key).toList()),
-      ('相关状态', Icons.swap_horiz_rounded, catalog.variantsOf(item.key).toList()),
-      ('原始物品', Icons.undo_rounded, [?catalog.byName[item.variantOf]]),
+      (
+        context.l10n.upgradesTo,
+        Icons.upgrade_rounded,
+        catalog.upgradesTo(item.key).toList(),
+      ),
+      (
+        context.l10n.relatedStatuses,
+        Icons.swap_horiz_rounded,
+        catalog.variantsOf(item.key).toList(),
+      ),
+      (
+        context.l10n.baseItem,
+        Icons.undo_rounded,
+        [?catalog.byName[item.variantOf]],
+      ),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -1,3 +1,4 @@
+import 'package:luma/src/atlas/catalog.dart';
 import 'package:luma/src/atlas/leaderboard.dart';
 import 'package:luma/src/atlas/matches.dart';
 import 'package:luma/src/atlas/meta.dart';
@@ -20,6 +21,14 @@ extension GameLabels on AtlasStrings {
         .firstMatch(period.label)?[1];
     return number == null ? period.label : testSeason(number);
   }
+
+  String itemKind(ItemKind value) => switch (value) {
+    ItemKind.standard => standardItems,
+    ItemKind.legendary => legendaryItems,
+    ItemKind.holiday => christmasItems,
+    ItemKind.corrupted => corruptedItems,
+    ItemKind.enhanced => enhancedItems,
+  };
 
   String categoryName(String category) => switch (category) {
     '武器' => weapon,

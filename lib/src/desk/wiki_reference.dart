@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:luma/src/atlas/wiki.dart';
 import 'package:luma/src/desk/state.dart';
+import 'package:luma/src/l10n/strings.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// 只在用户点击时打开浏览器。条目链接精确到本次中文整理所用的修订。
@@ -20,19 +21,19 @@ class WikiSourceButton extends StatelessWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         scrollable: true,
-        title: const Text('无法打开浏览器'),
+        title: Text(context.l10n.browserError),
         content: SelectableText('$uri'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('关闭'),
+            child: Text(context.l10n.close),
           ),
           FilledButton(
             onPressed: () async {
               await Clipboard.setData(ClipboardData(text: '$uri'));
               if (ctx.mounted) Navigator.pop(ctx);
             },
-            child: const Text('复制链接'),
+            child: Text(context.l10n.copyLink),
           ),
         ],
       ),
@@ -41,24 +42,22 @@ class WikiSourceButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => IconButton(
-    tooltip: '资料与许可',
+    tooltip: context.l10n.wikiCredits,
     icon: const Icon(Icons.info_outline_rounded, size: 21),
     onPressed: () => showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
         scrollable: true,
-        title: const Text('资料与许可'),
+        title: Text(context.l10n.wikiCredits),
         content: SizedBox(
           width: 360,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                '条目由 The Deadlock Wiki 贡献者编写，异锁图鉴节选、翻译并重新排版。游戏数据及中文名称由 Deadlock API 提供。',
-              ),
+              Text(context.l10n.wikiAttribution),
               const SizedBox(height: 12),
               for (final (text, uri) in [
-                ('查看原文', article.original),
+                (context.l10n.readSource, article.original),
                 ('CC BY-NC-SA 4.0', WikiPage.license),
               ])
                 TextButton.icon(
@@ -72,7 +71,7 @@ class WikiSourceButton extends StatelessWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('关闭'),
+            child: Text(context.l10n.close),
           ),
         ],
       ),

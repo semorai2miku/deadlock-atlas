@@ -3,9 +3,11 @@ import 'dart:math' as math;
 import 'package:luma/luma_ui.dart';
 import 'package:luma/src/atlas/catalog.dart';
 import 'package:luma/src/atlas/item_shelf.dart';
+import 'package:luma/src/desk/game_labels.dart';
 import 'package:luma/src/desk/item_details.dart';
 import 'package:luma/src/desk/item_visuals.dart';
 import 'package:luma/src/desk/widgets.dart';
+import 'package:luma/src/l10n/strings.dart';
 import 'package:material_ui/material_ui.dart';
 
 const _maxIconSize = 86.0;
@@ -42,7 +44,7 @@ class ItemBoard extends StatelessWidget {
             Divider(height: 1, color: context.luma.line.withValues(alpha: .6)),
             Expanded(
               child: shelf.count(selected) == 0
-                  ? const Center(child: Text('没有匹配的物品'))
+                  ? Center(child: Text(context.l10n.noMatchingItems))
                   : LumaResponsive(
                       select: (width) {
                         final lane = (width - 24) / visible.length - 12;
@@ -170,7 +172,9 @@ class _CategoryBar extends StatelessWidget {
       selected: active,
       button: true,
       child: Tooltip(
-        message: active ? '显示全部类型' : '只看$lane',
+        message: active
+            ? context.l10n.showAllCategories
+            : context.l10n.onlyShow(context.l10n.categoryName(lane)),
         child: Material(
           color: color.withValues(alpha: active ? .16 : .035),
           child: InkWell(
@@ -195,7 +199,7 @@ class _CategoryBar extends StatelessWidget {
                     ),
                     const SizedBox(width: 7),
                     Text(
-                      lane,
+                      context.l10n.categoryName(lane),
                       style: context.type.titleMedium?.copyWith(
                         color: color,
                         fontWeight: FontWeight.w700,
@@ -227,9 +231,9 @@ class _BandHeading extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final label = switch (band.special) {
-      ItemKind.legendary => '乱斗传说',
-      ItemKind.holiday => '节日限定',
-      _ => '特殊装备',
+      ItemKind.legendary => context.l10n.brawlLegendary,
+      ItemKind.holiday => context.l10n.eventOnly,
+      _ => context.l10n.specialGear,
     };
     return Padding(
       padding: const EdgeInsets.fromLTRB(9, 13, 9, 5),
@@ -297,7 +301,7 @@ class _Tile extends StatelessWidget {
                           ),
                         ),
                         if (item.active)
-                          const Positioned(
+                          Positioned(
                             right: 1,
                             bottom: 1,
                             child: DecoratedBox(
@@ -311,7 +315,7 @@ class _Tile extends StatelessWidget {
                                   Icons.bolt_rounded,
                                   color: Color(0xffffda85),
                                   size: 13,
-                                  semanticLabel: '主动',
+                                  semanticLabel: context.l10n.active,
                                 ),
                               ),
                             ),

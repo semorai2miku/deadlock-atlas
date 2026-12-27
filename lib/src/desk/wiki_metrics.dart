@@ -2,6 +2,7 @@ import 'package:luma/luma_ui.dart';
 import 'package:luma/src/atlas/catalog.dart';
 import 'package:luma/src/atlas/wiki.dart';
 import 'package:luma/src/desk/item_visuals.dart';
+import 'package:luma/src/l10n/strings.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// 每行至多三个读数，只对这一行求等高。窄屏或大字号时自动减少列数。
@@ -165,7 +166,7 @@ class SkillBonuses extends StatelessWidget {
                           const SizedBox(width: 5),
                           Flexible(
                             child: Text(
-                              '${const [1, 2, 5][tier]} 点升级',
+                              context.l10n.apUpgrade(const [1, 2, 5][tier]),
                               style: context.type.labelLarge?.copyWith(
                                 color: color,
                                 fontWeight: FontWeight.bold,
