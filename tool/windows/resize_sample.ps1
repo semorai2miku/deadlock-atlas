@@ -269,6 +269,8 @@ public static class ProfileWindow {
     }
 
     public static double[] Measure(Process runner, bool grow) {
+        // Keep GetWindowRect and SetWindowPos in physical pixels, including at fractional DPI.
+        SetThreadDpiAwarenessContext(new IntPtr(-4));
         var window = Find(runner);
         Rect rect;
         if (!GetWindowRect(window, out rect)) throw new InvalidOperationException();

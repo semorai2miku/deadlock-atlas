@@ -103,6 +103,9 @@ String _clientSize() {
 Future<void> _desktop(ProviderContainer container, Appearance current) async {
   keepProbeHidden();
   const channel = MethodChannel('dev.semorai.luma/desktop');
+  if (await channel.invokeMethod<String>('installLanguage') != null) {
+    throw StateError('An isolated copy inherited the installer language');
+  }
   final accent = await channel.invokeMethod<int>('accent');
   if (accent == null || (accent >> 24) != 0xFF) {
     throw StateError('No Windows theme color');
@@ -248,7 +251,7 @@ Future<void> _measureDrags(String size) async {
     });
     await _wait(160);
     if (size != _clientSize()) {
-      throw StateError('Viewport not restored');
+      throw StateError('Viewport not restored: $size -> ${_clientSize()}');
     }
   }
 }
