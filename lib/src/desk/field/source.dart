@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:luma/src/atlas/field_map.dart';
+import 'package:luma/src/atlas/wiki.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/l10n/strings.dart';
 import 'package:material_ui/material_ui.dart';
@@ -26,7 +27,12 @@ class _FieldSourceState extends State<FieldSource> {
     _revision = book?.revision;
     final source = book?.catalog('assets/map');
     try {
-      _map = source == null ? null : FieldMap.parse(jsonDecode(source.body));
+      _map = book == null
+          ? null
+          : WikiBook.parseMap(
+              book.revision,
+              source == null ? null : jsonDecode(source.body),
+            );
     } on FormatException {
       _map = null;
     }

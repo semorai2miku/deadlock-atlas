@@ -40,7 +40,10 @@ void main() {
   setUp(() {
     db = LumaDatabase(NativeDatabase.memory());
     http = DioDocumentClient();
-    final thumbnails = ThumbnailClient(GameDocuments(http));
+    final thumbnails = ThumbnailClient(
+      GameDocuments(http),
+      mapImage: DeadlockApi.streetMap,
+    );
     cache = ResourceCache(DriftDocuments(db), thumbnails);
     api = DeadlockApi(cache);
     archive = DriftJournal(db);
@@ -54,7 +57,7 @@ void main() {
   });
 
   test('三路街区底图与图标共用有限缓存', () async {
-    final resource = PublicResource(Uri.parse(ThumbnailClient.streetMap));
+    final resource = PublicResource(Uri.parse(DeadlockApi.streetMap));
     final result = await cache.load(resource);
     final bytes = base64Decode(jsonDecode(result.document.body) as String);
     expect(bytes.length, greaterThan(4096));

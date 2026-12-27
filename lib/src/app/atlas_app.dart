@@ -191,6 +191,7 @@ class _AtlasAppState extends ConsumerState<AtlasApp> {
       home: StartupRelease(
         installed: widget.installed,
         child: AtlasShell(
+          pageTheme: PageTheme.new,
           systemAccent: _desktop.value,
           supportsTray: _desktop.supported,
           appearance: appearance,

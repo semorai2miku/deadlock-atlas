@@ -1,11 +1,11 @@
 import 'dart:math';
 
 import 'package:flutter/gestures.dart';
-import 'package:luma/network.dart';
 import 'package:luma/src/atlas/field_clock.dart';
 import 'package:luma/src/atlas/field_map.dart';
 import 'package:luma/src/atlas/field_plan.dart';
 import 'package:luma/src/atlas/field_replay.dart';
+import 'package:luma/src/deadlock/api.dart';
 import 'package:luma/src/desk/field/markers.dart';
 import 'package:luma/src/desk/field/overlays.dart';
 import 'package:luma/src/desk/field/positions.dart';
@@ -260,7 +260,7 @@ class _FieldBoardState extends State<FieldBoard> {
                                     child: Opacity(
                                       opacity: .58,
                                       child: AtlasImage(
-                                        ThumbnailClient.streetMap,
+                                        DeadlockApi.streetMap,
                                         size: lens.side,
                                         decodeSize: 1024,
                                         maxPixels: 1536,

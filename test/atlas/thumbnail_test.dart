@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:luma/foundation.dart';
 import 'package:luma/network.dart';
+import 'package:luma/src/deadlock/api.dart';
 
 import '../support/sample_feeds.dart';
 
@@ -73,13 +74,14 @@ void main() {
     ];
     final client = ThumbnailClient(
       SampleFeeds(),
+      mapImage: DeadlockApi.streetMap,
       images: MockClient((req) async {
         expect(req.followRedirects, isFalse);
         return http.Response.bytes(bodies.removeAt(0), 200);
       }),
     );
     addTearDown(client.close);
-    final resource = PublicResource(Uri.parse(ThumbnailClient.streetMap));
+    final resource = PublicResource(Uri.parse(DeadlockApi.streetMap));
     await client.fetch(resource);
     await expectLater(
       client.fetch(PublicResource(resource.uri.replace(query: 'unexpected'))),

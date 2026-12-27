@@ -10,7 +10,7 @@ import 'package:win_http/win_http.dart';
 
 /// 只接受游戏素材、段位徽章和公开 Steam 头像，禁止重定向到其他来源。
 final class ThumbnailClient implements DocumentClient {
-  ThumbnailClient(this.json, {http.Client? images})
+  ThumbnailClient(this.json, {http.Client? images, this.mapImage})
     : _images =
           images ??
           IOClient(
@@ -28,8 +28,7 @@ final class ThumbnailClient implements DocumentClient {
     defaultValue: 'dev',
   );
   static const _max = 1024 * 1024;
-  static const streetMap =
-      'https://assets-bucket.deadlock-api.com/assets-api-res/images/maps/minimap_midtown_mid.png';
+  final String? mapImage;
 
   void close() {
     _images.close();
@@ -76,11 +75,10 @@ final class ThumbnailClient implements DocumentClient {
     }
     if (!medal &&
         !avatar &&
-        uri.toString() != streetMap &&
         (uri.host != 'assets-bucket.deadlock-api.com' ||
             uri.hasPort ||
             !uri.path.startsWith('/assets-api-res/images/') ||
-            !uri.path.endsWith('.webp'))) {
+            (!uri.path.endsWith('.webp') && uri.toString() != mapImage))) {
       throw const ResourceFailure(FailureKind.restricted);
     }
     try {
@@ -183,7 +181,7 @@ final class ThumbnailClient implements DocumentClient {
         result.length >= 12 &&
         (avatar
             ? result[0] == 0xff && result[1] == 0xd8 && result[2] == 0xff
-            : uri.toString() == streetMap
+            : uri.toString() == mapImage
             ? _validStreetMap(result)
             : ascii.decode(result.sublist(0, 4), allowInvalid: true) ==
                       'RIFF' &&

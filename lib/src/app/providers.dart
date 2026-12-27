@@ -74,6 +74,7 @@ final publicJsonProvider = Provider<DioDocumentClient>((ref) {
 final documentClientProvider = Provider<DocumentClient>((ref) {
   final thumbnails = ThumbnailClient(
     GameDocuments(ref.watch(publicJsonProvider)),
+    mapImage: DeadlockApi.streetMap,
   );
   ref.onDispose(thumbnails.close);
   return thumbnails;

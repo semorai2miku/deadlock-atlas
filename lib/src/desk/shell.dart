@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:luma/luma_ui.dart';
-import 'package:luma/src/app/theme_transition.dart';
 import 'package:luma/src/appearance/appearance.dart';
 import 'package:luma/src/desk/about_page.dart';
 import 'package:luma/src/desk/catalog_page.dart';
@@ -27,6 +26,7 @@ class AtlasShell extends StatelessWidget {
     required this.supportsTray,
     required this.onAppearance,
     required this.appearanceIssue,
+    required this.pageTheme,
     super.key,
   });
   final Appearance appearance;
@@ -34,6 +34,12 @@ class AtlasShell extends StatelessWidget {
   final bool supportsTray;
   final ValueChanged<Appearance> onAppearance;
   final bool appearanceIssue;
+  final Widget Function({
+    required Key key,
+    required bool active,
+    required Widget child,
+  })
+  pageTheme;
 
   @override
   Widget build(BuildContext context) {
@@ -136,7 +142,7 @@ class AtlasShell extends StatelessWidget {
                                     children: [
                                       for (final id in Section.values)
                                         if (desk.mountedPages.contains(id))
-                                          PageTheme(
+                                          pageTheme(
                                             key: ValueKey((
                                               id,
                                               id == Section.settings

@@ -1,3 +1,4 @@
+import 'package:luma/src/atlas/field_map.dart';
 import 'package:luma/src/l10n/language.dart';
 
 /// 同一版 WIKI 的双语页面、主题和离线数据始终一起切换。
@@ -8,6 +9,12 @@ abstract interface class WikiBook {
   WikiPage? page(String key);
   WikiDocument? catalog(String route);
   Set<String> search(String term);
+
+  /// 同一条规则用于同步前校验与本地读取。早期版次没有地图。
+  static FieldMap? parseMap(int revision, Object? data) {
+    if (data == null && revision < 2026122702) return null;
+    return FieldMap.parse(data);
+  }
 }
 
 enum WikiCheck { current, updated, unavailable }

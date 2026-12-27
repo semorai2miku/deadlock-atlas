@@ -77,6 +77,9 @@ final class GameDocuments implements DocumentClient {
 }
 
 final class DeadlockApi {
+  static const streetMap =
+      'https://assets-bucket.deadlock-api.com/assets-api-res/images/maps/minimap_midtown_mid.png';
+
   DeadlockApi(this.cache, {WikiBook? wiki}) : _book = wiki;
   WikiBook? _book;
   AppLanguage _language = AppLanguage.zh;
