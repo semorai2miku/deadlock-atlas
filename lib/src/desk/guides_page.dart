@@ -15,63 +15,137 @@ class GuidesPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final desk = AtlasScope.of(context);
     final active = desk.selectedHero;
-    final local = desk.library.guides;
     final saved = desk.personalGuides;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         PageHead(
-          '出装',
-          trailing: SegmentedButton<bool>(
-            showSelectedIcon: false,
-            segments: const [
-              ButtonSegment(value: false, label: Text('社区方案')),
-              ButtonSegment(value: true, label: Text('我的出装')),
-            ],
-            selected: {saved},
-            onSelectionChanged: (v) =>
-                v.first ? desk.showSavedGuides() : desk.showBuilds(active),
+          '社区出装',
+          trailing: FilterChip(
+            key: const Key('saved-guides'),
+            showCheckmark: false,
+            avatar: Icon(
+              saved ? Icons.bookmark_rounded : Icons.bookmark_outline_rounded,
+              size: 18,
+            ),
+            label: const Text('我的收藏'),
+            selected: saved,
+            onSelected: (enabled) =>
+                enabled ? desk.showSavedGuides() : desk.showBuilds(active),
           ),
         ),
         Expanded(
           child: saved
-              ? local.isEmpty
-                    ? const Center(
-                        child: SingleChildScrollView(
-                          child: LumaStatus.empty(title: '还没有保存的方案'),
-                        ),
-                      )
-                    : ReadingPage(
-                        children: [
-                          for (final guide in local)
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 12),
-                              child: LumaPanel(
-                                child: LumaTile(
-                                  icon: Icons.bookmark_rounded,
-                                  title: guide.name,
-                                  subtitle:
-                                      '${desk.heroName(guide.hero)}  ·  ${guide.sections.length} 组装备',
-                                  onTap: () => pushPage(
-                                    context,
-                                    GuideDetails(guide, personal: true),
-                                  ),
-                                ),
-                              ),
-                            ),
-                        ],
-                      )
+              ? _SavedGuides(
+                  onSelect: (entry) =>
+                      pushPage(context, GuideDetails(entry, personal: true)),
+                )
               : CommunityGuides(
                   hero: active,
-                  onSelect: (item) => pushPage(
+                  onSelect: (guide) => pushPage(
                     context,
-                    GuideDetails(SavedGuide.copy(item), personal: false),
+                    GuideDetails(SavedGuide.copy(guide), personal: false),
                   ),
                 ),
         ),
       ],
     );
   }
+}
+
+class _SavedGuides extends StatelessWidget {
+  const _SavedGuides({required this.onSelect});
+  final ValueChanged<SavedGuide> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final desk = AtlasScope.of(context);
+    final saved = desk.library.guides;
+    if (saved.isEmpty) {
+      return Center(
+        child: SingleChildScrollView(
+          child: Column(
+            children: [
+              const LumaStatus.empty(title: '还没有保存的方案'),
+              FilledButton.tonalIcon(
+                onPressed: () => desk.showBuilds(desk.selectedHero),
+                icon: const Icon(Icons.layers_outlined),
+                label: const Text('浏览社区出装'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    return QueryView<ItemCatalog>(
+      query: desk.api.items(),
+      builder: (_, data, _) => _list(desk, saved, data.value),
+      fallback: (_, _, _) => _list(desk, saved, null),
+    );
+  }
+
+  Widget _list(
+    AtlasState desk,
+    List<SavedGuide> guides,
+    ItemCatalog? catalog,
+  ) => ListView.separated(
+    itemCount: guides.length,
+    padding: const EdgeInsets.only(bottom: 18),
+    separatorBuilder: (_, _) => const SizedBox(height: 10),
+    itemBuilder: (context, i) {
+      final guide = guides[i];
+      final first = guide.sections.expand((s) => s.items).toSet().take(8);
+      return LumaPanel(
+        padding: EdgeInsets.zero,
+        child: InkWell(
+          onTap: () => onSelect(guide),
+          child: Padding(
+            padding: EdgeInsets.all(context.luma.padding),
+            child: Row(
+              children: [
+                HeroIcon(guide.hero, size: 48),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        guide.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.type.titleMedium,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '${desk.heroName(guide.hero)}  ·  ${guide.sections.length} 组装备',
+                        style: context.type.bodySmall,
+                      ),
+                      if (catalog != null && first.isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 5,
+                          runSpacing: 5,
+                          children: [
+                            for (final id in first)
+                              if (catalog.byId[id] case final item?)
+                                Tooltip(
+                                  message: item.name,
+                                  child: ItemIcon(item, size: 32, radius: 8),
+                                ),
+                          ],
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_right_rounded),
+              ],
+            ),
+          ),
+        ),
+      );
+    },
+  );
 }
 
 class GuideDetails extends StatefulWidget {
@@ -84,7 +158,7 @@ class GuideDetails extends StatefulWidget {
 
 class _GuideDetailsState extends State<GuideDetails> {
   late final _groups = widget.guide.sections
-      .map((s) => GuideSection(s.name, [...s.items], s.note))
+      .map((s) => s.withItems([...s.items]))
       .toList();
   late final _note = TextEditingController(text: widget.guide.note);
   bool _saving = false;
@@ -106,12 +180,10 @@ class _GuideDetailsState extends State<GuideDetails> {
       entry.id,
       entry.name,
       _note.text,
-      [
-        for (final g in _groups)
-          GuideSection(g.name, List.unmodifiable(g.items), g.note),
-      ],
+      [for (final g in _groups) g.withItems(List.unmodifiable(g.items))],
       unlocks: entry.unlocks,
       levels: entry.levels,
+      steps: entry.steps,
     );
     final ok = await desk.change((l) => l.put(snapshot, remove: remove));
     if (!mounted) return;
@@ -129,7 +201,7 @@ class _GuideDetailsState extends State<GuideDetails> {
           ? '已删除本机副本'
           : widget.personal
           ? '已保存修改'
-          : '已保存到「我的出装」',
+          : '已保存到「我的收藏」',
     );
     if (remove) Navigator.pop(context);
   }
@@ -185,11 +257,10 @@ class _GuideDetailsState extends State<GuideDetails> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   SelectableText(entry.name, style: context.type.titleLarge),
-                  const SizedBox(height: 6),
-                  SelectableText(
-                    '出装 ID  ${entry.id}',
-                    style: context.type.bodySmall,
-                  ),
+                  if (entry.id > 0) ...[
+                    const SizedBox(height: 6),
+                    GuideIdButton(entry.id, original: editable),
+                  ],
                   if (editable) ...[
                     const SizedBox(height: 16),
                     TextField(

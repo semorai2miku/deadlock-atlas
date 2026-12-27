@@ -82,44 +82,48 @@ List<HeroSample> orderHeroes(Iterable<HeroSample> rows, HeroOrder order) {
   });
 }
 
-enum BuildOrder { popular, newest, favorites }
+enum BuildOrder { favorites, newest }
 
-/// 样本按出装 ID 聚合。使用历史版本的对局也可能计入，不能当成某次修改后的精确胜率。
-typedef RankedGuide = ({Guide guide, Results? sample});
-
-List<RankedGuide> recentGuides(
+/// 浏览列表只接受近期仍可购买的完整方案，不替作者合并、排序或删减分组。
+/// 精确 ID 不受时间与当前英雄选择限制，允许查看旧方案。
+List<Guide> recentGuides(
   Iterable<Guide> candidates,
-  Map<int, Results> usage,
   SampleWindow period,
   BuildOrder order, {
-  ItemCatalog? catalog,
+  required ItemCatalog catalog,
+  int? exactId,
 }) {
-  final result = <RankedGuide>[];
+  final result = <Guide>[];
   final seen = <int>{};
   for (final guide in candidates) {
+    if (exactId != null) {
+      if (guide.id == exactId) return [guide];
+      continue;
+    }
     final updated = guide.updated;
     if (updated == null ||
         updated.isBefore(period.since) ||
+        guide.sections
+            .expand((s) => s.items)
+            .any((id) => catalog.byId[id]?.inShop != true) ||
         !seen.add(guide.id)) {
       continue;
     }
-    if (catalog != null &&
-        guide.sections
-            .expand((s) => s.items)
-            .any((id) => catalog.byId[id]?.inShop != true)) {
-      continue;
-    }
-    result.add((guide: guide, sample: usage[guide.id]));
+    result.add(guide);
   }
-  int score(RankedGuide row) => switch (order) {
-    BuildOrder.popular => row.sample?.total ?? -1,
-    BuildOrder.newest => row.guide.updated!.millisecondsSinceEpoch,
-    BuildOrder.favorites => row.guide.favorites,
-  };
   return result..sort((a, b) {
-    final difference = score(b).compareTo(score(a));
-    if (difference != 0) return difference;
-    final byDate = b.guide.updated!.compareTo(a.guide.updated!);
-    return byDate == 0 ? b.guide.id.compareTo(a.guide.id) : byDate;
+    if (order == BuildOrder.favorites) {
+      final difference = b.favorites.compareTo(a.favorites);
+      if (difference != 0) return difference;
+    }
+    final byDate = b.updated!.compareTo(a.updated!);
+    return byDate == 0 ? b.id.compareTo(a.id) : byDate;
   });
+}
+
+int? guideId(String input) {
+  final value = input.trim().replaceFirst(RegExp(r'^#\s*'), '');
+  if (!RegExp(r'^\d{1,10}$').hasMatch(value)) return null;
+  final id = int.tryParse(value);
+  return id != null && id > 0 && id <= 0xffffffff ? id : null;
 }

@@ -186,11 +186,17 @@ final class ItemCatalog {
 }
 
 final class GuideSection {
-  const GuideSection(this.name, this.items, this.note);
+  const GuideSection(this.name, this.items, this.note, {this.optional = false});
+  final bool optional;
+  GuideSection withItems(List<int> ids) =>
+      GuideSection(name, ids, note, optional: optional);
   final String name;
   final List<int> items;
   final String note;
 }
+
+/// 游戏按时间交错记录解锁与强化。cost 为 0 表示解锁。
+typedef GuideStep = ({int skill, int cost});
 
 final class Guide {
   const Guide({
@@ -203,6 +209,7 @@ final class Guide {
     required this.sections,
     this.unlocks = const [],
     this.levels = const [],
+    this.steps = const [],
   });
   final int id;
   final int hero;
@@ -213,4 +220,5 @@ final class Guide {
   final List<GuideSection> sections;
   final List<int> unlocks;
   final List<int> levels;
+  final List<GuideStep> steps;
 }

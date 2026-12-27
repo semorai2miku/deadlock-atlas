@@ -45,7 +45,7 @@ class PreviewFeeds extends SampleFeeds {
     final items = catalog;
     if (items == null || items.shop.length < 30) return input;
     if (uri.path.endsWith('/builds')) {
-      final hero = int.parse(uri.queryParameters['hero_id']!);
+      final hero = int.parse(uri.queryParameters['hero_id'] ?? '1');
       return [
         for (final (i, title) in [
           '灵活对线 · 灵力消耗',
@@ -66,10 +66,20 @@ class PreviewFeeds extends SampleFeeds {
                   {
                     'name': '开局',
                     'mods': [
-                      for (final item in items.shop.skip(i * 6).take(8))
+                      for (final item in items.shop.skip(i * 6).take(6))
                         {'ability_id': item.id},
                     ],
                   },
+                  for (final (k, group) in ['核心', '备选'].indexed)
+                    {
+                      'name': group,
+                      'optional': k == 1,
+                      'mods': [
+                        for (final item
+                            in items.shop.skip(i * 5 + 10 + k * 7).take(5 + k))
+                          {'ability_id': item.id},
+                      ],
+                    },
                 ],
               },
             },

@@ -24,10 +24,9 @@ void main() {
     final range = MetaQuery(patches.last, ranks: RankSpan.tier(9));
     final heroes = (await api.heroStats(range).open().last).value;
     final items = (await api.equipmentStats(1, range).open().last).value;
-    final builds = (await api.buildStats(1, period).open().last).value;
     final guides = (await api.builds(1, period: period).open().last).value;
     await api.heroStats(range).open().last;
-    expect(feeds.requests, hasLength(5));
+    expect(feeds.requests, hasLength(4));
     for (final uri in feeds.requests) {
       final q = uri.queryParameters;
       if (uri.path.endsWith('/hero-stats') ||
@@ -44,8 +43,7 @@ void main() {
         expect(q['max_average_badge'], '96');
         expect(q['game_mode'], 'normal');
         expect(q['match_mode'], 'ranked,unranked');
-      } else if (uri.path.endsWith('/builds') ||
-          uri.path.endsWith('hero-build-stats')) {
+      } else if (uri.path.endsWith('/builds')) {
         expect(q['min_unix_timestamp'], '${period.timestamp}');
       }
     }
@@ -53,7 +51,13 @@ void main() {
     expect(items.first.averageBuyTime, 321);
     expect(heroes.first.averageDamage, 34672);
     expect(orderHeroes(heroes, HeroOrder.matches).first.hero, heroes.last.hero);
-    expect(builds[guides.single.id]?.total, 1150);
+    expect(guides.single.id, 2772);
+    final exact = (await api.builds(2, search: '#2772').open().last).value;
+    expect(exact.single.hero, 1);
+    final query = feeds.requests.last.queryParameters;
+    expect(query['build_id'], '2772');
+    expect(query.containsKey('hero_id'), isFalse);
+    expect(query.containsKey('min_unix_timestamp'), isFalse);
   });
 
   test('使用率不外推，未知场均和无效统计有明确处理', () {
@@ -67,21 +71,9 @@ void main() {
       ]),
       throwsFormatException,
     );
-    expect(
-      buildSamplesFrom([
-        {
-          'hero_id': 3,
-          'hero_build_id': 5,
-          'matches': 20,
-          'wins': 11,
-          'losses': 9,
-        },
-      ], 7),
-      isEmpty,
-    );
   });
 
-  test('过期和未知时间的出装不进推荐，实战场次优先于收藏数', () {
+  test('社区出装只按收藏或更新时间排序，不改变分组，精确 ID 可查旧方案', () {
     Guide build(int id, DateTime? time) => Guide(
       id: id,
       hero: 1,
@@ -101,13 +93,34 @@ void main() {
       build(1, period.since),
       build(1, period.since),
     ];
+    final shop = ItemCatalog([
+      const ItemEntry(
+        id: 7,
+        key: 'active',
+        name: '装备',
+        image: null,
+        description: '',
+        category: '武器',
+        cost: 800,
+        inShop: true,
+      ),
+    ]);
     List<int> order(BuildOrder sort) => recentGuides(
       candidates,
-      const {1: Results(300, 140, 160), 2: Results(80, 20, 60)},
       period,
       sort,
-    ).map((r) => r.guide.id).toList();
-    expect(order(BuildOrder.popular), [1, 2, 3]);
+      catalog: shop,
+    ).map((r) => r.id).toList();
+    expect(
+      recentGuides(
+        candidates,
+        period,
+        BuildOrder.newest,
+        catalog: shop,
+        exactId: 4,
+      ).single.id,
+      4,
+    );
     expect(order(BuildOrder.newest).first, 2);
     expect(order(BuildOrder.favorites), [3, 2, 1]);
   });

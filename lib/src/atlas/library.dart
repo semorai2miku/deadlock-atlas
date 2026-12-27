@@ -15,8 +15,20 @@ final class SavedGuide {
     this.sections, {
     this.unlocks = const [],
     this.levels = const [],
-    this.sequence = const [],
+    this.steps = const [],
   });
+  factory SavedGuide.draft(int hero, String heroName) => SavedGuide(
+    hero,
+    -DateTime.now().microsecondsSinceEpoch,
+    '$heroName · 自定义出装',
+    '',
+    const [
+      GuideSection('前期', [], ''),
+      GuideSection('中期', [], ''),
+      GuideSection('后期', [], ''),
+      GuideSection('备选', [], '', optional: true),
+    ],
+  );
   factory SavedGuide.copy(Guide guide) => SavedGuide(
     guide.hero,
     guide.id,
@@ -25,6 +37,7 @@ final class SavedGuide {
     guide.sections,
     unlocks: guide.unlocks,
     levels: guide.levels,
+    steps: guide.steps,
   );
 
   final int hero;
@@ -34,9 +47,7 @@ final class SavedGuide {
   final List<GuideSection> sections;
   final List<int> unlocks;
   final List<int> levels;
-
-  /// 仅实战推荐有交错的解锁与升级轨迹，旧副本继续使用原来的两个字段。
-  final List<int> sequence;
+  final List<GuideStep> steps;
 
   Map<String, Object> toJson() => {
     'hero': hero,
@@ -45,10 +56,18 @@ final class SavedGuide {
     'note': note,
     'unlocks': unlocks,
     'levels': levels,
-    if (sequence.isNotEmpty) 'sequence': sequence,
+    if (steps.isNotEmpty)
+      'steps': [
+        for (final step in steps) [step.skill, step.cost],
+      ],
     'sections': [
       for (final section in sections)
-        {'name': section.name, 'items': section.items, 'note': section.note},
+        {
+          'name': section.name,
+          'items': section.items,
+          'note': section.note,
+          if (section.optional) 'optional': true,
+        },
     ],
   };
 
@@ -68,7 +87,13 @@ final class SavedGuide {
           'note': final String info,
         }) {
           result.add(
-            GuideSection(title, entries.whereType<int>().toList(), info),
+            GuideSection(
+              title,
+              entries.whereType<int>().toList(),
+              info,
+              optional:
+                  part is Map<String, dynamic> && part['optional'] == true,
+            ),
           );
         }
       }
@@ -84,7 +109,12 @@ final class SavedGuide {
         result,
         unlocks: abilities('unlocks'),
         levels: abilities('levels'),
-        sequence: abilities('sequence'),
+        steps: [
+          if (value['steps'] case final List<dynamic> rows)
+            for (final row in rows.take(16))
+              if (row case [final int skill, final int cost])
+                (skill: skill, cost: cost),
+        ],
       );
     }
     return null;

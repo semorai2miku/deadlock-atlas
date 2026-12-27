@@ -1,7 +1,7 @@
+import 'package:flutter/services.dart';
 import 'package:luma/luma_ui.dart';
 import 'package:luma/src/atlas/catalog.dart';
 import 'package:luma/src/atlas/library.dart';
-import 'package:luma/src/atlas/matches.dart';
 import 'package:luma/src/atlas/statistics.dart';
 import 'package:luma/src/deadlock/query.dart';
 import 'package:luma/src/desk/sample_widgets.dart';
@@ -17,27 +17,50 @@ class CommunityGuides extends StatefulWidget {
   });
   final int hero;
   final ValueChanged<Guide> onSelect;
-
   @override
   State<CommunityGuides> createState() => _CommunityGuidesState();
 }
 
 class _CommunityGuidesState extends State<CommunityGuides> {
+  final _search = TextEditingController();
   SampleWindow _period = SampleWindow();
-  BuildOrder _order = BuildOrder.popular;
-  bool _highRank = false;
+  BuildOrder _order = BuildOrder.favorites;
+  String _term = '';
+  int _page = 0;
   int _revision = 0;
+  static const _pageSize = 30;
+
+  @override
+  void didUpdateWidget(CommunityGuides oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.hero != widget.hero) {
+      _page = 0;
+      _term = '';
+      _search.clear();
+    }
+  }
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  void _submit() => setState(() {
+    _term = _search.text.trim();
+    _page = 0;
+  });
 
   @override
   Widget build(BuildContext context) {
     final desk = AtlasScope.of(context);
-    final api = desk.api;
+    final id = guideId(_term);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Wrap(
           spacing: 10,
-          runSpacing: 6,
+          runSpacing: 8,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             HeroChoice(
@@ -48,30 +71,59 @@ class _CommunityGuidesState extends State<CommunityGuides> {
                 if (id != null) desk.showBuilds(id);
               },
             ),
-            PeriodChoice(_period, (value) => setState(() => _period = value)),
-            LumaSelect<BuildOrder>(
-              value: _order,
-              width: 142,
-              options: const [
-                BuildOrder.popular,
-                BuildOrder.newest,
-                BuildOrder.favorites,
-              ],
-              label: (order) => switch (order) {
-                BuildOrder.popular => '实战场次优先',
-                BuildOrder.newest => '最近更新',
-                BuildOrder.favorites => '每周收藏',
-              },
-              onChanged: (order) => setState(() => _order = order),
-            ),
-            Tooltip(
-              message: '对局平均段位至少为幽虚影 I，且该方案至少收录 5 场',
-              child: FilterChip(
-                label: const Text('高分局'),
-                selected: _highRank,
-                onSelected: (value) => setState(() => _highRank = value),
+            SizedBox(
+              width: 256,
+              child: TextField(
+                key: const Key('guide-search'),
+                controller: _search,
+                inputFormatters: [LengthLimitingTextInputFormatter(80)],
+                textInputAction: TextInputAction.search,
+                onSubmitted: (_) => _submit(),
+                decoration: InputDecoration(
+                  hintText: '方案名或出装 ID',
+                  prefixIcon: IconButton(
+                    tooltip: '搜索出装',
+                    onPressed: _submit,
+                    icon: const Icon(Icons.search_rounded, size: 20),
+                  ),
+                  suffixIcon: ValueListenableBuilder(
+                    valueListenable: _search,
+                    builder: (context, value, _) =>
+                        value.text.isEmpty && _term.isEmpty
+                        ? const SizedBox.shrink()
+                        : IconButton(
+                            tooltip: '清空出装搜索',
+                            onPressed: () {
+                              _search.clear();
+                              _submit();
+                            },
+                            icon: const Icon(Icons.close_rounded, size: 17),
+                          ),
+                  ),
+                  contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                ),
               ),
             ),
+            if (id == null) ...[
+              PeriodChoice(
+                _period,
+                (p) => setState(() {
+                  _period = p;
+                  _page = 0;
+                }),
+              ),
+              LumaSelect<BuildOrder>(
+                key: const Key('guide-sort'),
+                value: _order,
+                width: 136,
+                options: BuildOrder.values,
+                label: (order) => order == BuildOrder.newest ? '最近更新' : '本周收藏',
+                onChanged: (order) => setState(() {
+                  _order = order;
+                  _page = 0;
+                }),
+              ),
+            ],
             IconButton(
               tooltip: '刷新社区方案',
               icon: const Icon(Icons.refresh_rounded),
@@ -85,46 +137,17 @@ class _CommunityGuidesState extends State<CommunityGuides> {
         SizedBox(height: context.luma.gap),
         Expanded(
           child: QueryView<List<Guide>>(
-            query: api.builds(
+            query: desk.api.builds(
               widget.hero,
               period: _period,
               newest: _order == BuildOrder.newest,
+              search: _term,
+              start: _page * _pageSize,
             ),
             refreshKey: _revision,
-            builder: (context, guides, _) => QueryView<ItemCatalog>(
-              query: api.items(),
-              builder: (context, items, _) => QueryView<Map<int, Results>>(
-                query: api.buildStats(
-                  widget.hero,
-                  _period,
-                  highRank: _highRank,
-                ),
-                refreshKey: _revision,
-                builder: (context, stats, _) =>
-                    _list(guides, items, stats: stats),
-                fallback: (context, error, retry) {
-                  if (_highRank) {
-                    if (error == null) {
-                      return const Center(child: CircularProgressIndicator());
-                    }
-                    return Center(
-                      child: SingleChildScrollView(
-                        child: LumaStatus.failure(
-                          title: '暂时无法核实高分局场次',
-                          message: messageFor(error),
-                          retry: retry,
-                        ),
-                      ),
-                    );
-                  }
-                  return _list(
-                    guides,
-                    items,
-                    pending: error == null,
-                    error: error,
-                  );
-                },
-              ),
+            builder: (context, rows, _) => QueryView<ItemCatalog>(
+              query: desk.api.items(),
+              builder: (context, items, _) => _list(context, rows, items),
             ),
           ),
         ),
@@ -133,140 +156,258 @@ class _CommunityGuidesState extends State<CommunityGuides> {
   }
 
   Widget _list(
-    Snapshot<List<Guide>> guides,
-    Snapshot<ItemCatalog> items, {
-    Snapshot<Map<int, Results>>? stats,
-    bool pending = false,
-    Object? error,
-  }) {
+    BuildContext context,
+    Snapshot<List<Guide>> rows,
+    Snapshot<ItemCatalog> items,
+  ) {
+    final id = guideId(_term);
     final feed = recentGuides(
-      guides.value,
-      stats?.value ?? const {},
+      rows.value,
       _period,
       _order,
       catalog: items.value,
-    ).where((r) => !_highRank || (r.sample?.total ?? 0) >= 5).toList();
-    return ListView.builder(
-      key: ValueKey((widget.hero, _order, _highRank, _period.days)),
-      itemCount: feed.length + 1,
-      padding: const EdgeInsets.only(bottom: 20),
-      itemBuilder: (context, index) {
-        if (index == 0) {
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const SizedBox(height: 6),
-                Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  spacing: 12,
-                  runSpacing: 4,
-                  children: [
-                    Text('${feed.length} 份方案', style: context.type.labelLarge),
-                    SyncLine(guides),
-                  ],
+      exactId: id,
+    );
+    final hasNext = id == null && rows.value.length >= _pageSize;
+    return Column(
+      children: [
+        if (rows.refreshing || rows.failure != null) SyncLine(rows),
+        if (items.failure != null) SyncLine(items),
+        Expanded(
+          child: feed.isEmpty
+              ? Center(
+                  child: SingleChildScrollView(
+                    child: LumaStatus.empty(
+                      title: id == null ? '没有符合条件的社区方案' : '找不到这个出装 ID',
+                    ),
+                  ),
+                )
+              : LayoutBuilder(
+                  builder: (context, box) {
+                    final columns =
+                        box.maxWidth >=
+                            MediaQuery.textScalerOf(context).scale(870)
+                        ? 2
+                        : 1;
+                    return ListView.separated(
+                      key: ValueKey((
+                        widget.hero,
+                        _order,
+                        _period.timestamp,
+                        _term,
+                        _page,
+                      )),
+                      padding: const EdgeInsets.only(bottom: 18),
+                      separatorBuilder: (_, _) =>
+                          SizedBox(height: context.luma.gap),
+                      itemCount: (feed.length / columns).ceil(),
+                      itemBuilder: (context, row) => Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          for (var col = 0; col < columns; col++) ...[
+                            if (col != 0) SizedBox(width: context.luma.gap),
+                            Expanded(
+                              child: switch (feed.elementAtOrNull(
+                                row * columns + col,
+                              )) {
+                                final guide? => _BuildTile(
+                                  guide,
+                                  items.value,
+                                  () => widget.onSelect(guide),
+                                ),
+                                null => const SizedBox.shrink(),
+                              },
+                            ),
+                          ],
+                        ],
+                      ),
+                    );
+                  },
                 ),
-                if (pending) const LinearProgressIndicator(),
-                if (error != null)
-                  Text('实战数据暂不可用', style: context.type.bodySmall),
-                if (stats?.failure != null) SyncLine(stats!),
-                if (items.failure != null) SyncLine(items),
-                if (feed.isEmpty) const LumaStatus.empty(title: '暂无符合条件的出装'),
-              ],
-            ),
-          );
-        }
-        final row = feed[index - 1];
-        return _BuildTile(
-          row,
-          items.value,
-          onTap: () => widget.onSelect(row.guide),
-        );
-      },
+        ),
+        if (_page > 0 || hasNext)
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              IconButton(
+                tooltip: '上一页',
+                icon: const Icon(Icons.chevron_left_rounded),
+                onPressed: _page > 0 ? () => setState(() => _page--) : null,
+              ),
+              Text('${_page + 1}'),
+              IconButton(
+                tooltip: '下一页',
+                icon: const Icon(Icons.chevron_right_rounded),
+                onPressed: hasNext ? () => setState(() => _page++) : null,
+              ),
+            ],
+          ),
+      ],
     );
   }
 }
 
+class GuideIdButton extends StatelessWidget {
+  const GuideIdButton(this.id, {this.original = false, super.key});
+  final int id;
+  final bool original;
+
+  @override
+  Widget build(BuildContext context) => TextButton.icon(
+    key: ValueKey('copy-guide-$id'),
+    label: Text('${original ? '原方案 ' : ''}ID $id'),
+    icon: const Icon(Icons.copy_rounded, size: 15),
+    onPressed: () async {
+      try {
+        await Clipboard.setData(ClipboardData(text: '$id'));
+        if (context.mounted) {
+          notifyUser(
+            context,
+            original ? '已复制原方案 ID，个人修改需写入私人出装' : '已复制出装 ID，可在游戏的出装搜索框粘贴',
+          );
+        }
+      } on PlatformException {
+        if (context.mounted) notifyUser(context, '无法访问剪贴板');
+      }
+    },
+  );
+}
+
 class _BuildTile extends StatelessWidget {
-  const _BuildTile(this.row, this.items, {required this.onTap});
-  final RankedGuide row;
-  final ItemCatalog items;
+  const _BuildTile(this.guide, this.catalog, this.onTap);
+  final Guide guide;
+  final ItemCatalog catalog;
   final VoidCallback onTap;
+
   @override
   Widget build(BuildContext context) {
-    final guide = row.guide;
-    final stats = row.sample;
     final desk = AtlasScope.of(context);
-    final first = guide.sections.expand((s) => s.items).toSet().take(6);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: LumaPanel(
-        padding: EdgeInsets.zero,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: EdgeInsets.all(context.luma.padding),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        guide.title.isEmpty ? '出装 #${guide.id}' : guide.title,
-                        style: context.type.titleMedium,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    if (desk.library.find(guide.hero, guide.id) != null)
-                      Icon(
-                        Icons.bookmark_rounded,
-                        color: context.colors.primary,
-                        size: 20,
-                      ),
-                    const Icon(Icons.chevron_right_rounded),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  '${dateText(guide.updated!, withYear: true)} 更新  ·  ${amount(guide.favorites)} 周收藏  ·  ${guide.sections.length} 组装备',
-                  style: context.type.bodySmall,
-                ),
-                const SizedBox(height: 14),
-                Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  spacing: 18,
-                  runSpacing: 8,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Wrap(
-                      spacing: 7,
-                      runSpacing: 5,
+    final updated = guide.updated;
+    return LumaPanel(
+      padding: EdgeInsets.zero,
+      child: InkWell(
+        key: ValueKey('community-guide-${guide.id}'),
+        onTap: onTap,
+        child: Padding(
+          padding: EdgeInsets.all(context.luma.padding),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  HeroIcon(guide.hero, size: 38),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        for (final id in first)
-                          if (items.byId[id] case final item?)
-                            Tooltip(
-                              message: item.name,
-                              child: ItemIcon(item, size: 34),
-                            ),
+                        Text(
+                          guide.title.isEmpty ? '出装 #${guide.id}' : guide.title,
+                          style: context.type.titleMedium,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          '${desk.heroName(guide.hero)}  ·  ${guide.sections.length} 组装备${updated == null ? '' : '  ·  ${dateText(updated, withYear: true)} 更新'}',
+                          style: context.type.bodySmall,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ],
                     ),
-                    Text(
-                      stats == null
-                          ? '暂无足够实战样本'
-                          : '${amount(stats.total)} 场  ·  胜率 ${stats.percentage}',
-                      style: stats == null
-                          ? context.type.bodySmall
-                          : context.type.titleSmall?.copyWith(
-                              color: context.colors.primary,
-                            ),
+                  ),
+                  if (desk.library.find(guide.hero, guide.id) != null)
+                    Icon(
+                      Icons.bookmark_rounded,
+                      size: 18,
+                      color: context.colors.primary,
                     ),
-                  ],
+                  const Icon(Icons.chevron_right_rounded, size: 20),
+                ],
+              ),
+              const SizedBox(height: 14),
+              for (final (i, part) in guide.sections.take(3).indexed)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: 74,
+                        child: Tooltip(
+                          message: part.name,
+                          child: Text(
+                            part.name.isEmpty ? '第 ${i + 1} 组' : part.name,
+                            style: context.type.labelMedium,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: LayoutBuilder(
+                          builder: (context, box) {
+                            final n = (box.maxWidth / 38).floor().clamp(0, 10);
+                            final count = part.items.length > n
+                                ? (n - 1).clamp(0, n)
+                                : part.items.length;
+                            return Row(
+                              children: [
+                                for (final id in part.items.take(count))
+                                  Padding(
+                                    padding: const EdgeInsets.only(right: 6),
+                                    child: Tooltip(
+                                      message: catalog.byId[id]?.name ?? '#$id',
+                                      child: ItemIcon(
+                                        catalog.byId[id],
+                                        size: 32,
+                                        radius: 7,
+                                      ),
+                                    ),
+                                  ),
+                                if (count < part.items.length)
+                                  Flexible(
+                                    child: Text(
+                                      '+${part.items.length - count}',
+                                      style: context.type.bodySmall,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                              ],
+                            );
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ],
-            ),
+              Divider(height: 14, color: context.luma.line),
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                spacing: 12,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.favorite_outline_rounded,
+                        size: 16,
+                        color: context.colors.onSurfaceVariant,
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        '${amount(guide.favorites)} 周收藏',
+                        style: context.type.bodySmall,
+                      ),
+                    ],
+                  ),
+                  GuideIdButton(guide.id),
+                ],
+              ),
+            ],
           ),
         ),
       ),

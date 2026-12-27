@@ -2,7 +2,6 @@ import 'dart:isolate';
 
 import 'package:luma/foundation.dart';
 import 'package:luma/src/atlas/battle_log.dart';
-import 'package:luma/src/atlas/build_advice.dart';
 import 'package:luma/src/atlas/catalog.dart';
 import 'package:luma/src/atlas/leaderboard.dart';
 import 'package:luma/src/atlas/matches.dart';
@@ -251,49 +250,35 @@ final class DeadlockApi {
         'hero_ids': '$hero',
       });
 
-  Query<List<SkillPath>> skillPaths(int hero, MetaQuery filter) =>
-      _get('analytics/ability-order-stats', skillPathsFrom, {
-        ..._meta(filter),
-        'hero_id': '$hero',
-        'min_ability_upgrades': '15',
-        'min_matches': '${BuildAdvice.minimumGames}',
-      });
-
-  Query<Map<int, Results>> firstMaxed(int hero, MetaQuery filter) => _get(
-    'analytics/ability-max-first-stats',
-    firstMaxedFrom,
-    {..._meta(filter), 'hero_id': '$hero', 'min_matches': '1'},
-  );
-
-  Query<Map<int, Results>> buildStats(
-    int hero,
-    SampleWindow period, {
-    bool highRank = false,
-  }) => _get(
-    'analytics/hero-build-stats',
-    (json) => buildSamplesFrom(json, hero),
-    {
-      'min_unix_timestamp': '${period.timestamp}',
-      'game_mode': 'normal',
-      'match_mode': 'ranked,unranked',
-      'hero_ids': '$hero',
-      'min_matches': '5',
-      if (highRank) 'min_average_badge': '91',
-    },
-  );
-
   Query<List<Guide>> builds(
     int hero, {
     SampleWindow? period,
     bool newest = false,
-  }) => _get('builds', (json) => guidesFrom(json, hero), {
-    'hero_id': '$hero',
-    'only_latest': 'true',
-    'sort_by': newest ? 'updated_at' : 'weekly_favorites',
-    'sort_direction': 'desc',
-    'min_unix_timestamp': '${(period ?? SampleWindow()).timestamp}',
-    'limit': '30',
-  });
+    String search = '',
+    int start = 0,
+  }) {
+    final term = search.trim();
+    final id = guideId(term);
+    if (start < 0 || term.runes.length > 80) throw ArgumentError('出装搜索条件无效');
+    return _get(
+      'builds',
+      (json) => guidesFrom(json, id == null ? hero : null),
+      {
+        'only_latest': 'true',
+        if (id != null)
+          'build_id': '$id'
+        else ...{
+          'hero_id': '$hero',
+          'sort_by': newest ? 'updated_at' : 'weekly_favorites',
+          'sort_direction': 'desc',
+          'min_unix_timestamp': '${(period ?? SampleWindow()).timestamp}',
+          if (term.isNotEmpty) 'search_name': term,
+          if (start > 0) 'start': '$start',
+        },
+        'limit': id == null ? '30' : '1',
+      },
+    );
+  }
 
   Query<List<MatchReport>> latest() => _get('matches/metadata', reportsFrom, {
     'include_player_info': 'true',

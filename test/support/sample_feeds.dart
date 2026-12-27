@@ -79,30 +79,6 @@ class SampleFeeds implements DocumentClient {
     '哈雷黛',
   ];
   static const ids = [1, 2, 3, 4, 6, 7, 8, 10, 11, 12, 13, 14];
-  List<Map<String, Object>> skillOrders(List<int> ids) => [
-    for (var i = 0; i < 3; i++)
-      {
-        'matches': 580 - 112 * i,
-        'wins': 308 - 66 * i,
-        'losses': 272 - 46 * i,
-        'abilities': [
-          for (final slot in [0, 0, 1, 2, 0, 1, 3, 1, 1, 0, 2, 2, 2, 3, 3])
-            ids[(slot + i) % 4],
-        ],
-        'avg_upgrade_times_s': [for (var j = 0; j < 15; j++) 12.6 + 84 * j],
-      },
-  ];
-
-  List<Map<String, int?>> priorities(List<int> ids) => [
-    for (final (i, count) in [6040, 2360, 740, 460, 400].indexed)
-      {
-        'ability_id': ids.elementAtOrNull(i),
-        'matches': count,
-        'wins': count ~/ 2 + 14,
-        'losses': count ~/ 2 - 14,
-      },
-  ];
-
   Object sample(Uri uri) {
     final id = int.tryParse(uri.pathSegments.elementAtOrNull(2) ?? '') ?? 1;
     final auto = uri.queryParameters['match_ids'];
@@ -544,10 +520,6 @@ class SampleFeeds implements DocumentClient {
               'total_net_worth': 428135211 + i * 1410989,
             },
         ];
-      case 'ability-order-stats':
-        return skillOrders([1, 11, 12, 13]);
-      case 'ability-max-first-stats':
-        return priorities([1, 11, 12, 13]);
       case 'item-stats':
         return [
           {
@@ -565,22 +537,16 @@ class SampleFeeds implements DocumentClient {
             'avg_buy_time_s': 1064.5,
           },
         ];
-      case 'hero-build-stats':
-        return [
-          {
-            'hero_id': int.parse(uri.queryParameters['hero_ids']!),
-            'hero_build_id': 2772,
-            'matches': 1150,
-            'wins': 617,
-            'losses': 533,
-          },
-        ];
       case 'builds':
+        if (uri.queryParameters['build_id'] != null &&
+            uri.queryParameters['build_id'] != '2772') {
+          return <Object>[];
+        }
         return [
           {
             'num_weekly_favorites': 621,
             'hero_build': {
-              'hero_id': int.parse(uri.queryParameters['hero_id']!),
+              'hero_id': int.parse(uri.queryParameters['hero_id'] ?? '1'),
               'hero_build_id': 2772,
               'name': '测试方案',
               'description': '测试备注',

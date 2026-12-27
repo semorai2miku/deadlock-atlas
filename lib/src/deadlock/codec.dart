@@ -134,11 +134,22 @@ List<Json> _combatRows(Object? data, int account) {
   return output;
 }
 
-List<Guide> guidesFrom(Object? data, int hero) {
+String _groupLabel(Object? source) => switch (plain(source)) {
+  '#Citadel_HeroBuilds_EarlyGame' => '前期',
+  '#Citadel_HeroBuilds_MidGame' => '中期',
+  '#Citadel_HeroBuilds_LateGame' => '后期',
+  '#Citadel_HeroBuilds_Optional' => '备选',
+  final label => label,
+};
+
+List<Guide> guidesFrom(Object? data, int? selectedHero) {
   final guides = <Guide>[];
   for (final row in rows(data)) {
     final build = fields(row['hero_build']);
-    if (build['hero_id'] != hero) throw const FormatException('出装英雄不匹配');
+    final hero = positive(build['hero_id']);
+    if (selectedHero != null && selectedHero != hero) {
+      throw const FormatException('出装英雄不匹配');
+    }
     final sections = <GuideSection>[];
     for (final section in rows(
       fields(build['details'])['mod_categories'] ?? [],
@@ -150,9 +161,10 @@ List<Guide> guidesFrom(Object? data, int hero) {
       if (ids.isNotEmpty) {
         sections.add(
           GuideSection(
-            plain(section['name']),
+            _groupLabel(section['name']),
             ids,
             plain(section['description']),
+            optional: section['optional'] == true,
           ),
         );
       }
@@ -161,13 +173,18 @@ List<Guide> guidesFrom(Object? data, int hero) {
     final abilityOrder = fields(fields(build['details'])['ability_order']);
     final unlocks = <int>{};
     final stages = <(int, int)>{};
+    final steps = <GuideStep>[];
     // 同一个方案可能同时包含旧的顺序和交错顺序。同一技能的同一档只计一次。
     for (final change in rows(abilityOrder['currency_changes'] ?? [])) {
       final ability = number(change['ability_id']);
       final delta = number(change['delta']);
       if (ability == null || delta == null || delta >= 0) continue;
-      if (change['currency_type'] == 2) unlocks.add(ability);
-      if (change['currency_type'] == 1) stages.add((ability, delta));
+      if (change['currency_type'] == 2 && unlocks.add(ability)) {
+        steps.add((skill: ability, cost: 0));
+      }
+      if (change['currency_type'] == 1 && stages.add((ability, delta))) {
+        steps.add((skill: ability, cost: -delta));
+      }
     }
     guides.add(
       Guide(
@@ -180,6 +197,7 @@ List<Guide> guidesFrom(Object? data, int hero) {
         sections: sections,
         unlocks: unlocks.toList(),
         levels: [for (final step in stages) step.$1],
+        steps: steps,
       ),
     );
   }
@@ -297,7 +315,7 @@ Json _compactBuild(Json row) {
         'mod_categories': [
           for (final section in rows(details['mod_categories'] ?? []))
             {
-              ...pick(section, ['name', 'description']),
+              ...pick(section, ['name', 'description', 'optional']),
               'mods': [
                 for (final mod in rows(section['mods'] ?? []))
                   pick(mod, ['ability_id']),
