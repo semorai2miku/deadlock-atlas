@@ -54,6 +54,7 @@ if (!$Compiler) {
     $semver = '{0}.{1}.{2}' -f $version.FileMajorPart, $version.FileMinorPart, $version.FileBuildPart
     & (Join-Path $PSScriptRoot 'windows\build.ps1') -ReleaseDir $release -RuntimeDir $RuntimeDir -Version $semver -Output $output.FullName
     Assert-PackageFile (Join-Path $output.FullName 'Deadlock-Atlas-Setup-x64.exe')
+    Assert-PackageFile (Join-Path $output.FullName 'Deadlock-Atlas-Uninstall-x64.exe')
     Assert-PackageFile (Join-Path $output.FullName "Deadlock-Atlas-$semver-windows-x64.zip")
     return
 }

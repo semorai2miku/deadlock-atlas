@@ -1,15 +1,14 @@
-// Small per-user MSI built with the Windows Installer automation API.
+// Machine-wide x64 MSI built with the Windows Installer automation API.
 // No custom actions. Windows Installer handles rollback, upgrades and uninstall.
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Security.Cryptography;
 using System.Text;
 
 internal sealed class Package {
-    private const string Name = "Deadlock Atlas";
-    private const string Upgrade = "{1C263746-35E3-4E1A-88F1-830A67DAFF70}";
+    private const string Name = InstallPlan.Product;
+    private const string Upgrade = InstallPlan.UpgradeCode;
     private readonly dynamic installer;
     private readonly dynamic db;
     private readonly Dictionary<string,string> directories =
@@ -18,14 +17,6 @@ internal sealed class Package {
     private Package(string path) {
         installer = Activator.CreateInstance(Type.GetTypeFromProgID("WindowsInstaller.Installer", true));
         db = installer.OpenDatabase(path, 3);
-    }
-
-    // Stable component IDs across versions, separate product ID for each release.
-    private static string Id(string key) {
-        using (var hash = SHA256.Create()) {
-            var digest = hash.ComputeHash(Encoding.UTF8.GetBytes(Upgrade + "/" + key.ToLowerInvariant()));
-            return new Guid(digest.Take(16).ToArray()).ToString("B").ToUpperInvariant();
-        }
     }
 
     private void Create(string table, string fields, string keys) {
@@ -65,20 +56,21 @@ internal sealed class Package {
         summary.Property[7] = "x64;1033";
         summary.Property[9] = Guid.NewGuid().ToString("B").ToUpperInvariant();
         summary.Property[14] = 500;
-        summary.Property[15] = 10;
+        summary.Property[15] = 2; // Compressed, requires elevation.
         summary.Persist();
 
         Create("Property", "Property CHAR(72) NOT NULL,Value CHAR(0) NOT NULL LOCALIZABLE", "Property");
         Add("Property","ProductName",Name);
-        Add("Property","ProductCode",Id("version/"+version));
+        Add("Property","ProductCode",InstallPlan.ProductCode(version));
         Add("Property","Manufacturer","dev.semorai");
         Add("Property","ProductLanguage","1033");
         Add("Property","ProductVersion",version);
         Add("Property","UpgradeCode",Upgrade);
         Add("Property","INSTALLLEVEL","1");
+        Add("Property","ALLUSERS","1");
         Add("Property","ARPNOMODIFY","1");
         Add("Property","ARPPRODUCTICON","Atlas.ico");
-        Add("Property","SecureCustomProperties","PREVIOUSATLAS;NEWERATLAS");
+        Add("Property","SecureCustomProperties","ATLAS;PREVIOUSATLAS;NEWERATLAS");
         Create("Icon","Name CHAR(72) NOT NULL,Data OBJECT NOT NULL","Name");
         Add("Icon","Atlas.ico",icon);
         Create("Upgrade","UpgradeCode CHAR(38) NOT NULL,VersionMin CHAR(20),VersionMax CHAR(20),Language CHAR(255),Attributes LONG NOT NULL,Remove CHAR(255),ActionProperty CHAR(72) NOT NULL",
@@ -101,20 +93,22 @@ internal sealed class Package {
         return key;
     }
 
-    private void Component(string id, string directory, string relative) {
-        // Per-user component key paths are in HKCU, never HKLM.
-        Add("Component",id,Id("file/"+relative),directory,260,null,id);
-        Add("Registry",id,1,@"Software\dev.semorai\Deadlock Atlas\Files",
-            Id(relative),"[ProductVersion]",id);
-        Add("FeatureComponents","Main",id);
+    private void Shortcut(string feature, string directory, string title, int order) {
+        // The bootstrapper opts in with ADDLOCAL. The base MSI installs only Main.
+        Add("Feature",feature,null,title,null,order,2,null,0);
+        Add("Component",feature,InstallPlan.Id("machine/shortcut/"+feature),directory,260,null,feature);
+        Add("Registry",feature,2,InstallPlan.RegistryKey,feature,"#1",feature);
+        Add("FeatureComponents",feature,feature);
+        Add("Shortcut",feature,directory,"DLATLAS|Deadlock Atlas",feature,
+            "[ATLAS]DeadlockAtlas.exe",null,Name,null,"Atlas.ico",0,1,"ATLAS");
     }
 
     private void Files(string root, FileInfo cabinet) {
         Create("Directory","Directory CHAR(72) NOT NULL,Directory_Parent CHAR(72),DefaultDir CHAR(255) NOT NULL LOCALIZABLE","Directory");
         Add("Directory","TARGETDIR",null,"SourceDir");
-        Add("Directory","LocalAppDataFolder","TARGETDIR",".");
-        Add("Directory","Programs","LocalAppDataFolder","Programs");
-        Add("Directory","ATLAS","Programs","DLATLAS|Deadlock Atlas");
+        Add("Directory","ProgramFiles64Folder","TARGETDIR",".");
+        Add("Directory","ATLAS","ProgramFiles64Folder","DLATLAS|Deadlock Atlas");
+        Add("Directory","DesktopFolder","TARGETDIR",".");
         Add("Directory","ProgramMenuFolder","TARGETDIR",".");
         Create("Feature","Feature CHAR(38) NOT NULL,Feature_Parent CHAR(38),Title CHAR(64) LOCALIZABLE,Description CHAR(255) LOCALIZABLE,Display SHORT,Level SHORT NOT NULL,Directory_ CHAR(72),Attributes SHORT NOT NULL","Feature");
         Add("Feature","Main",null,Name,Name,1,1,"ATLAS",0);
@@ -127,13 +121,17 @@ internal sealed class Package {
             string key="F"+(i+1).ToString("D5");
             var file = new FileInfo(Path.Combine(root,names[i]));
             string folder = DirectoryKey(Path.GetDirectoryName(names[i]));
-            Component(key,folder,names[i]);
+            // Each x64 file is its own key path. The application folder survives upgrades.
+            Add("Component",key,InstallPlan.Id("machine/file/"+names[i]),folder,256,null,key);
+            Add("FeatureComponents","Main",key);
+            if (String.Equals(names[i],InstallPlan.Executable,StringComparison.OrdinalIgnoreCase)) {
+                Add("Registry","ApplicationFolder",2,InstallPlan.RegistryKey,"InstallDir","[ATLAS]",key);
+            }
             Add("File",key,key,key+".BIN|"+file.Name,checked((int)file.Length),null,null,512,i+1);
         }
         Create("Shortcut","Shortcut CHAR(72) NOT NULL,Directory_ CHAR(72) NOT NULL,Name CHAR(128) NOT NULL LOCALIZABLE,Component_ CHAR(72) NOT NULL,Target CHAR(72) NOT NULL,Arguments CHAR(255),Description CHAR(255) LOCALIZABLE,Hotkey SHORT,Icon_ CHAR(72),IconIndex SHORT,ShowCmd SHORT,WkDir CHAR(72)","Shortcut");
-        Component("StartLink","ProgramMenuFolder","menu/shortcut");
-        Add("Shortcut","AtlasStart","ProgramMenuFolder","DLATLAS|Deadlock Atlas","StartLink",
-            "[ATLAS]DeadlockAtlas.exe",null,Name,null,"Atlas.ico",0,1,"ATLAS");
+        Shortcut(InstallPlan.DesktopLink,"DesktopFolder","Desktop shortcut",2);
+        Shortcut(InstallPlan.StartLink,"ProgramMenuFolder","Start menu shortcut",3);
         Create("Media","DiskId SHORT NOT NULL,LastSequence SHORT NOT NULL,DiskPrompt CHAR(64) LOCALIZABLE,Cabinet CHAR(255),VolumeLabel CHAR(32),Source CHAR(72)","DiskId");
         Add("Media",1,names.Length,null,"#payload.cab",null,null);
         var record = installer.CreateRecord(2);
@@ -161,7 +159,7 @@ internal sealed class Package {
         package.Sequence("InstallUISequence",start+cost+"ExecuteAction:1300");
         package.Sequence("InstallExecuteSequence",start+cost+
             "InstallValidate:1400 InstallInitialize:1500 RemoveExistingProducts:1510 ProcessComponents:1600 "+
-            "UnpublishFeatures:1800 RemoveRegistryValues:2600 RemoveShortcuts:3200 RemoveFiles:3500 "+
+            "UnpublishFeatures:1800 RemoveRegistryValues:2600 RemoveShortcuts:3200 RemoveFiles:3500 RemoveFolders:3600 "+
             "InstallFiles:4000 CreateShortcuts:4500 WriteRegistryValues:5000 RegisterUser:6000 "+
             "RegisterProduct:6100 PublishFeatures:6300 PublishProduct:6400 InstallFinalize:6600");
         package.Sequence("AdminExecuteSequence",cost+

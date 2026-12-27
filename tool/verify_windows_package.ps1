@@ -14,6 +14,8 @@ $zip = Join-Path $output "$prefix.zip"
 $msi = Join-Path $output "$prefix.msi"
 $setup = Join-Path $output 'Deadlock-Atlas-Setup-x64.exe'
 
+$uninstaller = Join-Path $output 'Deadlock-Atlas-Uninstall-x64.exe'
+& (Join-Path $PSScriptRoot 'windows\preview.ps1')
 $wrapper = [Reflection.Assembly]::Load([IO.File]::ReadAllBytes($setup))
 if ($wrapper.GetName().Version.ToString(3) -ne $semver) { throw 'Setup version mismatch.' }
 $embedded = $wrapper.GetManifestResourceStream('AtlasInstaller')
@@ -26,14 +28,56 @@ try {
     $embedded.Dispose()
 }
 
+# Validate machine registration and removal in read-only mode.
+$installer = New-Object -ComObject WindowsInstaller.Installer
+$database = $installer.OpenDatabase($msi, 0)
+function Read-InstallerColumns([string] $Query) {
+    $result = @{}
+    $view = $database.OpenView($Query)
+    try {
+        [void]$view.Execute()
+        while ($row = $view.Fetch()) {
+            $result[$row.StringData(1)] = $row.StringData(2)
+        }
+    } finally { [void]$view.Close() }
+    return $result
+}
+$properties = Read-InstallerColumns 'SELECT `Property`,`Value` FROM `Property`'
+$folders = Read-InstallerColumns 'SELECT `Directory`,`Directory_Parent` FROM `Directory`'
+$features = Read-InstallerColumns 'SELECT `Feature`,`Level` FROM `Feature`'
+$links = Read-InstallerColumns 'SELECT `Component_`,`Directory_` FROM `Shortcut`'
+$steps = Read-InstallerColumns 'SELECT `Action`,`Sequence` FROM `InstallExecuteSequence`'
+$registry = Read-InstallerColumns 'SELECT `Registry`,`Root` FROM `Registry`'
+if ($properties.ALLUSERS -ne '1' -or $folders.ATLAS -ne 'ProgramFiles64Folder' -or
+    $properties.ProductVersion -ne $semver -or $properties.ARPNOREMOVE -or $properties.ARPSYSTEMCOMPONENT) {
+    throw 'Invalid machine installation or uninstall registration.'
+}
+if ($features.Main -ne '1' -or $features.DesktopLink -ne '2' -or $features.StartLink -ne '2' -or
+    $links.DesktopLink -ne 'DesktopFolder' -or $links.StartLink -ne 'ProgramMenuFolder' -or
+    $registry.ApplicationFolder -ne '2' -or @($registry.Values | Where-Object { $_ -ne '2' }).Count) {
+    throw 'Invalid shortcuts or machine registry components.'
+}
+foreach ($step in 'RemoveShortcuts','RemoveFiles','RemoveFolders','RemoveRegistryValues','UnpublishFeatures','RegisterProduct') {
+    if (!$steps[$step]) { throw "Missing installer action: $step" }
+}
+$launcher = [Reflection.Assembly]::Load([IO.File]::ReadAllBytes($uninstaller))
+$productMethod = $launcher.GetType('InstallPlan').GetMethod('ProductCode', [Reflection.BindingFlags]'NonPublic, Static')
+if ($launcher.GetName().Version.ToString(3) -ne $semver -or
+    $productMethod.Invoke($null, [object[]]@($semver)) -ne $properties.ProductCode) {
+    throw 'Uninstaller product code does not match the MSI.'
+}
+
 # Windows Installer /a creates an administrative image in a new build folder.
 $stage = New-Item -ItemType Directory -Path (Join-Path $output ('verify-' + [guid]::NewGuid().ToString('N')))
-$admin = New-Item -ItemType Directory -Path (Join-Path $stage.FullName 'extracted')
+$admin = New-Item -ItemType Directory -Path (Join-Path $stage.FullName '解包 验证')
 $log = Join-Path $stage.FullName 'admin.log'
 $arguments = @('/a', ('"{0}"' -f $msi), '/qn', '/norestart',
     ('TARGETDIR="{0}"' -f $admin.FullName), '/L*v', ('"{0}"' -f $log))
-$process = Start-Process -FilePath (Join-Path $env:WINDIR 'System32\msiexec.exe') -ArgumentList $arguments `
-    -WindowStyle Hidden -Wait -PassThru
+$lock = [IO.File]::OpenRead($msi)
+try {
+    $process = Start-Process -FilePath (Join-Path $env:WINDIR 'System32\msiexec.exe') -ArgumentList $arguments `
+        -WindowStyle Hidden -Wait -PassThru
+} finally { $lock.Dispose() }
 if ($process.ExitCode) { throw "MSI extraction failed ($($process.ExitCode)). Inspect $log." }
 $apps = @(Get-ChildItem -LiteralPath $admin.FullName -Filter 'DeadlockAtlas.exe' -Recurse -File)
 if ($apps.Count -ne 1) { throw 'Expected exactly one app in the MSI.' }
@@ -47,7 +91,12 @@ foreach ($dll in Get-ChildItem -LiteralPath $release -File -Filter '*.dll') {
     }
 }
 $files = @(Get-ChildItem -LiteralPath $portable -Recurse -File)
-if ($files.Count -ne @(Get-ChildItem -LiteralPath $installed -Recurse -File).Count) {
+$remove = Join-Path $installed 'Uninstall.exe'
+if ((Test-Path -LiteralPath (Join-Path $portable 'Uninstall.exe')) -or
+    (Get-FileHash -LiteralPath $remove).Hash -ne (Get-FileHash -LiteralPath $uninstaller).Hash) {
+    throw 'The uninstaller must be present only in the installed copy.'
+}
+if (($files.Count + 1) -ne @(Get-ChildItem -LiteralPath $installed -Recurse -File).Count) {
     throw 'The packages have different file counts.'
 }
 $runtime = 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll'
@@ -66,5 +115,5 @@ foreach ($name in $runtime) {
         throw "Invalid runtime signature for $name."
     }
 }
-Write-Output "Verified $semver, the embedded MSI, $($files.Count) files and x64 runtime signatures."
+Write-Output "Verified $semver, embedded MSI, uninstall target, shortcut features, $($files.Count) portable files and x64 runtime signatures."
 Write-Output "Extracted files and log: $($stage.FullName)"
