@@ -32,7 +32,7 @@ void main() {
         reason: '编辑 wiki/atlas.json 之后请提高 revision',
       );
       for (final language in AppLanguage.values) {
-        for (final route in ['assets/heroes', 'assets/items']) {
+        for (final route in ['assets/heroes', 'assets/items', 'assets/map']) {
           expect(
             bundled.localized(language).catalog(route)!.body,
             book.localized(language).catalog(route)!.body,

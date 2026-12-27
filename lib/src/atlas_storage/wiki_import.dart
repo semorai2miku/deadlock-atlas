@@ -73,6 +73,12 @@ void writeWikiArchive(String path, WikiEdition edition) {
         ]);
       }
     }
+    if (edition.catalog['map'] case final Object map) {
+      db.execute('INSERT INTO catalog VALUES (?,?)', [
+        'assets/map',
+        jsonEncode(map),
+      ]);
+    }
     for (final chapter in WikiChapter.values) {
       final topics = edition.topics[chapter.name] as List<Object?>;
       for (final (position, data) in topics.cast<WikiFields>().indexed) {

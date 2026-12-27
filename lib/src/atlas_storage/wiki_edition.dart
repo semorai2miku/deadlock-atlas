@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
+import 'package:luma/src/atlas/field_map.dart';
 import 'package:luma/src/atlas/wiki.dart';
 import 'package:luma/src/l10n/language.dart';
 
@@ -48,6 +49,9 @@ final class WikiEdition {
     if (zh.length != en.length ||
         zh.entries.any((row) => en[row.key] != row.value)) {
       _invalid('catalog languages');
+    }
+    if (edition.catalog.containsKey('map') || edition.revision >= 2026122702) {
+      FieldMap.parse(edition.catalog['map']);
     }
     return edition;
   }

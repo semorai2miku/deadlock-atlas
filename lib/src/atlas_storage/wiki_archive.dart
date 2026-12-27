@@ -168,10 +168,16 @@ final class WikiArchive implements WikiBook {
 
   @override
   WikiDocument? catalog(String route) {
-    if (route != 'assets/heroes' && route != 'assets/items') return null;
+    if (!const {
+      'assets/heroes',
+      'assets/items',
+      'assets/map',
+    }.contains(route)) {
+      return null;
+    }
     try {
       final row = _db.select('SELECT body FROM catalog WHERE route = ?', [
-        _language.pick(route, 'en/$route'),
+        route == 'assets/map' ? route : _language.pick(route, 'en/$route'),
       ]).firstOrNull;
       final body = row?['body'];
       return body is String ? (body: body, updatedAt: updatedAt) : null;

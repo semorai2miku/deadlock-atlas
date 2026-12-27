@@ -16,6 +16,22 @@ flutter test --no-pub test/atlas/wiki_edition_test.dart
 
 制作新安装包前，执行 `dart run tool/wiki/build.dart`，再运行下方全量界面检查。将新生成的 `assets/wiki/atlas.sqlite` 随包提交，以支持新用户第一次离线打开。
 
+## 三路地图
+
+地图从 [地图坐标](https://api.deadlock-api.com/v1/assets/map) 和 [实体资料](https://api.deadlock-api.com/v1/assets/misc-entities) 生成。两份原始 JSON 保存在构建目录。检查数据后，用高于当前版次的数字重建 `catalog.map`，再生成离线库。
+
+```powershell
+New-Item -ItemType Directory -Force -Path build/field
+Invoke-WebRequest https://api.deadlock-api.com/v1/assets/map -OutFile build/field/map.json
+Invoke-WebRequest https://api.deadlock-api.com/v1/assets/misc-entities -OutFile build/field/misc-entities.json
+$revision = (Get-Content wiki/atlas.json -Raw -Encoding utf8 | ConvertFrom-Json).revision + 1
+dart run tool/wiki/map_data.dart build/field $revision
+dart run tool/wiki/build.dart
+flutter test --no-pub test/atlas/field_map_test.dart test/atlas/wiki_edition_test.dart
+```
+
+坐标是游戏世界平面坐标，高度单独保留。滑索使用绝对控制点，建筑位置由图标矩形换算至中心。计时器保存首次出现与间隔秒数。灵魂罐和裂隙时间取自 [灵魂罐](https://deadlock.wiki/Spirit_Urn) 与 [不稳定裂隙](https://deadlock.wiki/Unstable_Rift) 的机制说明，修订时需单独核对。营地、箱子与中首领的重生从手动标记清理后开始。
+
 ## 来源与署名
 
 - [The Deadlock Wiki](https://deadlock.wiki/) 贡献者提供条目、机制说明、卡片结构与补充数值。发布文件的 `sources` 记录每页取材版本，数据库的 `sources` 表保留页面标题、版本号和时间。详情右上方可打开对应的历史版本。
