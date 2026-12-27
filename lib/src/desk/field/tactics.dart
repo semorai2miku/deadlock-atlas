@@ -6,6 +6,7 @@ import 'package:luma/src/desk/field/labels.dart';
 import 'package:luma/src/desk/field/layout.dart';
 import 'package:luma/src/desk/report_widgets.dart';
 import 'package:luma/src/desk/state.dart';
+import 'package:luma/src/desk/step_slider.dart';
 import 'package:luma/src/desk/widgets.dart';
 import 'package:luma/src/l10n/strings.dart';
 import 'package:material_ui/material_ui.dart';
@@ -145,24 +146,24 @@ class _FieldTacticsState extends State<FieldTactics> {
             _Adjustment(
               t.fieldVisionAngle,
               '${plan.angle.round()}°',
-              Slider(
-                key: const Key('plan-angle'),
+              StepSlider(
+                control: const Key('plan-angle'),
                 value: plan.angle,
                 min: 30,
                 max: 160,
-                divisions: 65,
+                step: 2,
                 onChanged: (value) => setState(() => plan.angle = value),
               ),
             ),
             _Adjustment(
               t.fieldVisionRange,
               plan.range.round().toString(),
-              Slider(
-                key: const Key('plan-range'),
+              StepSlider(
+                control: const Key('plan-range'),
                 value: plan.range,
                 min: 800,
                 max: 6400,
-                divisions: 56,
+                step: 100,
                 onChanged: (value) => setState(() => plan.range = value),
               ),
             ),

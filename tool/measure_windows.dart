@@ -14,12 +14,14 @@ import 'package:luma/src/app/providers.dart';
 import 'package:luma/src/app/window_caption.dart';
 import 'package:luma/src/appearance/appearance.dart';
 import 'package:luma/src/appearance/local_appearance.dart';
+import 'package:luma/src/atlas/catalog.dart';
 import 'package:luma/src/atlas/library.dart';
 import 'package:luma/src/atlas_storage/wiki_archive.dart';
 import 'package:luma/src/deadlock/api.dart';
 import 'package:luma/src/deadlock/update_feed.dart';
 import 'package:luma/src/desk/battle_filters.dart';
 import 'package:luma/src/desk/battle_history.dart';
+import 'package:luma/src/desk/guide_details.dart';
 import 'package:luma/src/desk/item_board.dart';
 import 'package:luma/src/desk/journal_controller.dart';
 import 'package:luma/src/desk/loadout_playback.dart';
@@ -250,6 +252,113 @@ Future<void> _measureDrags(String size) async {
   }
 }
 
+/// 使用 12 组 120 件装备测量编辑页首次进入、返回及再次进入。
+Future<void> _editorOpen(AtlasState state) async {
+  final catalog = (await state.api.items().open().last).value;
+  final demo = SavedGuide(72, -74, 'Workshop', '', [
+    for (var g = 0; g < 12; g++)
+      GuideSection(
+        'Group ${g + 1}',
+        [for (var i = 0; i < 10; i++) catalog.shop[g * 10 + i].id],
+        '',
+        optional: g.isOdd,
+      ),
+  ]);
+  await state.change((library) => library.put(demo));
+  state.showSavedGuides();
+  await _wait(1450);
+  for (final phase in ['editorFirst', 'editorAgain']) {
+    final open = _widget<InkWell>(const Key('stored-true-72--74'));
+    await _sample(phase, () async {
+      final watch = Stopwatch()..start();
+      open.onTap!();
+      await WidgetsBinding.instance.endOfFrame;
+      _measurements['${phase}FirstFrameMs'] = watch.elapsedMilliseconds;
+      await _wait(480);
+      final input = _widget<TextField>(const Key('guide-name'));
+      if (input.controller?.text != 'Workshop')
+        throw StateError('Missing saved guide');
+      final route = _element((w) => w.key == const Key('guide-name'));
+      var controls = 0;
+      void count(Element element) {
+        if (element.widget is IconButton) controls++;
+        element.visitChildren(count);
+      }
+
+      count(_element((w) => w is GuideDetails && w.personal));
+      _measurements['${phase}Buttons'] = controls;
+      Navigator.of(route).pop();
+      await _wait(240);
+    });
+  }
+}
+
+/// 从战斗目录进入抗性试算，依次快速拖动所有滑块。
+Future<void> _calculatorDrag(AtlasState state) async {
+  state.select(Section.catalog);
+  await _wait(900);
+  final binding = WidgetsBinding.instance;
+  final tab = _element((w) => w.key == const Key('wiki-combat'));
+  final target = tab.findRenderObject()! as RenderBox;
+  final center = target.localToGlobal(target.size.center(Offset.zero));
+  binding.handlePointerEvent(PointerDownEvent(pointer: 40, position: center));
+  binding.handlePointerEvent(PointerUpEvent(pointer: 40, position: center));
+  await _wait(640);
+  _widget<InkWell>(const Key('wiki-topic-resists')).onTap!();
+  await _wait(1450);
+  Slider control(int index) => _widget<Slider>(ValueKey('example-$index'));
+  final stationary = control(0);
+  final peaks = <double>[];
+  final stops = <double>[];
+  await _sample('calculatorDrag', () async {
+    for (final index in [1, 2, 3, 0]) {
+      final slider = _element(
+        (w) => w is Slider && w.key == ValueKey('example-$index'),
+      );
+      final box = slider.findRenderObject()! as RenderBox;
+      final origin = box.localToGlobal(Offset(0, box.size.height / 2));
+      final pointer = 41 + index;
+      var last = origin;
+      var highest = 0.0;
+      binding.handlePointerEvent(
+        PointerDownEvent(pointer: pointer, position: last),
+      );
+      for (var i = 1; i <= 120; i++) {
+        final fraction = 1 - ((i % 60) - 30).abs() / 30;
+        final point = origin + Offset(box.size.width * fraction, 0);
+        binding.handlePointerEvent(
+          PointerMoveEvent(
+            pointer: pointer,
+            position: point,
+            delta: point - last,
+          ),
+        );
+        last = point;
+        await _wait(8);
+        final value = (slider.widget as Slider).value;
+        if (value > highest) highest = value;
+      }
+      binding.handlePointerEvent(
+        PointerUpEvent(pointer: pointer, position: last),
+      );
+      await _wait(90);
+      if (index == 1) {
+        _measurements['sameIdleSlider'] = identical(stationary, control(0));
+      }
+      final end = control(index);
+      peaks.add(highest);
+      stops.add(end.value);
+      if (highest < end.max * .95 || end.value != end.min) {
+        throw StateError(
+          'Slider $index missed limits: $highest / ${end.value}',
+        );
+      }
+    }
+  });
+  _measurements['peaks'] = peaks;
+  _measurements['stops'] = stops;
+}
+
 /// 在独立测试窗口内分发手势，覆盖每秒多次换向，不移动系统鼠标。
 Future<void> _rankDrag(AtlasState state) async {
   state.select(Section.stats);
@@ -448,7 +557,13 @@ Future<void> main() async {
     _measurements['fixtures'] = previews.existsSync();
     // SC_MAXIMIZE changes the hidden window's presentation state. The steady
     // run skips it to preserve the same conditions as older frame samples.
-    if (mode == 'theme') {
+    if (mode == 'editor') {
+      keepProbeHidden();
+      await _editorOpen(state);
+    } else if (mode == 'calculator') {
+      keepProbeHidden();
+      await _calculatorDrag(state);
+    } else if (mode == 'theme') {
       keepProbeHidden();
       for (final section in Section.values) {
         state.select(section);
