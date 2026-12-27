@@ -69,10 +69,10 @@ internal static class VerifySetup {
             var plan = new InstallPlan(folder + "\\", (bits & 1) != 0, (bits & 2) != 0);
             string command = plan.Arguments(@"C:\temp files\app.msi");
             Check(command == "/i \"C:\\temp files\\app.msi\" /qn /norestart ATLAS=\"" +
-                folder + "\" ATLASLANG=zh " + features[bits], "Path or shortcut arguments");
+                folder + "\" ARPINSTALLLOCATION=\"" + folder + "\" ATLASLANG=zh REINSTALLMODE=amus " + features[bits], "Path or shortcut arguments");
             var upgrade = new InstallPlan(folder, plan.Desktop, plan.StartMenu, true);
             string repair = upgrade.Arguments(@"C:\temp files\app.msi", true);
-            Check(repair.EndsWith(" ATLASLANG=en REINSTALL=Main REINSTALLMODE=vamus " + features[bits]),
+            Check(repair.EndsWith(" ATLASLANG=en REINSTALL=ALL REINSTALLMODE=vamus " + features[bits]),
                 "Refresh installed files for this version only");
         }
         foreach (string invalid in new[] { "", @"D:\", "..", @"..\folder", "relative", @"\\host\share",

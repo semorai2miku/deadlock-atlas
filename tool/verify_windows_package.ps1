@@ -62,6 +62,19 @@ if ($properties.ATLASLANG -ne 'zh' -or 'ATLASLANG' -notin ($properties.SecureCus
 $appKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\dev.semorai.DeadlockAtlas'
 $app = Read-InstallerColumns "SELECT ``Name``,``Value`` FROM ``Registry`` WHERE ``Key``='$appKey'"
 $filesByKey = Read-InstallerColumns 'SELECT `File`,`FileName` FROM `File`'
+$fileVersions = Read-InstallerColumns 'SELECT `File`,`Version` FROM `File`'
+$targets = Read-InstallerColumns 'SELECT `Component_`,`Target` FROM `Shortcut`'
+if ($properties.REINSTALLMODE -ne 'amus' -or 'ARPINSTALLLOCATION' -notin ($properties.SecureCustomProperties -split ';') -or
+    [int]$steps.RemoveExistingProducts -le [int]$steps.InstallInitialize -or
+    [int]$steps.RemoveExistingProducts -ge [int]$steps.InstallFiles -or
+    $targets.DesktopLink -ne '[ATLAS]DeadlockAtlas.exe' -or $targets.StartLink -ne '[ATLAS]DeadlockAtlas.exe') {
+    throw 'Incorrect in-place upgrade sequence, overwrite policy or shortcut target.'
+}
+foreach ($key in $filesByKey.Keys) {
+    $name = ($filesByKey[$key] -split '\|')[-1]
+    if ($name -notin 'DeadlockAtlas.exe','Uninstall.exe','msvcp140.dll','vcruntime140.dll','vcruntime140_1.dll') { continue }
+    if ($fileVersions[$key] -notmatch '^\d+\.\d+\.\d+\.\d+$') { throw "Missing MSI file version for $name." }
+}
 $programFile = @($filesByKey.Keys | Where-Object { $filesByKey[$_] -like '*|DeadlockAtlas.exe' })
 $launcherFile = @($filesByKey.Keys | Where-Object { $filesByKey[$_] -like '*|Uninstall.exe' })
 if ($programFile.Count -ne 1 -or $launcherFile.Count -ne 1 -or

@@ -115,8 +115,8 @@ internal sealed class InstallPlan {
         (Desktop ? add : remove).Add(DesktopLink);
         (StartMenu ? add : remove).Add(StartLink);
         return "/i \"" + package + "\" /qn /norestart ATLAS=\"" + Folder +
-            "\" ATLASLANG=" + (English ? "en" : "zh") +
-            (reinstall ? " REINSTALL=Main REINSTALLMODE=vamus" : "") +
+            "\" ARPINSTALLLOCATION=\"" + Folder + "\" ATLASLANG=" + (English ? "en" : "zh") +
+            (reinstall ? " REINSTALL=ALL REINSTALLMODE=vamus" : " REINSTALLMODE=amus") +
             " ADDLOCAL=" + String.Join(",", add) +
             (remove.Count == 0 ? "" : " REMOVE=" + String.Join(",", remove));
     }

@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Text;
 
 internal sealed class Package {
@@ -74,7 +75,9 @@ internal sealed class Package {
         Add("Property","ARPNOMODIFY","1");
         Add("Property","ARPPRODUCTICON","Atlas.ico");
         Add("Property","ATLASLANG","zh");
-        Add("Property","SecureCustomProperties","ATLAS;ATLASLANG;PREVIOUSATLAS;NEWERATLAS");
+        // The old product is costed before removal. Always lay down our private payload.
+        Add("Property","REINSTALLMODE","amus");
+        Add("Property","SecureCustomProperties","ATLAS;ATLASLANG;ARPINSTALLLOCATION;PREVIOUSATLAS;NEWERATLAS");
         Create("Icon","Name CHAR(72) NOT NULL,Data OBJECT NOT NULL","Name");
         Add("Icon","Atlas.ico",icon);
         Create("Upgrade","UpgradeCode CHAR(38) NOT NULL,VersionMin CHAR(20),VersionMax CHAR(20),Language CHAR(255),Attributes LONG NOT NULL,Remove CHAR(255),ActionProperty CHAR(72) NOT NULL",
@@ -123,6 +126,23 @@ internal sealed class Package {
             Add("Registry","Apps" + item.Key,2,InstallPlan.UninstallKey,item.Key,item.Value,launcher);
     }
 
+    [DllImport("msi.dll", CharSet = CharSet.Unicode)]
+    private static extern int MsiGetFileVersion(string path, StringBuilder version, ref int versionSize,
+        StringBuilder language, ref int languageSize);
+
+    private void AddFile(FileInfo file, string key, int sequence) {
+        var version = new StringBuilder(256);
+        var language = new StringBuilder(256);
+        int versionSize = version.Capacity, languageSize = language.Capacity;
+        int result = MsiGetFileVersion(file.FullName, version, ref versionSize, language, ref languageSize);
+        const int noVersionResource = 1006;
+        if (result != 0 && result != noVersionResource)
+            throw new IOException("Cannot read MSI version for " + file.Name + ": " + result);
+        Add("File", key, key, key + ".BIN|" + file.Name, checked((int)file.Length),
+            version.Length == 0 ? null : version.ToString(),
+            language.Length == 0 ? null : language.ToString(), 512, sequence);
+    }
+
     private void Files(string root, FileInfo cabinet) {
         Create("Directory","Directory CHAR(72) NOT NULL,Directory_Parent CHAR(72),DefaultDir CHAR(255) NOT NULL LOCALIZABLE","Directory");
         Add("Directory","TARGETDIR",null,"SourceDir");
@@ -153,7 +173,7 @@ internal sealed class Package {
                 Add("Registry","ApplicationLanguage",2,InstallPlan.RegistryKey,"Language","[ATLASLANG]",key);
             }
             if (String.Equals(names[i],"Uninstall.exe",StringComparison.OrdinalIgnoreCase)) launcher = key;
-            Add("File",key,key,key+".BIN|"+file.Name,checked((int)file.Length),null,null,512,i+1);
+            AddFile(file, key, i + 1);
         }
         Create("Shortcut","Shortcut CHAR(72) NOT NULL,Directory_ CHAR(72) NOT NULL,Name CHAR(128) NOT NULL LOCALIZABLE,Component_ CHAR(72) NOT NULL,Target CHAR(72) NOT NULL,Arguments CHAR(255),Description CHAR(255) LOCALIZABLE,Hotkey SHORT,Icon_ CHAR(72),IconIndex SHORT,ShowCmd SHORT,WkDir CHAR(72)","Shortcut");
         if (program == null || launcher == null) throw new InvalidDataException("Missing setup target.");
