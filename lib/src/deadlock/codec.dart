@@ -8,6 +8,7 @@ import 'package:luma/src/deadlock/build_batch.dart';
 import 'package:luma/src/deadlock/catalog_codec.dart';
 import 'package:luma/src/deadlock/json_fields.dart';
 import 'package:luma/src/deadlock/leaderboard_codec.dart';
+import 'package:luma/src/deadlock/replay_codec.dart';
 import 'package:luma/src/deadlock/report_codec.dart';
 import 'package:luma/src/deadlock/statistics_codec.dart';
 import 'package:luma/src/deadlock/updates_codec.dart';
@@ -272,6 +273,10 @@ String compactResponse(
       }
     }
     return '{}';
+  }
+  final replay = RegExp(r'^/v1/matches/([0-9]+)/metadata$').firstMatch(path);
+  if (replay != null) {
+    return jsonEncode(compactReplay(json, positive(int.tryParse(replay[1]!))));
   }
   if (path.endsWith('/metadata') && accountIds != null) {
     return jsonEncode(_combatRows(json, positive(int.tryParse(accountIds))));

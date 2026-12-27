@@ -3,6 +3,7 @@ import 'dart:isolate';
 import 'package:luma/foundation.dart';
 import 'package:luma/src/atlas/battle_log.dart';
 import 'package:luma/src/atlas/catalog.dart';
+import 'package:luma/src/atlas/field_replay.dart';
 import 'package:luma/src/atlas/leaderboard.dart';
 import 'package:luma/src/atlas/matches.dart';
 import 'package:luma/src/atlas/meta.dart';
@@ -15,6 +16,7 @@ import 'package:luma/src/deadlock/codec.dart';
 import 'package:luma/src/deadlock/leaderboard_codec.dart';
 import 'package:luma/src/deadlock/leaderboard_query.dart';
 import 'package:luma/src/deadlock/query.dart';
+import 'package:luma/src/deadlock/replay_codec.dart';
 import 'package:luma/src/deadlock/statistics_codec.dart';
 import 'package:luma/src/deadlock/update_feed.dart';
 import 'package:luma/src/deadlock/updates_codec.dart';
@@ -370,6 +372,11 @@ final class DeadlockApi {
     'order_direction': 'desc',
     'limit': '3',
   });
+  Query<FieldReplay> replay(int id) {
+    if (id <= 0) throw ArgumentError.value(id, 'id');
+    return _get('matches/$id/metadata', (json) => replayFrom(json, id));
+  }
+
   Query<List<MatchReport>> match(int id) => _get(
     'matches/metadata',
     (data) => reportsFrom(data).where((m) => m.id == id).toList(),

@@ -53,6 +53,25 @@ void main() {
     });
   });
 
+  test('赛后地图从公开对局读取采样并复用缓存', () async {
+    const requested = int.fromEnvironment('ATLAS_REPLAY');
+    final id = requested > 0 ? requested : (await read(api.latest())).first.id;
+    final query = api.replay(id);
+    final replay = await read(query);
+    expect(replay.match, id);
+    expect(replay.supported, isTrue);
+    final tracks = replay.tracks.where((t) => t.length > 0);
+    expect(tracks, isNotEmpty);
+    expect(tracks.map((t) => t.team).toSet(), {0, 1});
+    final local = await cache.read(query.resource);
+    expect(local, isNotNull);
+    expect(local!.body, isNot(contains('account_id')));
+    expect((await read(query)).tracks.length, replay.tracks.length);
+    debugPrint(
+      '三路地图 · ${tracks.length} 条轨迹 · ${replay.deaths.length} 次阵亡 · ${local.body.length} 字节',
+    );
+  });
+
   test('官方公告与中文正文存入独立归档，可从数据库读取', () async {
     await book.start();
     expect(book.officialError, isNull);
