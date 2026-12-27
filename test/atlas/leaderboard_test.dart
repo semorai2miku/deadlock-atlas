@@ -26,7 +26,59 @@ class _SparseAsia extends SampleFeeds {
   }
 }
 
+class _Gateway extends SampleFeeds {
+  ResourceFailure error = const ResourceFailure(
+    FailureKind.unavailable,
+    status: 504,
+  );
+  @override
+  Object sample(Uri uri) {
+    if (uri.path.endsWith('/scoreboards/players') &&
+        uri.queryParameters['limit'] == '1001')
+      throw error;
+    return super.sample(uri);
+  }
+}
+
 void main() {
+  test('英雄积分整块超时只补本页，同页复用本地，保留原赛季与起始名次', () async {
+    final source = _Gateway()..rankedPlayers = 320;
+    final api = DeadlockApi(
+      ResourceCache(MemoryDocuments(), GameDocuments(source)),
+    );
+    final season = (await api.rankedSeasons().open().last).value.first;
+    final board = api.leaderboard(LadderFilter(season, hero: 72, page: 2));
+    final page = (await board.open().last).value;
+    expect(page.hasNext, isTrue);
+    expect(page.entries.first.position, 101);
+    expect(page.entries.last.position, 200);
+    final params = source.requests.last.queryParameters;
+    expect(params['hero_id'], '72');
+    expect(params['min_unix_timestamp'], '${season.start}');
+    expect(params['limit'], '101');
+    expect(params['start'], '101');
+    source.offline = true;
+    expect((await board.open().last).value.entries, hasLength(100));
+    expect(source.requests, hasLength(3));
+  });
+
+  test('网关告知等待时不更改分页参数重试', () async {
+    final source = _Gateway()
+      ..error = const ResourceFailure(
+        FailureKind.unavailable,
+        status: 503,
+        retryAfter: Duration(seconds: 40),
+      );
+    final api = DeadlockApi(
+      ResourceCache(MemoryDocuments(), GameDocuments(source)),
+    );
+    final season = (await api.rankedSeasons().open().last).value.first;
+    await expectLater(
+      api.leaderboard(LadderFilter(season, hero: 1)).open().last,
+      throwsA(isA<ResourceFailure>()),
+    );
+    expect(source.requests, hasLength(2));
+  });
   test('离开地区榜取消后续批次，稀少地区分段查找且不误报尾页', () async {
     final sample = _SparseAsia()..rankedPlayers = 6100;
     final api = DeadlockApi(

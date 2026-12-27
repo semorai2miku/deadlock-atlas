@@ -88,6 +88,16 @@ void main() {
     }
   }, timeout: const Timeout(Duration(minutes: 7)));
 
+  test('比利英雄排行可以取回当前测试赛季的有效名次', () async {
+    final season = (await read(api.rankedSeasons())).first;
+    final query = api.leaderboard(LadderFilter(season, hero: 72));
+    final page = await read(query);
+    expect(page.entries, isNotEmpty);
+    expect(page.entries.first.position, 1);
+    expect(page.entries.length, lessThanOrEqualTo(LadderFilter.limit));
+    debugPrint('比利英雄排行返回 ${page.entries.length} 人');
+  }, timeout: const Timeout(Duration(minutes: 2)));
+
   test('天梯排行的全局、英雄和账号批量资料可用于战绩与出装复盘', () async {
     final seasons = await read(api.rankedSeasons());
     expect(seasons, isNotEmpty);

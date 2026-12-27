@@ -50,6 +50,18 @@ void main() {
     );
   });
 
+  test('慢查询可以单独延长接收等待，普通请求与连接超时保持原值', () async {
+    http.next(200, body: payload);
+    http.next(200, body: payload);
+    await cache.load(
+      PublicResource(target.uri, receiveTimeout: const Duration(seconds: 35)),
+    );
+    await cache.load(target);
+    expect(http.requests.first.receiveTimeout, const Duration(seconds: 35));
+    expect(http.requests.last.receiveTimeout, const Duration(seconds: 20));
+    expect(http.requests.first.connectTimeout, const Duration(seconds: 8));
+  });
+
   test('订阅只读库，20 个并发请求合并为一次，命中时零网络', () async {
     final stream = StreamIterator(cache.watch(target));
     addTearDown(stream.cancel);

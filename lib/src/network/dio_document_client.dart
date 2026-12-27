@@ -34,6 +34,7 @@ final class DioDocumentClient implements DocumentClient {
       final response = await _dio.getUri<String>(
         resource.uri,
         options: Options(
+          receiveTimeout: resource.receiveTimeout,
           headers: {
             'accept': 'application/json',
             if (resource.language.isNotEmpty)

@@ -1,6 +1,6 @@
 /// 仅用于无需认证的公开 JSON。保留原始查询串，避免破坏重复参数的顺序。
 final class PublicResource {
-  PublicResource(this.uri, {this.language = ''}) {
+  PublicResource(this.uri, {this.language = '', this.receiveTimeout}) {
     if (uri.scheme != 'https' ||
         uri.host.isEmpty ||
         uri.userInfo.isNotEmpty ||
@@ -14,6 +14,7 @@ final class PublicResource {
 
   final Uri uri;
   final String language;
+  final Duration? receiveTimeout;
 
   String get key => '$language|$uri';
 }

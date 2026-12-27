@@ -4,7 +4,8 @@ import 'package:luma/foundation.dart';
 import 'package:luma/src/atlas/leaderboard.dart';
 import 'package:luma/src/deadlock/query.dart';
 
-typedef LadderScores = Query<List<LadderEntry>> Function(int start);
+typedef LadderScores = Query<List<LadderEntry>> Function(int start, int take);
+typedef _Block = ({Snapshot<List<LadderEntry>> data, int size});
 typedef LadderLocations = Query<Map<int, LadderRegion>> Function(
   Iterable<int> ids,
 );
@@ -28,17 +29,55 @@ final class LadderQuery implements QuerySource<LadderPage> {
 
   @override
   Object get identity =>
-      (scores(1).identity, filter.region, filter.page, scanRounds);
+      (scores(1, blockSize).identity, filter.region, filter.page, scanRounds);
+
+  /// 网关临时无法返回整块时，只补一次当前页，保持赛季、英雄和名次不变。
+  /// 已有本地快照、限流或要求延后重试时，沿用原查询的恢复策略。
+  Stream<_Block> _read(int start, int pageStart, bool force) async* {
+    final block = scores(start, blockSize);
+    final page = scores(pageStart, LadderFilter.limit);
+    if (!force) {
+      final local = await page.cache.read(page.resource);
+      if (local != null && local.isFresh(DateTime.now().toUtc())) {
+        yield (data: await page.open().last, size: LadderFilter.limit);
+        return;
+      }
+    }
+    try {
+      await for (final data in block.open(force: force)) {
+        yield (data: data, size: blockSize);
+      }
+    } on ResourceFailure catch (error) {
+      final gatewayError = const {502, 503, 504}.contains(error.status);
+      if (!gatewayError || error.retryAfter != null) rethrow;
+      await for (final data in page.open(force: force)) {
+        yield (data: data, size: LadderFilter.limit);
+      }
+    }
+  }
 
   @override
   Stream<Snapshot<LadderPage>> open({bool force = false}) async* {
     final region = filter.region;
     if (region != null) {
-      yield* _regional(region, force);
+      Snapshot<LadderPage>? partial;
+      try {
+        await for (final snapshot in _regional(region, force)) {
+          partial = snapshot;
+          yield snapshot;
+        }
+      } on ResourceFailure catch (error) {
+        if (!error.isTemporary ||
+            partial == null ||
+            partial.value.entries.isEmpty)
+          rethrow;
+        yield Snapshot(partial.value, partial.checkedAt, failure: error);
+      }
       return;
     }
     final start = (filter.start - 1) ~/ blockSize * blockSize + 1;
-    await for (final data in scores(start).open(force: force)) {
+    await for (final block in _read(start, filter.start, force)) {
+      final data = block.data;
       yield Snapshot(
         LadderPage(data.value, filter.start),
         data.checkedAt,
@@ -56,10 +95,12 @@ final class LadderQuery implements QuerySource<LadderPage> {
     final limit = _blocksPerRound * scanRounds;
     DateTime? checked;
     ResourceFailure? stale;
+    var next = 1;
     for (var block = 0; block < limit; block++) {
-      final start = block * blockSize + 1;
-      final end = start + blockSize;
-      final board = await scores(start).open(force: force).last;
+      final start = next;
+      final part = await _read(start, start, force).last;
+      final end = next = start + part.size;
+      final board = part.data;
       checked ??= board.checkedAt;
       stale ??= board.failure;
       final hasMore = board.value.any((entry) => entry.position >= end);

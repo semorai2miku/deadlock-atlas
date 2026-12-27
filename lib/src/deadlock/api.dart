@@ -74,6 +74,13 @@ final class DeadlockApi {
       Uri.https('api.deadlock-api.com', '/v1/$route', query),
       // 使用独立中文素材缓存键，避免沿用旧版缺少属性的精简文档。
       language: route.startsWith('assets/') ? 'zh-Hans' : 'zh-CN',
+      // 大型聚合查询在网关回源时可能超过普通请求的 20 秒。
+      receiveTimeout:
+          route.startsWith('analytics/') ||
+              route == 'players/hero-stats' ||
+              route == 'assets/ranked-seasons'
+          ? const Duration(seconds: 35)
+          : null,
     ),
     parse,
     reuseDecoded: route == 'assets/items',
@@ -158,13 +165,13 @@ final class DeadlockApi {
     filter: filter,
     scanRounds: scanRounds,
     regions: ladderRegions,
-    scores: (start) => _get('analytics/scoreboards/players', ladderFrom, {
+    scores: (start, take) => _get('analytics/scoreboards/players', ladderFrom, {
       'sort_by': 'rank',
       ..._rankedPeriod(filter.period),
       'min_matches': '${LadderFilter.minimum}',
       if (filter.hero case final int hero) 'hero_id': '$hero',
       if (start > 1) 'start': '$start',
-      'limit': '${LadderQuery.blockSize + 1}',
+      'limit': '${take + 1}',
     }),
   );
 
