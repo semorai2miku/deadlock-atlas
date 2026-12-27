@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:luma/luma_ui.dart';
+import 'package:luma/src/app/theme_transition.dart';
 import 'package:luma/src/appearance/appearance.dart';
 import 'package:luma/src/desk/about_page.dart';
 import 'package:luma/src/desk/catalog_page.dart';
@@ -135,7 +136,7 @@ class AtlasShell extends StatelessWidget {
                                     children: [
                                       for (final id in Section.values)
                                         if (desk.mountedPages.contains(id))
-                                          LumaRetainedPage(
+                                          PageTheme(
                                             key: ValueKey((
                                               id,
                                               id == Section.settings
@@ -143,10 +144,13 @@ class AtlasShell extends StatelessWidget {
                                                   : desk.revision,
                                             )),
                                             active: id == active,
-                                            compact: id == Section.settings
-                                                ? null
-                                                : appearance.compact,
-                                            child: views[id]!,
+                                            child: LumaRetainedPage(
+                                              active: id == active,
+                                              compact: id == Section.settings
+                                                  ? null
+                                                  : appearance.compact,
+                                              child: views[id]!,
+                                            ),
                                           )
                                         else
                                           const SizedBox.shrink(),

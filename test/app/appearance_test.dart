@@ -32,7 +32,15 @@ void main() {
     addTearDown(db.close);
     final preferences = DriftPreferences(db);
     final repository = LocalAppearance(preferences);
+    final initial = await repository.load();
+    expect(initial.mode, AppearanceMode.dark);
+    expect(initial.tint, ThemeTint.blue);
+    expect(initial.themeColor(0xFF336611), 0xFF1684EF);
+    await repository.save(
+      const Appearance(mode: AppearanceMode.system, tint: ThemeTint.automatic),
+    );
     expect((await repository.load()).mode, AppearanceMode.system);
+    expect((await repository.load()).themeColor(0xFF336611), 0xFF336611);
     await repository.save(
       const Appearance(
         language: AppLanguage.en,
@@ -66,8 +74,8 @@ void main() {
     expect(recovered.sidebarExpanded, isNull);
     expect(recovered.accent, Accent.jade);
     expect(recovered.mode, AppearanceMode.light);
-    expect(recovered.tint, ThemeTint.automatic);
-    expect(recovered.themeColor(0xFF336611), 0xFF336611);
+    expect(recovered.tint, ThemeTint.blue);
+    expect(recovered.themeColor(0xFF336611), 0xFF1684EF);
     expect(recovered.minimizeOnClose, isTrue);
     await preferences.write(
       LocalAppearance.key,
@@ -84,7 +92,7 @@ void main() {
       '{"tint":"custom","customColor":-1,"paletteStyle":"invalid","minimizeTarget":"gone","minimizeOnClose":"true","compact":true}',
     );
     final invalid = await repository.load();
-    expect(invalid.tint, ThemeTint.automatic);
+    expect(invalid.tint, ThemeTint.blue);
     expect(invalid.customColor, isNull);
     expect(invalid.minimizeOnClose, isTrue);
     expect(invalid.compact, isTrue);

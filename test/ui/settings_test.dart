@@ -172,6 +172,9 @@ void main() {
     await _tap(tester, _key('settings-appearance'));
     Color primary() =>
         Theme.of(tester.element(_key('theme-mode'))).colorScheme.primary;
+    expect(prefs.value.tint, ThemeTint.blue);
+    expect(prefs.value.mode, AppearanceMode.dark);
+    await _tap(tester, _key('tint-automatic'));
     final purple = primary();
     await _accent(tester, 0xFF269A27);
     expect(primary(), isNot(purple));
@@ -203,7 +206,7 @@ void main() {
     expect(prefs.value.customColor, 0xFF13BA80);
     await _tap(tester, find.byTooltip('重置主题色彩'));
     expect(prefs.value.mode, AppearanceMode.dark);
-    expect(prefs.value.tint, ThemeTint.automatic);
+    expect(prefs.value.tint, ThemeTint.blue);
     expect(prefs.value.customColor, 0xFF13BA80);
     await _tap(tester, _key('tint-custom'));
     expect(prefs.value.tint, ThemeTint.custom);

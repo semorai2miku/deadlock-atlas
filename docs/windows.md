@@ -91,7 +91,7 @@
 
 ## 外观与本地数据
 
-- [通用](previews/atlas-settings.png)中可选择简体中文或 English、紧凑布局、过渡动画和「退出时最小化」。默认关闭到托盘，恢复窗口后仍保留托盘图标。普通最小化留在任务栏，托盘菜单可彻底退出。[外观](previews/atlas-appearance.png)提供跟随系统、明暗模式、自动或自选主题色。
+- [通用](previews/atlas-settings.png)中可选择简体中文或 English、紧凑布局、过渡动画和「退出时最小化」。默认关闭到托盘，恢复窗口后仍保留托盘图标。普通最小化留在任务栏，托盘菜单可彻底退出。全新安装默认深色、蓝色。可在[外观](previews/atlas-appearance.png)切换明暗模式，选择跟随系统、自动或自定义主题色。升级保留已保存的选择。
 - [管理本机数据](previews/atlas-storage.png)显示可清除的缓存正文与最近查询的字节数，不含 SQLite 索引、空闲页、个人配置或 WIKI 库。「清除缓存」一并移除最近查询，保留关联、收藏、外观、布局、公告和 WIKI。昵称搜索候选不写入数据库。
 - [关于](previews/atlas-about.png)可手动检查 [GitHub Releases](https://github.com/semorai2miku/deadlock-atlas/releases/latest)，只比较正式版本。发现新版本后由你选择下载，不会自动运行安装程序。下方可打开作者的 B 站、GitHub、两个项目主页，点 QQ 图标仅复制号码。
 

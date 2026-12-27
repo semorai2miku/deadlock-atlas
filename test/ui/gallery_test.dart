@@ -62,10 +62,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('#7857BD'), findsOneWidget);
     expect(store.value.accent, Accent.violet);
-    await tester.tap(find.byTooltip('深色'));
+    await tester.tap(find.byTooltip('浅色'));
     await tester.pumpAndSettle();
     final shell = tester.element(find.byType(LumaShell));
-    expect(shell.colors.brightness, Brightness.dark);
+    expect(shell.colors.brightness, Brightness.light);
     final spacing = shell.luma.gap;
     await tester.tap(find.text('紧凑布局'));
     await tester.pumpAndSettle();
@@ -83,7 +83,7 @@ void main() {
     await tester.tap(find.text('恢复默认'));
     await tester.pumpAndSettle();
     expect(store.value.accent, Accent.jade);
-    expect(store.value.mode, AppearanceMode.system);
+    expect(store.value.mode, AppearanceMode.dark);
     expect(store.value.compact, isFalse);
     expect(store.value.animate, isTrue);
   });

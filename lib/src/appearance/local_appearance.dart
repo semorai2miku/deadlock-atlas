@@ -27,12 +27,12 @@ final class LocalAppearance implements AppearanceRepository {
         accent: Accent.values.asNameMap()[data['accent']] ?? Accent.jade,
         mode:
             AppearanceMode.values.asNameMap()[data['mode']] ??
-            AppearanceMode.system,
+            const Appearance().mode,
         compact: data['compact'] == true,
         animate: data['animate'] != false,
         tint: tint == ThemeTint.custom && custom == null
-            ? ThemeTint.automatic
-            : tint ?? ThemeTint.automatic,
+            ? const Appearance().tint
+            : tint ?? const Appearance().tint,
         customColor: custom,
         minimizeOnClose: data['minimizeOnClose'] != false,
         sidebarExpanded: data['sidebarExpanded'] is bool

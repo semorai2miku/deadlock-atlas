@@ -28,11 +28,11 @@ final class Appearance {
   const Appearance({
     this.language = AppLanguage.zh,
     this.accent = Accent.jade,
-    this.mode = AppearanceMode.system,
+    this.mode = AppearanceMode.dark,
     this.compact = false,
     this.animate = true,
     this.sidebarExpanded,
-    this.tint = ThemeTint.automatic,
+    this.tint = ThemeTint.blue,
     this.customColor,
     this.minimizeOnClose = true,
   });

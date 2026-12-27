@@ -7,6 +7,7 @@ import 'package:luma/src/app/maintenance_exit.dart';
 import 'package:luma/src/app/providers.dart';
 import 'package:luma/src/app/steam_account.dart';
 import 'package:luma/src/app/steam_draft.dart';
+import 'package:luma/src/app/theme_transition.dart';
 import 'package:luma/src/app/wiki_sync.dart';
 import 'package:luma/src/app/window_caption.dart';
 import 'package:luma/src/app/windows_desktop.dart';
@@ -156,7 +157,7 @@ class _AtlasAppState extends ConsumerState<AtlasApp> {
       localizationsDelegates: AtlasStrings.localizationsDelegates,
       theme: theme(Brightness.light),
       darkTheme: theme(Brightness.dark),
-      themeAnimationDuration: animate ? LumaTheme.transition : Duration.zero,
+      themeAnimationStyle: AnimationStyle.noAnimation,
       themeMode: switch (appearance.mode) {
         AppearanceMode.system => ThemeMode.system,
         AppearanceMode.dark => ThemeMode.dark,
@@ -167,14 +168,18 @@ class _AtlasAppState extends ConsumerState<AtlasApp> {
         child: WindowsViewport(
           background: context.luma.canvas,
           disableAnimations: !animate,
-          child: LumaDensityScope(
-            compact: appearance.compact,
-            child: WindowCaption(
-              desktop: _desktop,
-              child: AtlasWindowMotion(
-                ready: preferences != null,
-                enabled: animate,
-                child: child!,
+          child: ThemeTransition(
+            brightness: Theme.of(context).brightness,
+            enabled: animate && preferences != null,
+            child: LumaDensityScope(
+              compact: appearance.compact,
+              child: WindowCaption(
+                desktop: _desktop,
+                child: AtlasWindowMotion(
+                  ready: preferences != null,
+                  enabled: animate,
+                  child: child!,
+                ),
               ),
             ),
           ),

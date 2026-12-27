@@ -59,7 +59,7 @@ class ThemeSettings extends StatelessWidget {
               tooltip: context.l10n.resetColor,
               color: context.colors.primary,
               onPressed: () =>
-                  onChange(appearance.copyWith(tint: ThemeTint.automatic)),
+                  onChange(appearance.copyWith(tint: const Appearance().tint)),
               icon: const Icon(Icons.restart_alt_rounded),
             ),
           ],
