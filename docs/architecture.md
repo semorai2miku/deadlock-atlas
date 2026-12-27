@@ -46,7 +46,7 @@
 
 向导按会话、安装路径和产品标识核对客户端。[退出请求](../tool/windows/ClientExit.cs)按窗口和请求编号发送。升级遇到未保存的草稿时由应用确认。卸载在向导中二次确认并等待写入结束，客户端不重复询问。只有确认卸载后，向导才能结束已核验且未响应的进程。客户端明确报告仍在写入时停止操作。0.7.3 的兼容逻辑会触发已核验窗口的退出菜单。
 
-Windows 每次启动在首屏就绪后[检查应用更新](../lib/src/desk/release_check.dart)，只提醒高于本机且未被忽略的稳定版。仅保存忽略的版本号。关于页手动检查优先，两种检查共享进行中的请求。对话框已打开时等返回再提醒。[ReleaseFeed](../lib/src/deadlock/release_feed.dart)查询 GitHub 最新正式发行版，受限时读取项目固定发布页的重定向。只打开[项目声明](../lib/src/atlas/release.dart)中可构造的地址，附件须匹配版本和平台。没有自动运行安装包的逻辑。
+Windows 和 Android 在每次启动且首屏就绪后[检查应用更新](../lib/src/desk/release_check.dart)，只提醒高于本机且未被忽略的稳定版。仅保存忽略的版本号。关于页手动检查优先，两种检查共享进行中的请求。对话框已打开时等返回再提醒。[ReleaseFeed](../lib/src/deadlock/release_feed.dart)查询 GitHub 最新正式发行版，受限时读取项目固定发布页的重定向。只打开[项目声明](../lib/src/atlas/release.dart)中可构造的地址，附件须匹配版本和平台。用户选择更新后，Android 通过浏览器下载该版本 APK，由系统安装器处理。Windows 安装版单独[下载并校验 Setup](../lib/src/app/setup_transfer.dart)，优先使用发行附件的 SHA-256，缺失时读取同标签的校验文件。下载失败、重定向越界或摘要不匹配都不会启动安装器。原生端再次校验并附带当前客户端 PID 启动向导，向导核对安装目录和调用进程。ZIP 仅作为独立下载提供。
 
 1. [画廊](../lib/src/gallery/gallery.dart)把外观值与回调交给调色带和设置行。选项变化时，组件返回一份新的不可变 `Appearance`。
 2. [应用入口](../lib/src/app/luma_app.dart)把回调连接到 [AppearanceController](../lib/src/app/appearance_controller.dart)。控制器先更新界面，再按提交顺序保存。旧请求的失败不能覆盖较新的选择。

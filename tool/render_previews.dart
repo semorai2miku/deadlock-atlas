@@ -16,6 +16,8 @@ Future<void> loadWindowsFonts() async {
     'Segoe UI': ['segoeui.ttf', 'seguisb.ttf', 'segoeuib.ttf'],
     'Segoe UI Variable Display': ['SegUIVar.ttf'],
     'Microsoft YaHei UI': ['msyh.ttc', 'msyhbd.ttc'],
+    // Flutter tests on the Android target otherwise substitute the box font.
+    'Roboto': ['msyh.ttc', 'msyhbd.ttc'],
   };
   for (final entry in families.entries) {
     final loader = FontLoader(entry.key);

@@ -1,12 +1,16 @@
 # 异锁图鉴 · Deadlock Atlas
 
-非官方玩家数据工具，数据来自 [Deadlock API](https://api.deadlock-api.com/docs/)。查看个人战绩、对比玩家段位、复盘装备和技能，或离线阅读中英文 WIKI。Windows x64 版使用 Flutter 和本机 SQLite，无需注册账号。
+非官方玩家数据工具，数据来自 [Deadlock API](https://api.deadlock-api.com/docs/)。查看个人战绩、对比玩家段位、复盘装备和技能，或离线阅读中英文 WIKI。Windows x64 和 Android 共用 Flutter 界面与本机 SQLite 数据层，无需注册账号。
 
-**[下载 0.7.4](https://github.com/semorai2miku/deadlock-atlas/releases/tag/v0.7.4)** · [Setup](https://github.com/semorai2miku/deadlock-atlas/releases/download/v0.7.4/Deadlock-Atlas-0.7.4-Setup-x64.exe) · [ZIP](https://github.com/semorai2miku/deadlock-atlas/releases/download/v0.7.4/Deadlock-Atlas-0.7.4-windows-x64.zip) · [SHA-256](https://github.com/semorai2miku/deadlock-atlas/releases/download/v0.7.4/SHA256SUMS.txt)
+**[下载 0.7.4](https://github.com/semorai2miku/deadlock-atlas/releases/tag/v0.7.4)** · [Windows Setup](https://github.com/semorai2miku/deadlock-atlas/releases/download/v0.7.4/Deadlock-Atlas-0.7.4-Setup-x64.exe) · [Android APK](https://github.com/semorai2miku/deadlock-atlas/releases/download/v0.7.4/Deadlock-Atlas-0.7.4-android.apk) · [Windows ZIP](https://github.com/semorai2miku/deadlock-atlas/releases/download/v0.7.4/Deadlock-Atlas-0.7.4-windows-x64.zip) · [SHA-256](https://github.com/semorai2miku/deadlock-atlas/releases/download/v0.7.4/SHA256SUMS.txt)
 
-从 0.7.3 升级时，请先保存编辑中的内容，再运行 Setup。向导能自动退出同一安装目录的客户端，包括托盘中的窗口。
+**Windows**　从 0.7.3 升级请先保存编辑中的内容，直接运行新版 Setup。向导自动定位已安装目录并请求客户端退出。已安装早期 0.7.4 且无法启动时，请重新下载 Setup，选择同版修复，无需卸载。
 
-Windows builds are unsigned. Select English in Setup or in **设置 → 通用 → 语言**. Existing preferences are preserved. [Luma UI](https://github.com/semorai2miku/luma-ui) is available separately.
+**Android 7.0+**　下载通用 APK，按系统提示安装。以后直接打开新版 APK 覆盖安装，保留本机账号、出装和偏好。详见[手机使用与签名说明](docs/android.md)。
+
+[手机战绩](docs/previews/atlas-android-profile.png) · [底部导航编辑](docs/previews/atlas-android-navigation.png) · [手机出装](docs/previews/atlas-android-builds.png)
+
+The Android APK is signed. Windows builds are unsigned. Select English in Setup or in **设置 → 通用 → 语言**. Existing preferences are preserved. [Luma UI](https://github.com/semorai2miku/luma-ui) is available separately.
 
 ![异锁图鉴的个人战绩](docs/previews/atlas-dark.png)
 
@@ -24,8 +28,8 @@ Windows builds are unsigned. Select English in Setup or in **设置 → 通用 �
 
 ## 第一次使用
 
-1. 运行 Setup 选择简体中文或 English 并安装，或将 ZIP 完整解压到单独目录，启动 `DeadlockAtlas.exe`。当前版本未签名，文件可对照发布页的 SHA-256 校验。
-2. 在[「我的」](docs/previews/atlas-connect.png)选择「识别本机 Steam」，核对好友代码和 Steam ID 后确认关联。也可手动填入好友代码、Steam ID 或主页链接。识别使用当前用户 Steam 的 `ActiveUser` 数字值。关联仅用于选择默认玩家，不能验证所有权。
+1. Windows 运行 Setup 选择简体中文或 English，或将 ZIP 完整解压到单独目录，启动 `DeadlockAtlas.exe`。Android 直接打开 APK。三个文件都可对照发布页的 SHA-256 校验。
+2. 在[「我的」](docs/previews/atlas-connect.png)输入好友代码、Steam ID 或主页链接。Windows 还可以识别本机 Steam 的 `ActiveUser`，核对后确认关联。关联只选择默认玩家。[尚无公开对局](docs/previews/atlas-no-games-profile.png)时可查看账号并刷新，或更换关联。
 3. 点[首页右上角的铅笔](docs/previews/atlas-edit-dark.png)原位编辑，拖动卡片到预览位置，点勾或按 `Ctrl+S` 保存，按 `Esc` 取消。用 `Ctrl+B` 收展侧栏，用 `Ctrl+K` 查询玩家或比赛。在[通用设置](docs/previews/atlas-settings.png)选择语言、布局、动画和关闭行为，在[外观](docs/previews/atlas-appearance.png)中选择主题色。新安装默认使用深色界面和蓝色主题，升级保留已有偏好。
 
 | 页面 | 可以做什么 |
@@ -38,7 +42,7 @@ Windows builds are unsigned. Select English in Setup or in **设置 → 通用 �
 | WIKI | 横向切换物品、英雄、战斗、地图和对局。支持双语查找、选择复制、对照物品合成及英雄特性、武器与技能 |
 | 出装 | 按英雄查看社区热门、总收藏或最近更新，保留原名、作者与段位。复制出装 ID，或编辑自己的装备分组与技能顺序 |
 | 更新 | 启动时检查 Steam 官方简体中文公告，缺少译文时显示英文。可本地检索、离线阅读，同一事件的中英文支持切换 |
-| 设置与关于 | 关闭到托盘、选择主题和语言、查看缓存用量。Windows 启动时检查新版，可跳过或稍后提醒。关于页提供手动检查、作者联系方式和源码入口 |
+| 设置与关于 | 选择主题和语言、查看缓存用量。Windows 可关闭到托盘，手机可编辑底部导航。启动时检查新版，可跳过或稍后提醒。关于页提供手动检查、作者联系方式和源码入口 |
 
 **从排行看出装**　在「排行 → 英雄排行」选择英雄，点玩家，再从天梯战绩打开对局。记分板左侧头像和名字打开玩家战绩，第二列为入场段位或近期天梯徽章，悬停可查看口径。点击徽章、数值或空白处进入本局明细。拖动时间条查看当时的装备和技能，切换玩家可对比同一时刻的选择。返回键按打开顺序逐层返回。
 
@@ -48,9 +52,9 @@ Windows builds are unsigned. Select English in Setup or in **设置 → 通用 �
 
 **双语 WIKI**　随包提供 44 位英雄、44 把主武器、176 个技能、242 条物品资料和 25 篇机制文章。正文与数值可离线查阅，图片按需缓存。图文旁可以对比英雄、试算伤害和装备差价、尝试技能加点。维护者可单独修改 [wiki/atlas.json](wiki/README.md) 发布资料。取材、翻译和同步流程见[资料库说明](docs/wiki.md)。
 
-**地图推演与回放**　在「WIKI → 地图」查看营地、建筑和资源。用时间轴两侧的按钮跳到上一个或下一个关键时间。战术页可布阵、绘制曲线、放置标记，按步骤选择、移动或删除，并将当前地图复制为图片。赛后回放与装备、技能共用对局时间，缺少公开采样时无法显示轨迹。
+**地图推演与回放**　在「WIKI → 地图」查看营地、建筑和资源。用时间轴两侧的按钮跳到上一个或下一个关键时间。战术页可布阵、绘制曲线、放置标记，按步骤选择、移动或删除，Windows 还可将当前地图复制为图片。赛后回放与装备、技能共用对局时间，缺少公开采样时无法显示轨迹。
 
-**网络与本机数据**　战绩和统计首次查询需要网络，公开 API 可能延迟、限频或缺少记录。昵称、玩家 ID、比赛号和统计条件会发送给 Deadlock API。图标和头像来自游戏素材服务及 Steam，公告来自 [Steam](https://store.steampowered.com/news/app/1422450?l=schinese)。WIKI 从 GitHub 读取公开资料。Windows 启动时检查正式版，点击「更新」后通过浏览器下载，安装由你确认。清除缓存会一并移除最近查询，保留账号关联、首页布局、外观、个人出装和公告归档。应用不读取游戏内存，不注入游戏进程。
+**网络与本机数据**　战绩和统计首次查询需要网络，公开 API 可能延迟、限频或缺少记录。昵称、玩家 ID、比赛号和统计条件会发送给 Deadlock API。图标和头像来自游戏素材服务及 Steam，公告来自 [Steam](https://store.steampowered.com/news/app/1422450?l=schinese)。WIKI 从 GitHub 读取公开资料。启动时从 GitHub 检查正式版。选择更新后，Windows 安装版下载并校验 Setup，在原路径升级。Android 交给浏览器下载 APK，由系统确认安装。清除缓存会一并移除最近查询，保留账号关联、首页布局、外观、个人出装和公告归档。应用不读取游戏内存，不注入游戏进程。
 
 ## 运行
 
@@ -62,7 +66,7 @@ flutter pub get --enforce-lockfile
 flutter run -d windows
 ```
 
-VS Code 中可以按 F5 选择 Windows。当前优先验证桌面端，Android 和 iOS 工程留待稳定版迁移。保留的 Luma UI 组件画廊可用 `flutter run -d windows --dart-define=LUMA_GALLERY=true` 单独启动。画廊只读写外观偏好，不会查询战绩。
+VS Code 中可以按 F5 选择 Windows。手机调试可用 `flutter devices` 查看设备，再运行 `flutter run -d <设备ID>`。调试版有独立包名。保留的 Luma UI 组件画廊可用 `flutter run -d windows --dart-define=LUMA_GALLERY=true` 单独启动。画廊只读写外观偏好，不会查询战绩。
 
 [组件总览](docs/previews/overview.png) · [深色控件](docs/previews/controls.png) · [移动端画廊预览](docs/previews/android.png)
 
@@ -121,13 +125,13 @@ pwsh -File tool/package_windows.ps1
 pwsh -File tool/verify_windows_package.ps1
 ```
 
-本地只交付 `build/installer/Deadlock-Atlas-Setup-x64.exe`。MSI 嵌入 Setup，安装后 `Uninstall.exe` 与 `DeadlockAtlas.exe` 在同一目录。[语言选择框](docs/previews/atlas-setup-language.png)默认跟随 Windows 显示语言，新用户的应用沿用所选语言。向导默认安装到 `%ProgramFiles%\Deadlock Atlas`，可修改[安装位置](docs/previews/atlas-setup-location.png)，分别选择[桌面和开始菜单快捷方式](docs/previews/atlas-setup-tasks.png)。点「安装」时请求管理员确认。重复安装相同版本会在原目录覆盖程序文件。旧的按用户安装版请先卸载。
+Windows 默认生成 `build/installer/Deadlock-Atlas-Setup-x64.exe`。MSI 嵌入 Setup，安装后 `Uninstall.exe` 与 `DeadlockAtlas.exe` 在同一目录。[语言选择框](docs/previews/atlas-setup-language.png)默认跟随 Windows 显示语言，新用户的应用沿用所选语言。向导默认安装到 `%ProgramFiles%\Deadlock Atlas`，可修改[安装位置](docs/previews/atlas-setup-location.png)，分别选择[桌面和开始菜单快捷方式](docs/previews/atlas-setup-tasks.png)。点「安装」时请求管理员确认。检测到已安装版本时沿用原目录和已有快捷方式选项。重复安装相同版本可修复缺失文件。旧的按用户安装版请先卸载。
 
 从 Windows「已安装的应用」或安装目录的 `Uninstall.exe` 打开同一个[卸载向导](docs/previews/atlas-uninstall.png)。默认保留个人数据。点「卸载」会再次确认，确认后关闭该安装目录中的程序并卸载，未保存的修改会丢失。只有取消勾选、确认删除且成功卸载后，才清理当前 Windows 用户的应用数据库。**同一用户的免安装版也使用这份数据**。升级和直接用 MSI 移除程序都保留数据。详见[卸载范围](docs/windows.md#安装与卸载)。
 
-[校验脚本](tool/verify_windows_package.ps1)执行向导导航与关闭事件测试，用临时文件验证卸载的数据保留选项。随后检查 Windows 卸载入口、直接从 Setup 提取的 MSI、Flutter Release 文件、随包 WIKI 和运行库签名。验证不会安装应用或访问真实用户数据库。预览在 `build/installer/previews`，解压与日志在 `build/installer/verify-*`。0.7.4 为未签名构建，验证范围不含在真实用户环境安装、升级和卸载。
+[校验脚本](tool/verify_windows_package.ps1)执行向导导航与关闭事件测试，用临时文件验证卸载的数据保留选项。随后检查 Windows 卸载入口、直接从 Setup 提取的 MSI、Flutter Release 文件、随包 WIKI 和运行库签名。验证不会安装应用或访问真实用户数据库。预览在 `build/installer/previews`，解压与日志在 `build/installer/verify-*`。Windows 0.7.4 为未签名构建，验证范围不含在真实用户环境安装、升级和卸载。
 
-准备 GitHub Release 时，给打包和校验命令都追加 `-ForGitHubRelease`，额外生成并校验同版本 Windows ZIP。ZIP 不含卸载器。Android 等平台在完成适配、签名和验证后单独构建，再随同一版本发布。上述命令只生成本地文件。
+准备 GitHub Release 时，给打包和校验命令都追加 `-ForGitHubRelease`，额外生成并校验同版本 Windows ZIP。ZIP 不含卸载器。上述命令只生成本地文件。Android 使用[独立构建与签名脚本](docs/android.md#构建与校验)，与 Windows 使用同一个版本号。
 
 [Inno Setup 备用配置](tool/windows_setup.iss)使用另一套安装标识，不支持本向导的数据清理选项。默认构建无需 Inno Setup，两种渠道请勿混装。
 

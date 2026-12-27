@@ -31,8 +31,11 @@ class _PreviewDrafts implements DraftGateway {
 }
 
 void main() {
-  testWidgets('Windows 版界面快照', (tester) async {
-    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+  testWidgets('异锁图鉴界面快照', (tester) async {
+    const phone = bool.fromEnvironment('ATLAS_PREVIEW_ANDROID');
+    debugDefaultTargetPlatformOverride = phone
+        ? TargetPlatform.android
+        : TargetPlatform.windows;
     debugDisableShadows = false;
     addTearDown(() {
       debugDefaultTargetPlatformOverride = null;
@@ -64,13 +67,15 @@ void main() {
     final desk = await openAtlas(
       tester,
       key: key,
+      size: phone ? const Size(390, 844) : const Size(1180, 800),
+      supportsSteam: !phone,
       installed: previewUpdate ? '0.7.3' : null,
       checkRelease: previewUpdate
           ? () async => AppRelease.fromJson({
               'tag_name': 'v0.7.4',
               'draft': false,
               'prerelease': false,
-              'body': '## 本版变化\n- 社区出装区分常规和可选装备，收藏原作或保存可编辑副本，按英雄筛选，返回时保留页码。\n- WIKI 地图可跳转关键时间。战术页可布阵、画曲线、放标记，按步骤移动或删除对象并复制地图。\n- 加快出装编辑、滑块拖动与明暗切换。英雄支持中英文搜索，桌面端默认窗口可显示十场战绩。',
+              'body': '## 本版变化\n\n- Android 首版支持战绩、排行、WIKI 和社区出装。滑动底栏切页，首页和更多固定，中间可拖动换位。\n- Windows 自动定位已有安装，修复从 0.7.3 升级后程序缺失、快捷方式失效的问题。\n- 已关联的 Steam 账号暂无公开对局时，保留玩家信息、刷新和更换账号入口。',
               'assets': [
                 {
                   'name': 'Deadlock-Atlas-0.7.4-Setup-x64.exe',
@@ -84,8 +89,8 @@ void main() {
       sample: samples,
       wiki: wiki,
       checkWiki: () async => WikiCheck.current,
-      drafts: _PreviewDrafts(),
-      copyImage: (_) async => true,
+      drafts: phone ? null : _PreviewDrafts(),
+      copyImage: phone ? null : (_) async => true,
     );
     samples.catalog = await tester.runAsync(
       () async => (await desk.api.items().open().last).value,
@@ -123,6 +128,21 @@ void main() {
           .read(appearanceProvider.notifier)
           .apply(prefs.copyWith(mode: mode));
       await tester.pumpAndSettle();
+    }
+
+    if (phone) {
+      await desk.change((library) => library.link(42));
+      desk.select(Section.profile);
+      await shot('android-profile');
+      desk.select(Section.settings);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('edit-bottom-navigation')));
+      await shot('android-navigation');
+      await tester.tap(find.byKey(const Key('nav-done')));
+      await tester.pumpAndSettle();
+      desk.select(Section.guides);
+      await shot('android-builds');
+      return;
     }
 
     if (const bool.fromEnvironment('ATLAS_PREVIEW_EMPTY_HISTORY')) {

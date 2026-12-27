@@ -104,12 +104,12 @@
 - [管理本机数据](previews/atlas-storage.png)显示可清除的缓存正文与最近查询的字节数，不含 SQLite 索引、空闲页、个人配置或 WIKI 库。「清除缓存」一并移除最近查询，保留关联、收藏、外观、布局、公告和 WIKI。昵称搜索候选不写入数据库。
 - [关于](previews/atlas-about.png)可手动检查 [GitHub Releases](https://github.com/semorai2miku/deadlock-atlas/releases/latest)，只比较正式版本。下方可打开作者的 B 站、GitHub、两个项目主页，点 QQ 图标仅复制号码。
 
-Windows 版每次启动后会在后台检查一次。[发现新版](previews/atlas-update-available.png)可以忽略该版本、稍后提醒或更新。选择稍后提醒，下次启动仍会检查。手动检查可以查看已忽略的版本。点击更新后，浏览器打开对应版本的 Setup 下载地址，下载后手动运行。缺少附件信息时会打开该版本的发行页。断网和检查失败不会打断启动。
+Windows 版每次启动后会在后台检查一次。[发现新版](previews/atlas-update-available.png)可以忽略该版本、稍后提醒或更新。选择稍后提醒，下次启动仍会检查。手动检查可以查看已忽略的版本。安装版点击更新后才会下载 Setup，核对文件长度和 SHA-256，再由安装向导确认退出、请求管理员权限并原位更新。下载可取消，校验失败时可重试或查看发行页。免安装版可打开浏览器下载 Setup。断网和检查失败不会打断启动。
 
 ## 安装与卸载
 
-1. 打开 Setup [选择语言](previews/atlas-setup-language.png)。中文系统默认简体中文，其余默认 [English](previews/atlas-setup-language-en.png)。首次使用会沿用所选语言，已有个人设置优先。然后选择[安装目录](previews/atlas-setup-location.png)。默认位置为 `C:\Program Files\Deadlock Atlas`。同版本覆盖安装将沿用原目录。旧的按用户安装版本需先卸载。
-2. 选择[附加快捷方式](previews/atlas-setup-tasks.png)，检查[安装清单](previews/atlas-setup-review.png)，单击「安装」。执行前可以点上一步修改，点取消、关闭或按 Esc 会询问是否退出，默认选「否」。安装完成时可选择立即启动。
+1. 打开 Setup [选择语言](previews/atlas-setup-language.png)。中文系统默认简体中文，其余默认 [English](previews/atlas-setup-language-en.png)。首次使用会沿用所选语言，已有个人设置优先。首次安装时选择[安装目录](previews/atlas-setup-location.png)。默认位置为 `C:\Program Files\Deadlock Atlas`。已安装时，向导自动找到原目录。若 0.7.3 升级后程序或快捷方式缺失，请重新下载当前的 0.7.4 Setup，按向导[更新](previews/atlas-setup-update.png)或[修复](previews/atlas-setup-repair.png)。向导会检查程序文件、卸载入口与快捷方式，再报告完成。旧的按用户安装版本需先卸载。
+2. 首次安装时选择[附加快捷方式](previews/atlas-setup-tasks.png)，检查[安装清单](previews/atlas-setup-review.png)，单击「安装」。执行前可以点上一步修改，点取消、关闭或按 Esc 会询问是否退出，默认选「否」。安装完成时可选择立即启动。
 3. 在 Windows「已安装的应用」中选择 Deadlock Atlas，或运行安装目录的 `Uninstall.exe`。两处都进入[卸载向导](previews/atlas-uninstall.png)，沿用安装时选定的简体中文或 [English](previews/atlas-uninstall-en.png)。
 
 安装或升级会请求目标目录的客户端退出，包括托盘中的窗口。首页布局或出装有未保存的修改时，可返回编辑，或放弃修改并退出。0.7.3 没有草稿检查，升级前请先保存修改，托盘菜单可能短暂出现。
