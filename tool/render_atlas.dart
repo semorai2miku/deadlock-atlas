@@ -70,7 +70,7 @@ void main() {
               'tag_name': 'v0.7.4',
               'draft': false,
               'prerelease': false,
-              'body': '## 本版变化\n- 社区出装分开收藏原作和保存副本。\n- 地图增加战术推演与资源刷新时间轴。\n- 优化明暗切换，安装和卸载时自动退出。',
+              'body': '## 本版变化\n- 社区出装区分常规和可选装备，收藏原作或保存可编辑副本，按英雄筛选，返回时保留页码。\n- WIKI 地图可跳转关键时间。战术页可布阵、画曲线、放标记，按步骤移动或删除对象并复制地图。\n- 加快出装编辑、滑块拖动与明暗切换。英雄支持中英文搜索，桌面端默认窗口可显示十场战绩。',
               'assets': [
                 {
                   'name': 'Deadlock-Atlas-0.7.4-Setup-x64.exe',
@@ -419,7 +419,7 @@ void main() {
       await shot('trend');
       await tester.tap(find.text('时间线'));
       await shot('timeline');
-      tester.view.physicalSize = const Size(1180, 800);
+      tester.view.physicalSize = const Size(1315, 893);
       await tester.tap(find.byTooltip('返回'));
       await tester.pumpAndSettle();
       desk.select(Section.profile);

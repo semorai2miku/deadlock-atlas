@@ -662,8 +662,9 @@ Future<void> main() async {
         final position = view.controller!.position;
         final rows = <Element>[];
         void collect(Element element) {
-          if ((element.widget.key?.toString() ?? '').contains('match-1'))
+          if ((element.widget.key?.toString() ?? '').contains('match-1')) {
             rows.add(element);
+          }
           element.visitChildren(collect);
         }
 
