@@ -4,41 +4,22 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Reflection;
-using System.Runtime.InteropServices;
 using System.Security.Cryptography;
-using System.Text;
 
 // Only msiexec is elevated. No custom actions, background downloads or silent uninstalls.
 internal static class Installer {
     internal const int Cancelled = 1602;
     internal const int RebootRequired = 3010;
 
-    [DllImport("msi.dll", CharSet = CharSet.Unicode)]
-    private static extern int MsiEnumRelatedProducts(string upgradeCode, int reserved, int index,
-        StringBuilder productCode);
-
-    [DllImport("msi.dll", CharSet = CharSet.Unicode)]
-    private static extern int MsiGetProductInfo(string productCode, string property,
-        StringBuilder value, ref int size);
-
-    // MSI major upgrades cannot cross installation contexts.
-    internal static bool HasPerUserInstall() {
-        var product = new StringBuilder(39);
-        for (int index = 0; MsiEnumRelatedProducts(InstallPlan.UpgradeCode, 0, index, product) == 0; index++) {
-            var value = new StringBuilder(8);
-            int size = value.Capacity;
-            if (MsiGetProductInfo(product.ToString(), "AssignmentType", value, ref size) == 0 &&
-                value.ToString() == "0") return true;
-        }
-        return false;
-    }
-
-    private static void ValidateTarget(InstallPlan plan) {
+    internal static void ValidateTarget(InstallPlan plan, InstallPlan current) {
+        if (current != null && !current.SameFolder(plan.Folder))
+            throw new ArgumentException(plan.English ? "The installation folder changed. Restart Setup." :
+                "安装位置已变更，请重新打开安装程序。");
         string folder = plan.Folder;
         var drive = new DriveInfo(Path.GetPathRoot(folder));
         if (!drive.IsReady || drive.DriveType == DriveType.Network || drive.DriveType == DriveType.CDRom)
             throw new ArgumentException(plan.English ? "Choose an available local drive." : "请选择可用的本地磁盘。");
-        if (File.Exists(folder) || (Directory.Exists(folder) &&
+        if (File.Exists(folder) || (current == null && Directory.Exists(folder) &&
                 !File.Exists(Path.Combine(folder, InstallPlan.Executable)) &&
                 Directory.EnumerateFileSystemEntries(folder).Any()))
             throw new ArgumentException(plan.English ? "Choose an empty application folder." :
@@ -46,7 +27,7 @@ internal static class Installer {
     }
 
     internal static int Run(InstallPlan plan, IntPtr owner) {
-        ValidateTarget(plan);
+        ValidateTarget(plan, InstalledAtlas.Detect(plan.English));
         bool reinstall = InstallPlan.Installed(Assembly.GetExecutingAssembly().GetName().Version.ToString(3));
         string directory = Path.Combine(Path.GetTempPath(), "DeadlockAtlas-" + Guid.NewGuid().ToString("N"));
         string package = Path.Combine(directory, "DeadlockAtlas.msi");
@@ -73,9 +54,21 @@ internal static class Installer {
                         UseShellExecute = true, Verb = "runas",
                         ErrorDialogParentHandle = owner
                     };
-                    using (Process process = Process.Start(start)) {
-                        process.WaitForExit();
-                        return process.ExitCode;
+                    for (int attempt = 0; ; attempt++) {
+                        using (Process process = Process.Start(start)) {
+                            process.WaitForExit();
+                            if (process.ExitCode != 0) return process.ExitCode;
+                        }
+                        string missing = InstalledPayload.Check(plan);
+                        if (missing == null) return 0;
+                        if (attempt != 0 || !InstallPlan.Installed(
+                                Assembly.GetExecutingAssembly().GetName().Version.ToString(3))) {
+                            throw new InvalidDataException(plan.English ?
+                                "Installation incomplete (" + missing + "). Retry to repair." :
+                                "安装不完整（" + missing + "），请重试修复。");
+                        }
+                        // Retry once from the same locked payload, even on a major upgrade.
+                        start.Arguments = plan.Arguments(package, true);
                     }
                 }
             }

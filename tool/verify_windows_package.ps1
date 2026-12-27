@@ -106,6 +106,37 @@ if ($process.ExitCode) { throw "MSI extraction failed ($($process.ExitCode)). In
 $apps = @(Get-ChildItem -LiteralPath $admin.FullName -Filter 'DeadlockAtlas.exe' -Recurse -File)
 if ($apps.Count -ne 1) { throw 'Expected exactly one app in the MSI.' }
 $installed = $apps[0].DirectoryName
+$reader = [IO.StreamReader]::new($wrapper.GetManifestResourceStream('AtlasPayload'))
+try { $manifest = [string[]]($reader.ReadToEnd().TrimEnd() -split '\r?\n') } finally { $reader.Dispose() }
+$checker = $wrapper.GetType('InstalledPayload').GetMethod('CheckFiles', [Reflection.BindingFlags]'NonPublic, Static')
+if ($manifest.Count -ne $filesByKey.Count -or $checker.Invoke($null, @($installed, $manifest))) {
+    throw 'Installed payload check does not match the administrative image.'
+}
+# Simulate an old directory containing unversioned DLLs and stale data, with the main binaries missing.
+$damaged = (New-Item -ItemType Directory -Path (Join-Path $stage.FullName '旧版 缺失文件')).FullName
+$versioned = 'DeadlockAtlas.exe','Uninstall.exe','msvcp140.dll','vcruntime140.dll','vcruntime140_1.dll'
+foreach ($entry in $manifest) {
+    $relative = $entry.Substring(66)
+    if ($relative -in $versioned) { continue }
+    $to = Join-Path $damaged $relative
+    [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($to))
+    Copy-Item -LiteralPath (Join-Path $installed $relative) -Destination $to
+}
+if ($checker.Invoke($null, @($damaged, $manifest)) -notin $versioned) {
+    throw 'Setup accepted a broken installation.'
+}
+foreach ($entry in $versioned) {
+    $source = Join-Path $installed $entry
+    $fileVersion = (Get-Item -LiteralPath $source).VersionInfo
+    $key = @($filesByKey.Keys | Where-Object { $filesByKey[$_] -like "*|$entry" })[0]
+    $expected = '{0}.{1}.{2}.{3}' -f $fileVersion.FileMajorPart,$fileVersion.FileMinorPart,$fileVersion.FileBuildPart,$fileVersion.FilePrivatePart
+    if ($fileVersions[$key] -ne $expected) { throw "File version mismatch for $entry." }
+    Copy-Item -LiteralPath $source -Destination (Join-Path $damaged $entry)
+}
+if ($checker.Invoke($null, @($damaged, $manifest))) { throw 'Restored payload was rejected.' }
+[IO.File]::AppendAllText((Join-Path $damaged 'DeadlockAtlas.exe'), 'test')
+if ($checker.Invoke($null, @($damaged, $manifest)) -ne 'DeadlockAtlas.exe') { throw 'Accepted an altered executable.' }
+Write-Output 'Verified recovery checks for missing or modified application files.'
 $uninstaller = Join-Path $installed 'Uninstall.exe'
 $launcher = [Reflection.Assembly]::Load([IO.File]::ReadAllBytes($uninstaller))
 $productMethod = $launcher.GetType('InstallPlan').GetMethod('ProductCode', [Reflection.BindingFlags]'NonPublic, Static')

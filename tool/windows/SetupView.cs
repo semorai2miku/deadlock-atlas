@@ -21,6 +21,7 @@ internal sealed class SetupView {
     internal readonly string Version;
     private readonly bool removing;
     internal readonly bool English;
+    internal bool Existing { get; set; }
     internal bool Reinstall { get; set; }
     internal string Text(string zh, string en) { return English ? en : zh; }
     internal Step Page { get; private set; }
@@ -95,7 +96,7 @@ internal sealed class SetupView {
         Find<TextBlock>("Heading").Text = title;
         Find<TextBlock>("Detail").Text = detail;
         Find<ProgressBar>("Progress").IsIndeterminate = Busy;
-        Previous.Visibility = page == Step.Shortcuts || page == Step.Summary ?
+        Previous.Visibility = !Existing && (page == Step.Shortcuts || page == Step.Summary) ?
             Visibility.Visible : Visibility.Collapsed;
         Primary.Content = action;
         Primary.IsEnabled = Cancel.IsEnabled = !Busy;
@@ -106,9 +107,7 @@ internal sealed class SetupView {
     }
 
     internal void Location() {
-        Show(Step.Location, Reinstall ? Text("更新现有安装", "Update Existing Installation") :
-            Text("选择安装位置", "Choose Install Location"),
-            Reinstall ? Text("将替换此目录中的程序文件。", "Setup will replace the files in this folder.") :
+        Show(Step.Location, Text("选择安装位置", "Choose Install Location"),
             Text("您希望将异锁图鉴安装到哪里？", "Where should Deadlock Atlas be installed?"),
             Text("下一步(_N)", "_Next"));
     }
@@ -123,6 +122,13 @@ internal sealed class SetupView {
             plan.Desktop ? Text("桌面", "Desktop") : plan.StartMenu ? Text("开始菜单", "Start menu") : Text("不创建", "None");
         Find<TextBox>("Review").Text = Text("安装位置", "Installation folder") + "\r\n    " + plan.Folder +
             "\r\n\r\n" + Text("快捷方式", "Shortcuts") + "\r\n    " + shortcuts;
+        if (Existing) {
+            Show(Step.Summary, Reinstall ? Text("修复异锁图鉴", "Repair Deadlock Atlas") :
+                Text("更新异锁图鉴", "Update Deadlock Atlas"),
+                Text("将沿用原安装位置和快捷方式。", "Setup will keep your current folder and shortcuts."),
+                Reinstall ? Text("修复(_R)", "_Repair") : Text("更新(_U)", "_Update"));
+            return;
+        }
         Show(Step.Summary, Text("准备安装", "Ready to Install"),
             Text("确认安装位置和快捷方式。", "Review your settings."), Text("安装(_I)", "_Install"));
     }
@@ -153,7 +159,9 @@ internal sealed class SetupView {
         Find<TextBlock>("Outcome").Text = detail +
             (reboot ? Text("\r\n请重新启动 Windows 以完成操作。", "\r\nRestart Windows to finish.") : "");
         Find<CheckBox>("Launch").Visibility = removing || reboot ? Visibility.Collapsed : Visibility.Visible;
-        Show(Step.Finish, removing ? Text("卸载完成", "Uninstall Complete") : Text("安装完成", "Installation Complete"),
+        Show(Step.Finish, removing ? Text("卸载完成", "Uninstall Complete") :
+            Reinstall ? Text("修复完成", "Repair Complete") :
+            Existing ? Text("更新完成", "Update Complete") : Text("安装完成", "Installation Complete"),
             Text("单击“完成”退出向导。", "Select Finish to close the wizard."), Text("完成(_F)", "_Finish"));
     }
 

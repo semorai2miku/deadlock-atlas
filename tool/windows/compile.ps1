@@ -29,12 +29,13 @@ if ($Entry -eq 'VerifySetup') {
 }
 if ($Entry -eq 'Setup') {
     if (!(Test-Path -LiteralPath $Package -PathType Leaf)) { throw 'Missing MSI package.' }
-    $arguments += "/resource:$Package,AtlasInstaller", "$PSScriptRoot\Setup.cs"
+    $manifest = Join-Path (Split-Path -Parent $Package) 'payload-sha256.txt'
+    $arguments += "/resource:$manifest,AtlasPayload","/resource:$Package,AtlasInstaller", "$PSScriptRoot\Setup.cs"
 } else {
     $arguments += "$PSScriptRoot\Uninstall.cs","$PSScriptRoot\PersonalData.cs","$PSScriptRoot\WindowsRemoval.cs"
 }
 if ($Entry -ne 'Uninstall') {
-    $arguments += "$PSScriptRoot\Installer.cs","$PSScriptRoot\FolderPicker.cs","$PSScriptRoot\SetupLanguage.cs"
+    $arguments += '/r:Microsoft.CSharp.dll',"$PSScriptRoot\InstalledAtlas.cs","$PSScriptRoot\InstalledPayload.cs","$PSScriptRoot\Installer.cs","$PSScriptRoot\FolderPicker.cs","$PSScriptRoot\SetupLanguage.cs"
 }
 & (Join-Path $framework 'csc.exe') @arguments
 if ($LASTEXITCODE -ne 0) { throw "Failed to compile $Entry." }

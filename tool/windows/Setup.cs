@@ -17,34 +17,46 @@ internal sealed class Setup {
     private readonly CheckBox desktop, startMenu;
     private int result = Installer.Cancelled;
     private string installed;
+    private readonly bool automatic;
 
     [STAThread]
-    private static int Main() {
-        var language = new SetupLanguage(System.Globalization.CultureInfo.CurrentUICulture);
-        if (language.Window.ShowDialog() != true) return Installer.Cancelled;
-        var previous = InstallPlan.Registered();
+    private static int Main(string[] args) {
+        var culture = System.Globalization.CultureInfo.CurrentUICulture;
+        var previous = InstalledAtlas.Detect(culture.TwoLetterISOLanguageName != "zh");
+        bool automatic = InstalledAtlas.IsUpdateRequest(args, previous);
+        bool english;
+        if (automatic) {
+            english = previous.English;
+        } else {
+            var language = new SetupLanguage(culture);
+            if (language.Window.ShowDialog() != true) return Installer.Cancelled;
+            english = language.English;
+        }
         var version = Assembly.GetExecutingAssembly().GetName().Version.ToString(3);
         var setup = new Setup(previous ?? new InstallPlan(InstallPlan.DefaultFolder, true, true),
-            language.English, previous != null && InstallPlan.Installed(version));
+            english, previous != null && InstallPlan.Installed(version), previous != null, automatic);
         setup.view.Window.ShowDialog();
         return setup.result;
     }
 
-    internal Setup(InstallPlan previous, bool english = false, bool reinstall = false) {
+    internal Setup(InstallPlan previous, bool english = false, bool reinstall = false,
+            bool existing = false, bool automatic = false) {
+        this.automatic = automatic;
         view = new SetupView(false, english: english);
         directory = view.Find<TextBox>("Directory");
         desktop = view.Find<CheckBox>("Desktop");
         startMenu = view.Find<CheckBox>("StartMenu");
         directory.Text = previous.Folder;
-        if (reinstall) {
-            // A small update replaces the registered files in place.
-            directory.IsReadOnly = true;
-            view.Find<Button>("Browse").Visibility = Visibility.Collapsed;
-            view.Reinstall = true;
-            view.Location();
-        }
         desktop.IsChecked = previous.Desktop;
         startMenu.IsChecked = previous.StartMenu;
+        if (existing || reinstall) {
+            directory.IsReadOnly = true;
+            view.Find<Button>("Browse").Visibility = Visibility.Collapsed;
+            view.Existing = true;
+            view.Reinstall = reinstall;
+            view.Summary(Options());
+            if (automatic) view.Window.Loaded += delegate { Install(); };
+        }
         directory.TextChanged += delegate { view.Error(null); };
         view.Find<Button>("Browse").Click += delegate {
             string initial;
@@ -97,7 +109,7 @@ internal sealed class Setup {
         if (view.Busy) return;
         try {
             var plan = Options();
-            if (Installer.HasPerUserInstall()) {
+            if (InstalledAtlas.HasPerUserInstall()) {
                 view.Error(view.Text("请先在 Windows「已安装的应用」中卸载旧版异锁图鉴。",
                     "Uninstall the older per-user version in Windows Settings first."));
                 return;
@@ -107,8 +119,12 @@ internal sealed class Setup {
             result = await Task.Run(() => Installer.Run(plan, owner));
             if (result == 0 || result == Installer.RebootRequired) {
                 installed = plan.Folder;
-                view.Complete(result == Installer.RebootRequired, view.Text("异锁图鉴已安装到您的电脑上。",
-                    "Deadlock Atlas has been installed."));
+                view.Complete(result == Installer.RebootRequired,
+                    view.Reinstall ? view.Text("异锁图鉴已修复。", "Deadlock Atlas has been repaired.") :
+                    view.Existing ?
+                    view.Text("异锁图鉴已更新。", "Deadlock Atlas has been updated.") :
+                    view.Text("异锁图鉴已安装到您的电脑上。", "Deadlock Atlas has been installed."));
+                if (automatic && result == 0) Finish();
                 return;
             }
             Retry(Installer.Failure(result, view.English));
@@ -125,7 +141,8 @@ internal sealed class Setup {
     }
 
     private void Retry(string message) {
-        view.Location();
+        if (view.Existing) view.Summary(Options());
+        else view.Location();
         view.Error(message);
     }
 
@@ -138,8 +155,8 @@ internal sealed class Setup {
                 });
             } catch (Exception) {
                 view.Find<CheckBox>("Launch").IsChecked = false;
-                view.Error(view.Text("启动失败，请从安装目录打开异锁图鉴。",
-                    "Could not start Deadlock Atlas. Open it from the installation folder."));
+                view.Error(view.Text("无法启动异锁图鉴，请重新运行安装程序修复。",
+                    "Could not start Deadlock Atlas. Run Setup again to repair."));
                 return;
             }
         }

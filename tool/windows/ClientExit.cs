@@ -35,6 +35,11 @@ internal static class ClientExit {
     [DllImport("user32.dll")]
     private static extern bool AllowSetForegroundWindow(int process);
 
+    internal static bool IsAtlas(FileVersionInfo file) {
+        return file.CompanyName == "dev.semorai" && file.ProductName == InstallPlan.Product &&
+            file.OriginalFilename == InstallPlan.Executable;
+    }
+
     internal static bool CloseInstalled(string destination = null) {
         var current = InstallPlan.Registered();
         return CloseIn(current == null ? null : current.Folder, destination);
@@ -65,8 +70,7 @@ internal static class ClientExit {
                         string image = process.MainModule.FileName;
                         if (!paths.Contains(image, StringComparer.OrdinalIgnoreCase)) continue;
                         var file = FileVersionInfo.GetVersionInfo(image);
-                        if (file.CompanyName != "dev.semorai" || file.ProductName != InstallPlan.Product ||
-                            file.OriginalFilename != InstallPlan.Executable) return false;
+                        if (!IsAtlas(file)) return false;
                         if (pass != 0 || !Close(process, file, removalConfirmed)) return false;
                     } catch (InvalidOperationException) {
                         if (!process.HasExited) return false;

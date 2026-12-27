@@ -109,6 +109,10 @@ internal sealed class InstallPlan {
         return full;
     }
 
+    internal bool SameFolder(string path) {
+        return String.Equals(Folder, path, StringComparison.OrdinalIgnoreCase);
+    }
+
     internal string Arguments(string package, bool reinstall = false) {
         var add = new List<string> { "Main" };
         var remove = new List<string>();

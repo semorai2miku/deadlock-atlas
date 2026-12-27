@@ -82,6 +82,7 @@ internal static class VerifySetup {
             try { new InstallPlan(invalid, false, false); } catch (ArgumentException) { rejected = true; }
             Check(rejected, "Unexpected path: " + invalid);
         }
+        VerifyUpgrade(output, folder);
         VerifyLanguages(output, folder);
         VerifyCloseEvents();
         var setup = new Setup(new InstallPlan(InstallPlan.DefaultFolder, true, true));
@@ -164,6 +165,39 @@ internal static class VerifySetup {
         root.UpdateLayout();
         Check(root.DesiredSize.Height < 320 && dialog.Accept.ActualWidth >= 70, "Prompt layout");
         WriteImage(root, root.DesiredSize, Path.Combine(output, name + (english ? "-en" : "") + ".png"), 1.5);
+    }
+
+    private static void VerifyUpgrade(string output, string folder) {
+        string program = Path.Combine(folder, InstallPlan.Executable);
+        var fromComponent = InstalledAtlas.Resolve(new[] { null, @"\\host\invalid", folder },
+            false, true, true, _ => { throw new InvalidOperationException("Unexpected link access"); });
+        Check(fromComponent.SameFolder(folder) && !fromComponent.Desktop &&
+            fromComponent.StartMenu && fromComponent.English, "Keep custom MSI path and choices");
+        var damaged = InstalledAtlas.Resolve(new string[0], true, true, false, desktop => desktop ? null : program);
+        Check(damaged != null && damaged.SameFolder(folder), "Recover using surviving machine shortcut");
+        Check(InstalledAtlas.Resolve(new string[0], true, true, false,
+            desktop => desktop ? @"C:\Different\DeadlockAtlas.exe" : program) == null, "Conflicting shortcut paths");
+        Check(InstalledAtlas.Resolve(new string[0], false, true, false, _ => @"C:\other\Other.exe") == null,
+            "Do not follow a shortcut pointing to an unrelated application");
+        Check(!InstalledAtlas.IsUpdateRequest(new[] { "--update=" + folder }, damaged) &&
+            !InstalledAtlas.IsUpdateRequest(new[] { "--update=1" }, null), "Never take an install path from a caller");
+        var upgrade = new Setup(fromComponent, false, false, true).View;
+        Check(upgrade.Page == Step.Summary && upgrade.Previous.Visibility == Visibility.Collapsed &&
+            upgrade.Find<TextBox>("Review").Text.Contains(folder) && (string)upgrade.Primary.Content == "更新(_U)",
+            "Existing install goes directly to upgrade with its original location");
+        Render(upgrade, Path.Combine(output, "setup-update.png"), 1.5);
+        var repair = new Setup(damaged, false, true).View;
+        Check(repair.Page == Step.Summary && (string)repair.Primary.Content == "修复(_R)" &&
+            repair.Find<TextBox>("Review").Text.Contains(folder), "Same version repair");
+        Render(repair, Path.Combine(output, "setup-repair.png"), 1.5);
+        Check(InstalledPayload.CheckRegistration(damaged, damaged, _ => program) == null &&
+            InstalledPayload.CheckRegistration(damaged, damaged, _ => null) == InstallPlan.DesktopLink &&
+            InstalledPayload.CheckRegistration(damaged, null, _ => program) != null, "Validate installed shortcuts");
+        var leftover = new InstallPlan(output, true, true);
+        Installer.ValidateTarget(leftover, leftover);
+        bool rejected = false;
+        try { Installer.ValidateTarget(leftover, null); } catch (ArgumentException) { rejected = true; }
+        Check(rejected, "Do not overwrite an unrelated non-empty folder");
     }
 
     private static void VerifyLanguages(string output, string folder) {

@@ -31,6 +31,10 @@ try {
         $_.FullName.Substring($payload.FullName.Length+1)
     })
     $relative | Set-Content -LiteralPath payload.txt -Encoding utf8
+    $relative | ForEach-Object {
+        $hash = Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $payload.FullName $_)
+        '{0}  {1}' -f $hash.Hash, $_
+    } | Set-Content -LiteralPath payload-sha256.txt -Encoding utf8
     $ddf=@('.OPTION EXPLICIT','.Set CabinetNameTemplate=payload.cab','.Set DiskDirectory1=.',
         '.Set Cabinet=on','.Set Compress=on','.Set CompressionType=LZX','.Set CompressionMemory=20',
         '.Set MaxDiskSize=0','.Set MaxCabinetSize=0','.Set MaxDiskFileCount=0')
