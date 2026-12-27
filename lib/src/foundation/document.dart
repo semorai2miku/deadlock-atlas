@@ -1,6 +1,11 @@
 /// 仅用于无需认证的公开 JSON。保留原始查询串，避免破坏重复参数的顺序。
 final class PublicResource {
-  PublicResource(this.uri, {this.language = '', this.receiveTimeout}) {
+  PublicResource(
+    this.uri, {
+    this.language = '',
+    this.receiveTimeout,
+    this.graphQuery,
+  }) {
     if (uri.scheme != 'https' ||
         uri.host.isEmpty ||
         uri.userInfo.isNotEmpty ||
@@ -16,7 +21,12 @@ final class PublicResource {
   final String language;
   final Duration? receiveTimeout;
 
-  String get key => '$language|$uri';
+  /// Only read-only GraphQL documents generated from validated public IDs.
+  /// Different batches share the endpoint but never the response cache.
+  final String? graphQuery;
+
+  String get key =>
+      graphQuery == null ? '$language|$uri' : '$language|POST|$uri|$graphQuery';
 }
 
 /// 一个可原子替换的快照。所有日期均使用 UTC。

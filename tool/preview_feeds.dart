@@ -42,6 +42,20 @@ class PreviewFeeds extends SampleFeeds {
         },
       ];
     }
+    if (uri.path.endsWith('/steam') &&
+        uri.queryParameters['account_ids'] == '77,78,79') {
+      return [
+        for (final (index, name) in ['Aldebaran', '猎户座', 'Sierra'].indexed)
+          {'account_id': 77 + index, 'personaname': name},
+      ];
+    }
+    if (uri.path.endsWith('/players/rank') &&
+        uri.queryParameters['account_ids'] == '77,78,79') {
+      return [
+        for (final (index, badge) in [115, 82, 91].indexed)
+          {'account_id': 77 + index, 'badge': badge},
+      ];
+    }
     final items = catalog;
     if (items == null || items.shop.length < 30) return input;
     if (uri.path.endsWith('/builds')) {
@@ -57,6 +71,7 @@ class PreviewFeeds extends SampleFeeds {
             'hero_build': {
               'hero_id': hero,
               'hero_build_id': 2772 + i,
+              'author_account_id': 77 + i,
               'name': title,
               'description': '示例方案',
               'last_updated_timestamp':

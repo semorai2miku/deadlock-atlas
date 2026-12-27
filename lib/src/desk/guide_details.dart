@@ -5,6 +5,7 @@ import 'package:luma/src/atlas/catalog.dart';
 import 'package:luma/src/atlas/library.dart';
 import 'package:luma/src/atlas/private_build.dart';
 import 'package:luma/src/desk/community_guides.dart';
+import 'package:luma/src/desk/guide_authors.dart';
 import 'package:luma/src/desk/guide_editor.dart';
 import 'package:luma/src/desk/guide_order.dart';
 import 'package:luma/src/desk/guide_picker.dart';
@@ -21,11 +22,13 @@ class GuideDetails extends StatefulWidget {
     this.guide, {
     required this.personal,
     this.newDraft = false,
+    this.credit,
     super.key,
   });
   final SavedGuide guide;
   final bool personal;
   final bool newDraft;
+  final GuideCredit? credit;
   @override
   State<GuideDetails> createState() => _GuideDetailsState();
 }
@@ -54,6 +57,7 @@ class _GuideDetailsState extends State<GuideDetails> {
     _name.text,
     _note.text,
     [for (final g in _groups) g.withItems(List.unmodifiable(g.items))],
+    author: widget.guide.author,
     unlocks: _legacy
         ? widget.guide.unlocks
         : [
@@ -204,6 +208,22 @@ class _GuideDetailsState extends State<GuideDetails> {
                     SelectableText(entry.name, style: context.type.titleLarge),
                   if (entry.id > 0) ...[
                     const SizedBox(height: 6),
+                    if (entry.author case final author?) ...[
+                      if (editable)
+                        Text(
+                          context.l10n.guideOriginalAuthor,
+                          style: context.type.labelMedium,
+                        ),
+                      if (widget.credit?.rank != null &&
+                          widget.credit?.name != null)
+                        GuideByline(entry.hero, author, widget.credit)
+                      else
+                        GuideAuthors(
+                          {author},
+                          builder: (data) =>
+                              GuideByline(entry.hero, author, data[author]),
+                        ),
+                    ],
                     GuideIdButton(entry.id, original: editable),
                   ],
                   if (editable) ...[

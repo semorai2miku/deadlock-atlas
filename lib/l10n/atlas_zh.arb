@@ -1460,5 +1460,25 @@
       }
     }
   },
-  "popularBuilds": "热门出装"
+  "popularBuilds": "热门出装",
+  "totalFavorites": "总收藏",
+  "buildMatchCount": "{value} 场",
+  "@buildMatchCount": {
+    "placeholders": {
+      "value": {
+        "type": "Object"
+      }
+    }
+  },
+  "useSampleHint": "近 30 天开局选用场次和胜率",
+  "buildFallback": "热门数据暂不可用，当前按总收藏展示",
+  "guideCredit": "{author} · 查看作者战绩",
+  "@guideCredit": {
+    "placeholders": {
+      "author": {
+        "type": "Object"
+      }
+    }
+  },
+  "guideOriginalAuthor": "原作者"
 }

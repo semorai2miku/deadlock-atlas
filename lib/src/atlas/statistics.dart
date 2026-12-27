@@ -69,7 +69,24 @@ List<HeroSample> orderHeroes(Iterable<HeroSample> rows, HeroOrder order) {
   });
 }
 
-enum BuildOrder { favorites, newest }
+enum BuildOrder { popular, favorites, newest }
+
+/// Counts reference a published guide chosen at match start, never a
+/// reconstruction from items. A build ID is only unique within one hero.
+final class BuildUse {
+  const BuildUse(this.hero, this.id, this.results, this.players);
+  final int hero;
+  final int id;
+  final Results results;
+  final int players;
+
+  static int compare(BuildUse a, BuildUse b) {
+    final volume = b.results.total.compareTo(a.results.total);
+    if (volume != 0) return volume;
+    final users = b.players.compareTo(a.players);
+    return users != 0 ? users : a.id.compareTo(b.id);
+  }
+}
 
 /// Count raw rows before removing development entries or retired items.
 /// Otherwise one unavailable build could hide every later page.
@@ -77,6 +94,9 @@ final class CommunityPage {
   const CommunityPage(this.entries, {required this.hasNext});
 
   static const size = 100;
+  static const batch = 12;
+  static const maxBatches = 3;
+  static const maxAuthors = size * maxBatches;
   final List<Guide> entries;
   final bool hasNext;
 }
@@ -88,24 +108,44 @@ List<Guide> communityGuides(
   BuildOrder order, {
   required ItemCatalog catalog,
   int? exactId,
+  int? preferredHero,
+  Set<int> skills = const {},
+  Map<int, BuildUse> usage = const {},
 }) {
   final result = <Guide>[];
-  final seen = <int>{};
+  final seen = <(int, int)>{};
   for (final guide in candidates) {
     if (exactId != null) {
-      if (guide.id == exactId) return [guide];
-      continue;
+      if (guide.id != exactId) continue;
+    } else {
+      if (guide.sections.isEmpty ||
+          guide.sections
+              .expand((s) => s.items)
+              .any((id) => catalog.byId[id]?.inShop != true)) {
+        continue;
+      }
+      if (skills.isNotEmpty &&
+          guide.steps.any(
+            (step) =>
+                !skills.contains(step.skill) ||
+                !const {0, 1, 2, 5}.contains(step.cost),
+          )) {
+        continue;
+      }
+      if (order == BuildOrder.popular && usage[guide.id]?.hero != guide.hero) {
+        continue;
+      }
     }
-    if (guide.sections
-            .expand((s) => s.items)
-            .any((id) => catalog.byId[id]?.inShop != true) ||
-        !seen.add(guide.id)) {
-      continue;
-    }
-    result.add(guide);
+    if (seen.add((guide.hero, guide.id))) result.add(guide);
   }
   return result..sort((a, b) {
-    if (order == BuildOrder.favorites) {
+    if (exactId != null) {
+      if (a.hero == b.hero) return 0;
+      if (a.hero == preferredHero) return -1;
+      if (b.hero == preferredHero) return 1;
+    } else if (order == BuildOrder.popular) {
+      return BuildUse.compare(usage[a.id]!, usage[b.id]!);
+    } else if (order == BuildOrder.favorites) {
       final difference = b.favorites.compareTo(a.favorites);
       if (difference != 0) return difference;
     }

@@ -31,9 +31,13 @@ final class DioDocumentClient implements DocumentClient {
     String? etag,
   }) async {
     try {
-      final response = await _dio.getUri<String>(
+      final query = resource.graphQuery;
+      final response = await _dio.requestUri<String>(
         resource.uri,
+        data: query == null ? null : {'query': query},
         options: Options(
+          method: query == null ? 'GET' : 'POST',
+          contentType: query == null ? null : Headers.jsonContentType,
           receiveTimeout: resource.receiveTimeout,
           headers: {
             'accept': 'application/json',

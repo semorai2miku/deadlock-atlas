@@ -206,6 +206,7 @@ final class Guide {
     required this.note,
     required this.updated,
     required this.favorites,
+    this.author,
     required this.sections,
     this.unlocks = const [],
     this.levels = const [],
@@ -217,6 +218,7 @@ final class Guide {
   final String note;
   final DateTime? updated;
   final int favorites;
+  final int? author;
   final List<GuideSection> sections;
   final List<int> unlocks;
   final List<int> levels;

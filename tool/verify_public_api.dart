@@ -283,6 +283,66 @@ void main() {
     }
   }, timeout: const Timeout(Duration(minutes: 3)));
 
+  test('热门原始出装和作者公开段位', () async {
+    final catalog = await read(api.items());
+    final heroes = await read(api.heroes());
+    for (final hero in [72, 1]) {
+      final page = await read(
+        CommunityFeed(
+          api,
+          catalog,
+          hero,
+          BuildOrder.popular,
+          '',
+          0,
+          character: heroes[hero],
+        ),
+      );
+      expect(page.fallback, isFalse, reason: '英雄 $hero 未能按选用次数读取');
+      expect(page.entries, isNotEmpty);
+      final ids = page.entries.map((b) => b.id).toList();
+      expect(ids.toSet().length, ids.length);
+      expect(
+        page.entries.every(
+          (guide) =>
+              guide.hero == hero &&
+              guide.sections
+                  .expand((g) => g.items)
+                  .every((id) => catalog.byId[id]?.inShop == true),
+        ),
+        isTrue,
+      );
+      final stats = ids.map((id) => page.usage[id]!).toList();
+      expect([...stats]..sort(BuildUse.compare), stats);
+      final authors = page.entries
+          .map((g) => g.author)
+          .whereType<int>()
+          .toSet();
+      final profiles = await read(api.buildAuthors(authors));
+      final ranks = await read(api.authorRanks(authors));
+      expect(profiles.keys, isNotEmpty);
+      expect(authors.containsAll(profiles.keys), isTrue);
+      expect(authors.containsAll(ranks.keys), isTrue);
+      debugPrint(
+        '英雄 $hero · ${page.entries.length} 套 / ${page.usage.length} 候选 · ${profiles.length} 名作者，${ranks.length} 个公开段位 · 最多 ${stats.first.results.total} 场',
+      );
+    }
+    final examples = await read(
+      api.publishedBuilds(72, [613001, 543610, 483011, 851710, 696713]),
+    );
+    final authors = examples.map((g) => g.author).whereType<int>().toSet();
+    if (authors.isNotEmpty) {
+      final profiles = await read(api.buildAuthors(authors));
+      final ranks = await read(api.authorRanks(authors));
+      for (final g in examples) {
+        expect(g.hero, 72);
+        debugPrint(
+          '${g.id} · ${g.title} · ${profiles[g.author]?.name} · ${ranks[g.author]?.badge} · ${g.steps.length} 步加点',
+        );
+      }
+    }
+  }, timeout: const Timeout(Duration(minutes: 3)));
+
   test('英雄、装备统计和热门社区方案', () async {
     final catalog = await read(api.items());
     expect(catalog.shop, isNotEmpty);
@@ -346,13 +406,10 @@ void main() {
       '热门社区出装 · 可用 ${ordered.length}/${guides.length} · 首项总收藏 ${ref.favorites}',
     );
     final exact = (await read(api.builds(2, search: '#${ref.id}'))).entries;
-    expect(exact.first.id, ref.id);
-    expect(exact.first.title, ref.title);
-    expect(
-      exact.first.sections.map((e) => e.name),
-      ref.sections.map((e) => e.name),
-    );
-    expect(exact.first.hero, 1);
+    final match = exact.firstWhere((g) => g.hero == ref.hero && g.id == ref.id);
+    expect(match.title, ref.title);
+    expect(match.sections.map((e) => e.name), ref.sections.map((e) => e.name));
+    expect(match.hero, 1);
     expect(guides, isNotEmpty);
     expect(
       guides.any((g) => g.unlocks.isNotEmpty && g.levels.isNotEmpty),

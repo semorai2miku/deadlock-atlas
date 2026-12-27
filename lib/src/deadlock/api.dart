@@ -10,6 +10,7 @@ import 'package:luma/src/atlas/reports.dart';
 import 'package:luma/src/atlas/statistics.dart';
 import 'package:luma/src/atlas/updates.dart';
 import 'package:luma/src/atlas/wiki.dart';
+import 'package:luma/src/deadlock/build_batch.dart';
 import 'package:luma/src/deadlock/codec.dart';
 import 'package:luma/src/deadlock/leaderboard_codec.dart';
 import 'package:luma/src/deadlock/leaderboard_query.dart';
@@ -33,6 +34,7 @@ final class GameDocuments implements DocumentClient {
     final raw = response.body;
     if (raw == null) return response;
     final path = resource.uri.path;
+    final graph = resource.graphQuery;
     final account = resource.uri.queryParameters['account_ids'];
     final language = resource.uri.queryParameters['language'] == 'english'
         ? AppLanguage.en
@@ -40,13 +42,27 @@ final class GameDocuments implements DocumentClient {
     try {
       final body = raw.length > 128 * 1024
           ? await Isolate.run(
-              () => compactResponse(raw, path, account, language: language),
+              () => compactResponse(
+                raw,
+                path,
+                account,
+                language: language,
+                graphQuery: graph,
+              ),
             )
-          : compactResponse(raw, path, account, language: language);
+          : compactResponse(
+              raw,
+              path,
+              account,
+              language: language,
+              graphQuery: graph,
+            );
       return DocumentResponse.modified(
         body,
         etag: response.etag,
-        lifetime: response.lifetime,
+        lifetime:
+            response.lifetime ??
+            (resource.graphQuery != null ? const Duration(hours: 1) : null),
         age: response.age,
         // 搜索词只在这次请求中使用，候选玩家列表不落库。
         storable: response.storable && !path.endsWith('/steam-search'),
@@ -277,6 +293,40 @@ final class DeadlockApi {
         'hero_ids': '$hero',
       });
 
+  Query<List<BuildUse>> buildUsage(int hero) => _get(
+    'analytics/hero-build-stats',
+    (json) => buildUsageFrom(json, hero),
+    {'hero_ids': '$hero'},
+  );
+
+  /// One fixed read query per batch. Only integer IDs can enter the document.
+  Query<List<Guide>> publishedBuilds(int hero, Iterable<int> ids) {
+    final sorted = ids.toSet().toList()..sort();
+    final query = publishedBuildQuery(hero, sorted);
+    return Query(
+      cache,
+      PublicResource(
+        Uri.https('api.deadlock-api.com', '/v1/graphql'),
+        graphQuery: query,
+      ),
+      (json) => guidesFrom(
+        json,
+        hero,
+      ).entries.where((entry) => sorted.contains(entry.id)).toList(),
+    );
+  }
+
+  Query<Map<int, PublicProfile>> buildAuthors(Iterable<int> accounts) =>
+      _profiles(_accounts(accounts, limit: CommunityPage.maxAuthors));
+
+  Query<Map<int, PlayerRank>> authorRanks(Iterable<int> accounts) =>
+      _get('players/rank', participantRanksFrom, {
+        'account_ids': _accounts(
+          accounts,
+          limit: CommunityPage.maxAuthors,
+        ).join(','),
+      });
+
   Query<CommunityPage> builds(
     int hero, {
     bool newest = false,
@@ -300,7 +350,9 @@ final class DeadlockApi {
           if (term.isNotEmpty) 'search_name': term,
           if (start > 0) 'start': '$start',
         },
-        'limit': id == null ? '${CommunityPage.size + 1}' : '1',
+        'limit': id == null
+            ? '${CommunityPage.size + 1}'
+            : '${CommunityPage.size}',
       },
     );
   }

@@ -16,9 +16,25 @@ void main() {
     expect(find.text('热门出装'), findsOneWidget);
     expect(find.byKey(const Key('sample-days')), findsNothing);
     expect(find.text('本周收藏'), findsNothing);
-    expect(find.text('621 收藏'), findsOneWidget);
+    expect(find.text('3,500 场'), findsOneWidget);
+    expect(find.text('53.3%'), findsOneWidget);
+    expect(find.text('神谕者 II'), findsOneWidget);
+    expect(find.byKey(const Key('guide-author-77')), findsOneWidget);
     expect(find.text('测试方案'), findsOneWidget);
-    expect(feeds.paths.where((url) => url.contains('analytics/')), isEmpty);
+    expect(feeds.paths.where((url) => url.contains('analytics/')), [
+      '/v1/analytics/hero-build-stats',
+    ]);
+    expect(
+      feeds.paths.where((path) => path.endsWith('/graphql')),
+      hasLength(1),
+    );
+    await tester.tap(find.byKey(const Key('guide-author-77')));
+    await tester.pumpAndSettle();
+    expect(find.text('玩家战绩'), findsOneWidget);
+    expect(feeds.paths, contains('/v1/players/77/match-history'));
+    await tester.tap(find.byTooltip('返回'));
+    await tester.pumpAndSettle();
+    expect(find.text('测试方案'), findsOneWidget);
     final field = find.byKey(const Key('guide-search'));
     final count = feeds.requests.length;
     await tester.enterText(field, '测试');
@@ -69,7 +85,7 @@ void main() {
     expect(copied, '2772');
     expect(
       feeds.paths.where((url) => url.endsWith('/hero-build-stats')),
-      isEmpty,
+      hasLength(1),
     );
     expect(tester.takeException(), isNull);
   });

@@ -5,6 +5,7 @@ import 'package:luma/src/atlas/library.dart';
 import 'package:luma/src/atlas/statistics.dart';
 import 'package:luma/src/deadlock/community_feed.dart';
 import 'package:luma/src/deadlock/query.dart';
+import 'package:luma/src/desk/guide_authors.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/desk/widgets.dart';
 import 'package:luma/src/l10n/strings.dart';
@@ -17,7 +18,7 @@ class CommunityGuides extends StatefulWidget {
     super.key,
   });
   final int hero;
-  final ValueChanged<Guide> onSelect;
+  final void Function(Guide guide, GuideCredit? credit) onSelect;
   @override
   State<CommunityGuides> createState() => _CommunityGuidesState();
 }
@@ -25,7 +26,8 @@ class CommunityGuides extends StatefulWidget {
 class _CommunityGuidesState extends State<CommunityGuides> {
   final _search = TextEditingController();
   final _filters = ScrollController();
-  BuildOrder _order = BuildOrder.favorites;
+  BuildOrder _order = BuildOrder.popular;
+  bool _browsingFallback = false;
   String _term = '';
   final _starts = <int>[0];
   int get _page => _starts.length - 1;
@@ -56,7 +58,6 @@ class _CommunityGuidesState extends State<CommunityGuides> {
   @override
   Widget build(BuildContext context) {
     final desk = AtlasScope.of(context);
-    final id = guideId(_term);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -108,15 +109,17 @@ class _CommunityGuidesState extends State<CommunityGuides> {
                     ),
                   ),
                 ),
-                if (id == null) ...[
+                if (_term.isEmpty) ...[
                   LumaSelect<BuildOrder>(
                     key: const Key('guide-sort'),
                     value: _order,
                     width: 136,
                     options: BuildOrder.values,
-                    label: (order) => order == BuildOrder.newest
-                        ? context.l10n.recentUpdates
-                        : context.l10n.popularBuilds,
+                    label: (order) => switch (order) {
+                      BuildOrder.popular => context.l10n.popularBuilds,
+                      BuildOrder.favorites => context.l10n.totalFavorites,
+                      BuildOrder.newest => context.l10n.recentUpdates,
+                    },
                     onChanged: (order) => setState(() {
                       _order = order;
                       _starts.length = 1;
@@ -127,6 +130,7 @@ class _CommunityGuidesState extends State<CommunityGuides> {
                   tooltip: context.l10n.refreshBuilds,
                   icon: const Icon(Icons.refresh_rounded),
                   onPressed: () => setState(() {
+                    if (_browsingFallback) _starts.length = 1;
                     _revision++;
                   }),
                 ),
@@ -162,9 +166,18 @@ class _CommunityGuidesState extends State<CommunityGuides> {
                 _order,
                 _term,
                 _starts.last,
+                character: desk.heroes[widget.hero],
+                browsingFallback: _page > 0 && _browsingFallback,
               ),
               refreshKey: _revision,
-              builder: (context, rows, _) => _list(context, rows, items),
+              builder: (context, rows, _) => GuideAuthors(
+                rows.value.entries
+                    .map((guide) => guide.author)
+                    .whereType<int>()
+                    .toSet(),
+                revision: _revision,
+                builder: (credits) => _list(context, rows, items, credits),
+              ),
             ),
           ),
         ),
@@ -176,6 +189,7 @@ class _CommunityGuidesState extends State<CommunityGuides> {
     BuildContext context,
     Snapshot<BuildListing> rows,
     Snapshot<ItemCatalog> items,
+    Map<int, GuideCredit> credits,
   ) {
     final id = guideId(_term);
     final feed = rows.value.entries;
@@ -184,6 +198,8 @@ class _CommunityGuidesState extends State<CommunityGuides> {
       children: [
         if (rows.refreshing || rows.failure != null) SyncLine(rows),
         if (items.failure != null) SyncLine(items),
+        if (rows.value.fallback)
+          Text(context.l10n.buildFallback, style: context.type.bodySmall),
         Expanded(
           child: feed.isEmpty
               ? Center(
@@ -220,7 +236,13 @@ class _CommunityGuidesState extends State<CommunityGuides> {
                                 final guide? => _BuildTile(
                                   guide,
                                   items.value,
-                                  () => widget.onSelect(guide),
+                                  () => widget.onSelect(
+                                    guide,
+                                    credits[guide.author],
+                                  ),
+                                  credit: credits[guide.author],
+                                  usage: rows.value.usage[guide.id],
+                                  showHero: id != null,
                                 ),
                                 null => const SizedBox.shrink(),
                               },
@@ -248,7 +270,10 @@ class _CommunityGuidesState extends State<CommunityGuides> {
                 tooltip: context.l10n.nextPage,
                 icon: const Icon(Icons.chevron_right_rounded),
                 onPressed: next != null && !rows.refreshing
-                    ? () => setState(() => _starts.add(next))
+                    ? () => setState(() {
+                        _browsingFallback = rows.value.fallback;
+                        _starts.add(next);
+                      })
                     : null,
               ),
             ],
@@ -285,7 +310,17 @@ class GuideIdButton extends StatelessWidget {
 }
 
 class _BuildTile extends StatelessWidget {
-  const _BuildTile(this.guide, this.catalog, this.onTap);
+  const _BuildTile(
+    this.guide,
+    this.catalog,
+    this.onTap, {
+    required this.credit,
+    required this.usage,
+    required this.showHero,
+  });
+  final GuideCredit? credit;
+  final BuildUse? usage;
+  final bool showHero;
   final Guide guide;
   final ItemCatalog catalog;
   final VoidCallback onTap;
@@ -321,20 +356,23 @@ class _BuildTile extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                         ),
                         const SizedBox(height: 3),
-                        Text(
-                          context.l10n.communityMeta(
-                            desk.heroName(guide.hero),
-                            guide.sections.length,
-                            updated == null
-                                ? ''
-                                : context.l10n.updatedSuffix(
-                                    dateText(updated, withYear: true),
-                                  ),
+                        if (guide.author case final author?)
+                          GuideByline(guide.hero, author, credit),
+                        if (showHero || guide.author == null)
+                          Text(
+                            context.l10n.communityMeta(
+                              desk.heroName(guide.hero),
+                              guide.sections.length,
+                              updated == null
+                                  ? ''
+                                  : context.l10n.updatedSuffix(
+                                      dateText(updated, withYear: true),
+                                    ),
+                            ),
+                            style: context.type.bodySmall,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                          style: context.type.bodySmall,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
                       ],
                     ),
                   ),
@@ -412,22 +450,58 @@ class _BuildTile extends StatelessWidget {
                 spacing: 12,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.favorite_outline_rounded,
-                        size: 16,
+                  if (usage case final sample?)
+                    Tooltip(
+                      message: context.l10n.useSampleHint,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.sports_esports_outlined,
+                            size: 18,
+                            color: context.colors.onSurfaceVariant,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            context.l10n.buildMatchCount(
+                              amount(sample.results.total),
+                            ),
+                            style: context.type.labelMedium,
+                          ),
+                          const SizedBox(width: 10),
+                          Text(
+                            sample.results.percentage,
+                            style: context.type.labelMedium?.copyWith(
+                              color: context.colors.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  else if (guide.favorites > 0)
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.favorite_outline_rounded,
+                          size: 16,
+                          color: context.colors.onSurfaceVariant,
+                        ),
+                        const SizedBox(width: 5),
+                        Text(
+                          context.l10n.favoriteCount(amount(guide.favorites)),
+                          style: context.type.bodySmall,
+                        ),
+                      ],
+                    ),
+                  GuideIdButton(guide.id),
+                  if (updated != null && !showHero && guide.author != null)
+                    Text(
+                      dateText(updated, withYear: true),
+                      style: context.type.bodySmall?.copyWith(
                         color: context.colors.onSurfaceVariant,
                       ),
-                      const SizedBox(width: 5),
-                      Text(
-                        context.l10n.favoriteCount(amount(guide.favorites)),
-                        style: context.type.bodySmall,
-                      ),
-                    ],
-                  ),
-                  GuideIdButton(guide.id),
+                    ),
                 ],
               ),
             ],

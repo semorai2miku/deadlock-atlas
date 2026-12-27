@@ -44,6 +44,26 @@ List<EquipmentSample> equipmentSamplesFrom(Object? value) => [
       ),
 ];
 
+List<BuildUse> buildUsageFrom(Object? value, int hero) {
+  final samples = <int, BuildUse>{};
+  for (final row in rows(value)) {
+    if (row['hero_id'] != hero || (row['bucket'] ?? 0) != 0) continue;
+    final id = number(row['hero_build_id']);
+    if (id == null || id < 1 || id > 0xffffffff || row['matches'] == 0) {
+      continue;
+    }
+    final results = _sample(row);
+    final players = number(row['players']) ?? 0;
+    if (players < 0 || players > results.total) continue;
+    final next = BuildUse(hero, id, results, players);
+    final previous = samples[id];
+    if (previous == null || BuildUse.compare(next, previous) < 0) {
+      samples[id] = next;
+    }
+  }
+  return samples.values.toList()..sort(BuildUse.compare);
+}
+
 List<Json> compactSamples(Object? json, String path) {
   final keys = switch (path.split('/').last) {
     'hero-stats' => const [
@@ -53,6 +73,12 @@ List<Json> compactSamples(Object? json, String path) {
       'total_assists',
       'total_player_damage',
       'total_net_worth',
+    ],
+    'hero-build-stats' => const [
+      'hero_id',
+      'hero_build_id',
+      'players',
+      'bucket',
     ],
     'item-stats' => const ['item_id', 'players', 'avg_buy_time_s'],
     _ => throw const FormatException('未知统计类型'),

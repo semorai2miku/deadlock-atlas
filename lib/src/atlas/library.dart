@@ -13,6 +13,7 @@ final class SavedGuide {
     this.name,
     this.note,
     this.sections, {
+    this.author,
     this.unlocks = const [],
     this.levels = const [],
     this.steps = const [],
@@ -35,6 +36,7 @@ final class SavedGuide {
     guide.title,
     guide.note,
     guide.sections,
+    author: guide.author,
     unlocks: guide.unlocks,
     levels: guide.levels,
     steps: guide.steps,
@@ -42,6 +44,7 @@ final class SavedGuide {
 
   final int hero;
   final int id;
+  final int? author;
   final String name;
   final String note;
   final List<GuideSection> sections;
@@ -52,6 +55,7 @@ final class SavedGuide {
   Map<String, Object> toJson() => {
     'hero': hero,
     'id': id,
+    'author': ?author,
     'name': name,
     'note': note,
     'unlocks': unlocks,
@@ -107,6 +111,10 @@ final class SavedGuide {
         name,
         note,
         result,
+        author: switch (value['author']) {
+          final int account when id > 0 && PlayerId.valid(account) => account,
+          _ => null,
+        },
         unlocks: abilities('unlocks'),
         levels: abilities('levels'),
         steps: [

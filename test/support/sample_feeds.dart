@@ -268,6 +268,12 @@ class SampleFeeds implements DocumentClient {
             },
         ];
       case 'rank':
+        if (uri.queryParameters['account_ids'] case final ids?) {
+          return [
+            for (final id in ids.split(',').reversed)
+              {'account_id': int.parse(id), 'badge': 82},
+          ];
+        }
         return {
           'rank': 9,
           'subrank': 2,
@@ -537,6 +543,22 @@ class SampleFeeds implements DocumentClient {
             'avg_buy_time_s': 1064.5,
           },
         ];
+      case 'hero-build-stats':
+        return [
+          for (final row in (sample(
+            Uri.https('api.deadlock-api.com', '/v1/builds', {
+              'hero_id': uri.queryParameters['hero_ids'],
+            }),
+          ) as List).cast<Map<String, dynamic>>().indexed)
+            {
+              'hero_id': int.parse(uri.queryParameters['hero_ids']!),
+              'hero_build_id': (row.$2['hero_build'] as Map)['hero_build_id'],
+              'matches': 3500 - 800 * row.$1,
+              'players': 360 - 50 * row.$1,
+              'wins': 1865 - 420 * row.$1,
+              'losses': 1635 - 380 * row.$1,
+            },
+        ];
       case 'builds':
         if (uri.queryParameters['build_id'] != null &&
             uri.queryParameters['build_id'] != '2772') {
@@ -549,6 +571,7 @@ class SampleFeeds implements DocumentClient {
             'hero_build': {
               'hero_id': int.parse(uri.queryParameters['hero_id'] ?? '1'),
               'hero_build_id': 2772,
+              'author_account_id': 77,
               'name': '测试方案',
               'description': '测试备注',
               'last_updated_timestamp':
@@ -597,6 +620,31 @@ class SampleFeeds implements DocumentClient {
     }
   }
 
+  Object graph(String query) {
+    final ids = RegExp(
+      r'^(h(\d+)b(\d+)):hero_builds',
+      multiLine: true,
+    ).allMatches(query).toList();
+    final builds = (sample(
+      Uri.https('api.deadlock-api.com', '/v1/builds', {
+        'hero_id': ids.first[2],
+      }),
+    ) as List).cast<Map<String, dynamic>>();
+    return {
+      'data': {
+        for (final match in ids.reversed)
+          match[1]!: builds
+              .where(
+                (row) =>
+                    (row['hero_build'] as Map)['hero_build_id'] ==
+                    int.parse(match[3]!),
+              )
+              .take(1)
+              .toList(),
+      },
+    };
+  }
+
   @override
   Future<DocumentResponse> fetch(
     PublicResource resource, {
@@ -612,7 +660,11 @@ class SampleFeeds implements DocumentClient {
       );
     }
     return DocumentResponse.modified(
-      jsonEncode(sample(resource.uri)),
+      jsonEncode(
+        resource.graphQuery == null
+            ? sample(resource.uri)
+            : graph(resource.graphQuery!),
+      ),
       lifetime: const Duration(hours: 1),
     );
   }

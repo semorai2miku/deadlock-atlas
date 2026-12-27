@@ -4,6 +4,7 @@ import 'package:luma/src/atlas/battle_log.dart';
 import 'package:luma/src/atlas/catalog.dart';
 import 'package:luma/src/atlas/matches.dart';
 import 'package:luma/src/atlas/statistics.dart';
+import 'package:luma/src/deadlock/build_batch.dart';
 import 'package:luma/src/deadlock/catalog_codec.dart';
 import 'package:luma/src/deadlock/json_fields.dart';
 import 'package:luma/src/deadlock/leaderboard_codec.dart';
@@ -149,6 +150,7 @@ CommunityPage guidesFrom(Object? data, int? selectedHero) {
     if (selectedHero != null && selectedHero != hero) {
       throw const FormatException('出装英雄不匹配');
     }
+    final author = number(build['author_account_id']);
     final sections = <GuideSection>[];
     for (final section in rows(
       fields(build['details'])['mod_categories'] ?? [],
@@ -189,6 +191,7 @@ CommunityPage guidesFrom(Object? data, int? selectedHero) {
       Guide(
         id: positive(build['hero_build_id']),
         hero: hero,
+        author: PlayerId.valid(author) ? author : null,
         title: _guideName(build['name']),
         note: plain(build['description']),
         updated: instant(build['last_updated_timestamp']),
@@ -209,6 +212,7 @@ String compactResponse(
   String path,
   String? accountIds, {
   AppLanguage language = AppLanguage.zh,
+  String? graphQuery,
 }) {
   final json = jsonDecode(body);
   if (path == '/events/ajaxgetpartnereventspageable/') {
@@ -277,6 +281,14 @@ String compactResponse(
     reportsFrom(reduced);
     return jsonEncode(reduced);
   }
+  if (path == '/v1/graphql') {
+    final reduced = [
+      for (final row in publishedBuildRows(json, graphQuery))
+        _compactBuild(row),
+    ];
+    guidesFrom(reduced, null);
+    return jsonEncode(reduced);
+  }
   if (path.endsWith('/builds')) {
     return jsonEncode([for (final row in rows(json)) _compactBuild(row)]);
   }
@@ -303,6 +315,7 @@ Json _compactBuild(Json row) {
     'hero_build': {
       ...pick(guide, [
         'hero_build_id',
+        'author_account_id',
         'hero_id',
         'name',
         'description',

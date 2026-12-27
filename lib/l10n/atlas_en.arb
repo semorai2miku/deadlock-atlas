@@ -652,5 +652,11 @@
   "resetOrder": "Reset order",
   "resetOrderQuestion": "Clear unlocks and upgrades?",
   "shopCapacity": "{n} / 24",
-  "popularBuilds": "Popular builds"
+  "popularBuilds": "Popular builds",
+  "totalFavorites": "Most saved",
+  "buildMatchCount": "{value} matches",
+  "useSampleHint": "Picks at match start and win rate over the last 30 days",
+  "buildFallback": "Popularity unavailable. Showing most saved builds.",
+  "guideCredit": "View matches by {author}",
+  "guideOriginalAuthor": "Original author"
 }

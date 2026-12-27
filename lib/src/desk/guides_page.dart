@@ -65,9 +65,13 @@ class GuidesPage extends StatelessWidget {
                 )
               : CommunityGuides(
                   hero: active,
-                  onSelect: (guide) => pushPage(
+                  onSelect: (guide, credit) => pushPage(
                     context,
-                    GuideDetails(SavedGuide.copy(guide), personal: false),
+                    GuideDetails(
+                      SavedGuide.copy(guide),
+                      personal: false,
+                      credit: credit,
+                    ),
                   ),
                 ),
         ),
