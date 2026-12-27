@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:luma/src/atlas/catalog.dart';
 import 'package:luma/src/atlas/library.dart';
 import 'package:luma/src/atlas/meta.dart';
+import 'package:luma/src/atlas/private_build.dart';
 import 'package:luma/src/deadlock/api.dart';
 import 'package:luma/src/desk/journal_controller.dart';
 import 'package:luma/src/l10n/language.dart';
@@ -60,8 +61,10 @@ class AtlasState extends ChangeNotifier {
     required this.updates,
     required this.detectAccount,
     this.openArticle,
+    this.drafts,
   });
   final DeadlockApi api;
+  final DraftGateway? drafts;
   final JournalController updates;
   final LocalLibrary local;
   final Future<int?> Function() detectAccount;

@@ -1,7 +1,10 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter/services.dart'
+    show MethodCall, MethodChannel, PlatformException;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:luma/src/app/steam_draft.dart';
 import 'package:luma/src/atlas/catalog.dart';
 import 'package:luma/src/atlas/library.dart';
 import 'package:luma/src/atlas/private_build.dart';
@@ -62,6 +65,66 @@ Matcher _failure(DraftIssue expected) =>
     isA<DraftFailure>().having((e) => e.issue, 'issue', expected);
 
 void main() {
+  final messenger =
+      TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger;
+  const channel = MethodChannel('dev.semorai.luma/steam');
+  const gateway = SteamDraftGateway();
+  tearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+  test('Windows 通道只在确认后提交原始快照、新文件和当前账号', () async {
+    final before = sampleBuildFile(compressed: true);
+    final calls = <MethodCall>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call);
+      return call.method == 'readBuilds' ? [42, before] : null;
+    });
+    final ready = await gateway.prepare(_build());
+    expect(ready.account, 42);
+    expect(calls.map((c) => c.method), ['readBuilds']);
+    await ready.commit();
+    expect(calls.last.method, 'commitBuilds');
+    final args = calls.last.arguments as List;
+    expect(args.take(2), [42, before]);
+    final parsed = BuildCache.read(args[2] as Uint8List);
+    expect(parsed.drafts.map(draftIdentity).single, (
+      id: 3,
+      hero: 72,
+      account: 42,
+      name: '比利',
+    ));
+    expect(calls, hasLength(2));
+  });
+
+  test('通道传递状态变化、文件格式及未安装错误', () async {
+    await expectLater(
+      gateway.prepare(_build()),
+      throwsA(_failure(DraftIssue.unsupported)),
+    );
+    for (final issue in [
+      DraftIssue.accountChanged,
+      DraftIssue.running,
+      DraftIssue.changed,
+    ]) {
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        if (call.method == 'readBuilds') return [42, sampleBuildFile()];
+        throw PlatformException(code: issue.name);
+      });
+      final pending = await gateway.prepare(_build());
+      await expectLater(pending.commit(), throwsA(_failure(issue)));
+    }
+    for (final reply in [
+      [0, sampleBuildFile()],
+      [42, Uint8List(4)],
+      [1],
+    ]) {
+      messenger.setMockMethodCallHandler(channel, (call) async => reply);
+      await expectLater(
+        gateway.prepare(_build()),
+        throwsA(_failure(DraftIssue.unsupported)),
+      );
+    }
+  });
+
   for (final compressed in [false, true]) {
     for (final empty in [false, true]) {
       test('私人出装只追加，保留原分组和 ID，LZ4=$compressed 空文件=$empty', () {

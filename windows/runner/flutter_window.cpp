@@ -4,6 +4,7 @@
 #include <optional>
 
 #include "flutter/generated_plugin_registrant.h"
+#include "steam_builds.h"
 
 namespace {
 using Value = flutter::EncodableValue;
@@ -36,9 +37,44 @@ SIZE RestSize(HWND window, const RECT& client) {
           std::min(height, client.bottom + 64)};
 }
 
-// A user-initiated hint, never proof of identity. Zero means signed out.
-void ReadActiveAccount(const flutter::MethodCall<Value>& call,
+void HandleSteam(const flutter::MethodCall<Value>& call,
                        std::unique_ptr<flutter::MethodResult<Value>> result) {
+  namespace builds = atlas::builds;
+  if (call.method_name() == "readBuilds") {
+    builds::Snapshot snapshot;
+    if (auto error = builds::Read(builds::CurrentLocation, &snapshot)) {
+      result->Error(error, "Cannot read build cache");
+      return;
+    }
+    result->Success(Value(flutter::EncodableList{
+        Value(static_cast<int64_t>(snapshot.account)), Value(std::move(snapshot.contents))}));
+    return;
+  }
+  if (call.method_name() == "commitBuilds") {
+    const auto list = std::get_if<flutter::EncodableList>(call.arguments());
+    if (!list || list->size() != 3 ||
+        !(std::holds_alternative<int32_t>(list->at(0)) ||
+          std::holds_alternative<int64_t>(list->at(0)))) {
+      result->Error("unsupported", "Invalid build request");
+      return;
+    }
+    const auto account = list->at(0).LongValue();
+    const auto before = std::get_if<builds::Bytes>(&list->at(1));
+    const auto after = std::get_if<builds::Bytes>(&list->at(2));
+    if (!before || !after || account < 1 || account > MAXDWORD) {
+      result->Error("unsupported", "Invalid build request");
+      return;
+    }
+    if (auto error = builds::Commit(builds::CurrentLocation, static_cast<DWORD>(account),
+                                    *before, *after)) {
+      result->Error(error, "Cannot save private build");
+      return;
+    }
+    result->Success();
+    return;
+  }
+
+  // A hint for profile linking. Zero means signed out.
   if (call.method_name() != "activeAccount") {
     result->NotImplemented();
     return;
@@ -86,7 +122,7 @@ bool FlutterWindow::OnCreate() {
   steam_channel_ = std::make_unique<flutter::MethodChannel<Value>>(
       flutter_controller_->engine()->messenger(), "dev.semorai.luma/steam",
       &flutter::StandardMethodCodec::GetInstance());
-  steam_channel_->SetMethodCallHandler(ReadActiveAccount);
+  steam_channel_->SetMethodCallHandler(HandleSteam);
   viewport_channel_ = std::make_unique<flutter::MethodChannel<Value>>(
       flutter_controller_->engine()->messenger(), "dev.semorai.luma/viewport",
       &flutter::StandardMethodCodec::GetInstance());

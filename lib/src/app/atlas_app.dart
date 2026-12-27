@@ -5,6 +5,7 @@ import 'package:luma/luma_ui.dart';
 import 'package:luma/src/app/appearance_controller.dart';
 import 'package:luma/src/app/providers.dart';
 import 'package:luma/src/app/steam_account.dart';
+import 'package:luma/src/app/steam_draft.dart';
 import 'package:luma/src/app/window_caption.dart';
 import 'package:luma/src/app/windows_desktop.dart';
 import 'package:luma/src/app/windows_viewport.dart';
@@ -39,6 +40,7 @@ final atlasProvider = Provider<AtlasState>((ref) {
     ),
     local: LocalLibrary(DriftPreferences(ref.watch(databaseProvider))),
     detectAccount: detectSteamAccount,
+    drafts: SteamDraftGateway.supported ? const SteamDraftGateway() : null,
     openArticle: (uri) async =>
         (GameUpdate.allowed(uri) || WikiPage.allowed(uri)) &&
         await launchUrl(uri, mode: LaunchMode.externalApplication),

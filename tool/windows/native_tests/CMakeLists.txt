@@ -1,0 +1,12 @@
+cmake_minimum_required(VERSION 3.14)
+project(AtlasNativeTests LANGUAGES CXX)
+enable_testing()
+
+set(RUNNER "${CMAKE_CURRENT_LIST_DIR}/../../../windows/runner")
+add_executable(steam_builds_test steam_builds_test.cpp "${RUNNER}/steam_builds.cpp")
+target_include_directories(steam_builds_test PRIVATE "${RUNNER}")
+target_compile_features(steam_builds_test PRIVATE cxx_std_17)
+target_compile_options(steam_builds_test PRIVATE /W4 /WX /EHsc)
+target_compile_definitions(steam_builds_test PRIVATE NOMINMAX UNICODE _UNICODE)
+target_link_libraries(steam_builds_test PRIVATE advapi32 shell32 ole32)
+add_test(NAME steam_builds COMMAND steam_builds_test)
