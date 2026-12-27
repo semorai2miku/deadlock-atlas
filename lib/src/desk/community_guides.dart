@@ -3,8 +3,8 @@ import 'package:luma/luma_ui.dart';
 import 'package:luma/src/atlas/catalog.dart';
 import 'package:luma/src/atlas/library.dart';
 import 'package:luma/src/atlas/statistics.dart';
+import 'package:luma/src/deadlock/community_feed.dart';
 import 'package:luma/src/deadlock/query.dart';
-import 'package:luma/src/desk/sample_widgets.dart';
 import 'package:luma/src/desk/state.dart';
 import 'package:luma/src/desk/widgets.dart';
 import 'package:luma/src/l10n/strings.dart';
@@ -25,18 +25,17 @@ class CommunityGuides extends StatefulWidget {
 class _CommunityGuidesState extends State<CommunityGuides> {
   final _search = TextEditingController();
   final _filters = ScrollController();
-  SampleWindow _period = SampleWindow();
   BuildOrder _order = BuildOrder.favorites;
   String _term = '';
-  int _page = 0;
+  final _starts = <int>[0];
+  int get _page => _starts.length - 1;
   int _revision = 0;
-  static const _pageSize = 30;
 
   @override
   void didUpdateWidget(CommunityGuides oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.hero != widget.hero) {
-      _page = 0;
+      _starts.length = 1;
       _term = '';
       _search.clear();
     }
@@ -51,7 +50,7 @@ class _CommunityGuidesState extends State<CommunityGuides> {
 
   void _submit() => setState(() {
     _term = _search.text.trim();
-    _page = 0;
+    _starts.length = 1;
   });
 
   @override
@@ -110,13 +109,6 @@ class _CommunityGuidesState extends State<CommunityGuides> {
                   ),
                 ),
                 if (id == null) ...[
-                  PeriodChoice(
-                    _period,
-                    (p) => setState(() {
-                      _period = p;
-                      _page = 0;
-                    }),
-                  ),
                   LumaSelect<BuildOrder>(
                     key: const Key('guide-sort'),
                     value: _order,
@@ -124,10 +116,10 @@ class _CommunityGuidesState extends State<CommunityGuides> {
                     options: BuildOrder.values,
                     label: (order) => order == BuildOrder.newest
                         ? context.l10n.recentUpdates
-                        : context.l10n.weeklyFavorites,
+                        : context.l10n.popularBuilds,
                     onChanged: (order) => setState(() {
                       _order = order;
-                      _page = 0;
+                      _starts.length = 1;
                     }),
                   ),
                 ],
@@ -136,7 +128,6 @@ class _CommunityGuidesState extends State<CommunityGuides> {
                   icon: const Icon(Icons.refresh_rounded),
                   onPressed: () => setState(() {
                     _revision++;
-                    _period = SampleWindow(days: _period.days);
                   }),
                 ),
               ],
@@ -161,18 +152,19 @@ class _CommunityGuidesState extends State<CommunityGuides> {
         ),
         SizedBox(height: context.luma.gap),
         Expanded(
-          child: QueryView<List<Guide>>(
-            query: desk.api.builds(
-              widget.hero,
-              period: _period,
-              newest: _order == BuildOrder.newest,
-              search: _term,
-              start: _page * _pageSize,
-            ),
-            refreshKey: _revision,
-            builder: (context, rows, _) => QueryView<ItemCatalog>(
-              query: desk.api.items(),
-              builder: (context, items, _) => _list(context, rows, items),
+          child: QueryView<ItemCatalog>(
+            query: desk.api.items(),
+            builder: (context, items, _) => QueryView<BuildListing>(
+              query: CommunityFeed(
+                desk.api,
+                items.value,
+                widget.hero,
+                _order,
+                _term,
+                _starts.last,
+              ),
+              refreshKey: _revision,
+              builder: (context, rows, _) => _list(context, rows, items),
             ),
           ),
         ),
@@ -182,18 +174,12 @@ class _CommunityGuidesState extends State<CommunityGuides> {
 
   Widget _list(
     BuildContext context,
-    Snapshot<List<Guide>> rows,
+    Snapshot<BuildListing> rows,
     Snapshot<ItemCatalog> items,
   ) {
     final id = guideId(_term);
-    final feed = recentGuides(
-      rows.value,
-      _period,
-      _order,
-      catalog: items.value,
-      exactId: id,
-    );
-    final hasNext = id == null && rows.value.length >= _pageSize;
+    final feed = rows.value.entries;
+    final next = rows.value.nextStart;
     return Column(
       children: [
         if (rows.refreshing || rows.failure != null) SyncLine(rows),
@@ -217,13 +203,7 @@ class _CommunityGuidesState extends State<CommunityGuides> {
                         ? 2
                         : 1;
                     return ListView.separated(
-                      key: ValueKey((
-                        widget.hero,
-                        _order,
-                        _period.timestamp,
-                        _term,
-                        _page,
-                      )),
+                      key: ValueKey((widget.hero, _order, _term, _page)),
                       padding: const EdgeInsets.only(bottom: 18),
                       separatorBuilder: (_, _) =>
                           SizedBox(height: context.luma.gap),
@@ -252,20 +232,24 @@ class _CommunityGuidesState extends State<CommunityGuides> {
                   },
                 ),
         ),
-        if (_page > 0 || hasNext)
+        if (_page > 0 || next != null)
           Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
               IconButton(
                 tooltip: context.l10n.previousPage,
                 icon: const Icon(Icons.chevron_left_rounded),
-                onPressed: _page > 0 ? () => setState(() => _page--) : null,
+                onPressed: _page > 0
+                    ? () => setState(_starts.removeLast)
+                    : null,
               ),
               Text('${_page + 1}'),
               IconButton(
                 tooltip: context.l10n.nextPage,
                 icon: const Icon(Icons.chevron_right_rounded),
-                onPressed: hasNext ? () => setState(() => _page++) : null,
+                onPressed: next != null && !rows.refreshing
+                    ? () => setState(() => _starts.add(next))
+                    : null,
               ),
             ],
           ),

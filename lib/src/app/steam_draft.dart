@@ -12,8 +12,10 @@ final class SteamDraftGateway implements DraftGateway {
   const SteamDraftGateway();
   static const _channel = MethodChannel('dev.semorai.luma/steam');
 
-  static bool get supported =>
-      !kIsWeb && defaultTargetPlatform == TargetPlatform.windows;
+  static SteamDraftGateway? get current =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.windows
+          ? const SteamDraftGateway()
+          : null;
 
   static Future<Object?> _call(String method, [Object? argument]) async {
     try {

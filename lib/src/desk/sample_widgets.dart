@@ -5,25 +5,6 @@ import 'package:luma/src/desk/widgets.dart';
 import 'package:luma/src/l10n/strings.dart';
 import 'package:material_ui/material_ui.dart';
 
-class PeriodChoice extends StatelessWidget {
-  const PeriodChoice(this.period, this.onChanged, {super.key});
-  final SampleWindow period;
-  final ValueChanged<SampleWindow> onChanged;
-
-  @override
-  Widget build(BuildContext context) => Tooltip(
-    message: context.l10n.sampleDays,
-    child: LumaSelect<int>(
-      key: const Key('sample-days'),
-      value: period.days,
-      width: context.isEnglish ? 145 : 108,
-      options: const [7, 30],
-      label: (days) => context.l10n.recentDays(days),
-      onChanged: (days) => onChanged(SampleWindow(days: days)),
-    ),
-  );
-}
-
 extension MetricLabel on HeroOrder {
   String label(BuildContext context) => switch (this) {
     HeroOrder.winRate => context.l10n.winRate,

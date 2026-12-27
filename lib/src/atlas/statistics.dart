@@ -1,19 +1,6 @@
 import 'package:luma/src/atlas/catalog.dart';
 import 'package:luma/src/atlas/matches.dart';
 
-/// 用 UTC 自然日对齐各项聚合的起点，同一天内可以复用同一个缓存。
-final class SampleWindow {
-  SampleWindow({this.days = 7, DateTime? now}) {
-    if (days < 1 || days > 365) throw RangeError.range(days, 1, 365);
-    final today = (now ?? DateTime.now()).toUtc();
-    since = DateTime.utc(today.year, today.month, today.day - days + 1);
-  }
-
-  final int days;
-  late final DateTime since;
-  int get timestamp => since.millisecondsSinceEpoch ~/ 1000;
-}
-
 final class HeroSample {
   const HeroSample({
     required this.hero,
@@ -84,11 +71,20 @@ List<HeroSample> orderHeroes(Iterable<HeroSample> rows, HeroOrder order) {
 
 enum BuildOrder { favorites, newest }
 
-/// 浏览列表只接受近期仍可购买的完整方案，不替作者合并、排序或删减分组。
+/// Count raw rows before removing development entries or retired items.
+/// Otherwise one unavailable build could hide every later page.
+final class CommunityPage {
+  const CommunityPage(this.entries, {required this.hasNext});
+
+  static const size = 100;
+  final List<Guide> entries;
+  final bool hasNext;
+}
+
+/// 浏览列表优先保证整套装备可购买，不替作者合并、排序或删减分组。
 /// 精确 ID 不受时间与当前英雄选择限制，允许查看旧方案。
-List<Guide> recentGuides(
+List<Guide> communityGuides(
   Iterable<Guide> candidates,
-  SampleWindow period,
   BuildOrder order, {
   required ItemCatalog catalog,
   int? exactId,
@@ -100,10 +96,7 @@ List<Guide> recentGuides(
       if (guide.id == exactId) return [guide];
       continue;
     }
-    final updated = guide.updated;
-    if (updated == null ||
-        updated.isBefore(period.since) ||
-        guide.sections
+    if (guide.sections
             .expand((s) => s.items)
             .any((id) => catalog.byId[id]?.inShop != true) ||
         !seen.add(guide.id)) {
@@ -116,7 +109,9 @@ List<Guide> recentGuides(
       final difference = b.favorites.compareTo(a.favorites);
       if (difference != 0) return difference;
     }
-    final byDate = b.updated!.compareTo(a.updated!);
+    final byDate = (b.updated?.millisecondsSinceEpoch ?? 0).compareTo(
+      a.updated?.millisecondsSinceEpoch ?? 0,
+    );
     return byDate == 0 ? b.id.compareTo(a.id) : byDate;
   });
 }

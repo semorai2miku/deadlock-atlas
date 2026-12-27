@@ -51,7 +51,7 @@ class _GuideDetailsState extends State<GuideDetails> {
   SavedGuide _snapshot() => SavedGuide(
     widget.guide.hero,
     widget.guide.id,
-    _name.text.trim(),
+    _name.text,
     _note.text,
     [for (final g in _groups) g.withItems(List.unmodifiable(g.items))],
     unlocks: _legacy

@@ -32,7 +32,7 @@ class GuideOrder extends StatelessWidget {
     }
     final enabled = onChanged != null;
     return LumaPanel(
-      title: t.abilityOrder,
+      title: legacy ? t.resetOrder : t.abilityOrder,
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -65,9 +65,7 @@ class GuideOrder extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (legacy)
-            Text(t.legacyOrder)
-          else
+          if (!legacy)
             Wrap(
               spacing: 8,
               runSpacing: 8,

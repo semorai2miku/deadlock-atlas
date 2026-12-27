@@ -1,22 +1,158 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:luma/foundation.dart';
 import 'package:luma/src/atlas/catalog.dart';
+import 'package:luma/src/atlas/library.dart';
 import 'package:luma/src/atlas/matches.dart';
 import 'package:luma/src/atlas/meta.dart';
 import 'package:luma/src/atlas/statistics.dart';
 import 'package:luma/src/deadlock/api.dart';
+import 'package:luma/src/deadlock/codec.dart';
+import 'package:luma/src/deadlock/community_feed.dart';
 import 'package:luma/src/deadlock/statistics_codec.dart';
 
 import '../support/sample_feeds.dart';
 
+class _HistoricBuilds extends SampleFeeds {
+  bool failNext = false;
+  int usableUntil = 1;
+  @override
+  Object sample(Uri uri) {
+    if (!uri.path.endsWith('/builds')) return super.sample(uri);
+    final start = int.parse(uri.queryParameters['start'] ?? '0');
+    if (start >= CommunityPage.size && failNext) {
+      throw const ResourceFailure(FailureKind.unavailable);
+    }
+    return [
+      for (int i = 0; i <= CommunityPage.size; i++)
+        {
+          'num_favorites': 2000 - start - i,
+          'hero_build': {
+            'hero_build_id': start + i + 1,
+            'hero_id': 1,
+            'name': 'A',
+            'details': {
+              'mod_categories': [
+                {
+                  'name': 'Core',
+                  'mods': [
+                    {
+                      'ability_id':
+                          i < usableUntil || (usableUntil > 0 && start > 0)
+                          ? 2
+                          : 90001,
+                    },
+                  ],
+                },
+              ],
+            },
+          },
+        },
+    ];
+  }
+}
+
 void main() {
-  final period = SampleWindow(now: DateTime.utc(2026, 1, 2, 12));
-  test('英雄与装备共用版本边界，出装独立按近期活跃度取样', () async {
+  test('热门出装按原始偏移续取，后续失败保留已显示方案，连续空页限制请求', () async {
+    for (final mode in ['mixed', 'fail', 'empty']) {
+      final client = _HistoricBuilds()
+        ..failNext = mode == 'fail'
+        ..usableUntil = mode == 'empty' ? 0 : 1;
+      final api = DeadlockApi(
+        ResourceCache(MemoryDocuments(), GameDocuments(client)),
+      );
+      final catalog = (await api.items().open().last).value;
+      client.requests.clear();
+      final events = await CommunityFeed(
+        api,
+        catalog,
+        1,
+        BuildOrder.favorites,
+        '',
+        0,
+      ).open().toList();
+      final last = events.last;
+      expect(last.refreshing, isFalse);
+      expect(client.requests.map((e) => e.queryParameters['start']), [
+        null,
+        '100',
+        if (mode == 'empty') '200',
+      ]);
+      if (mode == 'mixed') {
+        expect(events.first.value.entries.single.id, 1);
+        expect(last.value.entries.map((e) => e.id), [
+          1,
+          for (var i = 101; i <= 200; i++) i,
+        ]);
+        expect(last.value.nextStart, 200);
+      } else if (mode == 'empty') {
+        expect(last.value.entries, isEmpty);
+        expect(last.value.nextStart, 300);
+      } else {
+        expect(last.value.entries.single.id, 1);
+        expect(last.value.nextStart, 100);
+        expect(last.failure?.kind, FailureKind.unavailable);
+      }
+    }
+  });
+
+  test('作者原名、游戏分组标识和混合语种原样进入社区列表与收藏', () {
+    const original = 'Billy <lane> 雨 & Чай 🐐';
+    const headings = [
+      '#Citadel_HeroBuilds_EarlyGame',
+      '早め / EARLY',
+      'A < B > C',
+    ];
+    final guide = guidesFrom([
+      {
+        'hero_build': {
+          'hero_build_id': 82,
+          'hero_id': 72,
+          'name': original,
+          'details': {
+            'mod_categories': [
+              for (final name in headings)
+                {
+                  'name': name,
+                  'mods': [
+                    {'ability_id': 81},
+                  ],
+                },
+            ],
+          },
+        },
+      },
+    ], 72).entries.single;
+    final saved = SavedGuide.fromJson(SavedGuide.copy(guide).toJson())!;
+    expect(guide.title, original);
+    expect(saved.name, original);
+    expect(saved.sections.map((g) => g.name), headings);
+  });
+
+  test('当前整页都已失效仍能翻页，最后一页不多出空页', () {
+    final rows = List.generate(
+      CommunityPage.size + 1,
+      (i) => {
+        'hero_build': {
+          'hero_id': 1,
+          'hero_build_id': i + 1,
+          'development_build': true,
+        },
+      },
+    );
+    final page = guidesFrom(rows, 1);
+    expect(page.entries, isEmpty);
+    expect(page.hasNext, isTrue);
+    expect(
+      guidesFrom(rows.take(CommunityPage.size).toList(), 1).hasNext,
+      isFalse,
+    );
+  });
+  final reference = DateTime.utc(2025, 12, 27);
+  test('英雄与装备共用版本边界，社区出装按总收藏取样且不带时间边界', () async {
     final feeds = SampleFeeds();
     final api = DeadlockApi(
       ResourceCache(MemoryDocuments(), GameDocuments(feeds)),
     );
-    expect(period.since, DateTime.utc(2025, 12, 27));
     final patches = PatchPeriod.from(
       (await api.updates(chinese: false).open().last).value,
       now: DateTime.utc(2026, 12, 26),
@@ -24,7 +160,7 @@ void main() {
     final range = MetaQuery(patches.last, ranks: RankSpan.tier(9));
     final heroes = (await api.heroStats(range).open().last).value;
     final items = (await api.equipmentStats(1, range).open().last).value;
-    final guides = (await api.builds(1, period: period).open().last).value;
+    final guides = (await api.builds(1).open().last).value.entries;
     await api.heroStats(range).open().last;
     expect(feeds.requests, hasLength(4));
     for (final uri in feeds.requests) {
@@ -44,7 +180,10 @@ void main() {
         expect(q['game_mode'], 'normal');
         expect(q['match_mode'], 'ranked,unranked');
       } else if (uri.path.endsWith('/builds')) {
-        expect(q['min_unix_timestamp'], '${period.timestamp}');
+        expect(q.keys.where((k) => k.contains('timestamp')), isEmpty);
+        expect(q['sort_by'], 'favorites');
+        expect(q['sort_direction'], 'desc');
+        expect(q['only_latest'], 'true');
       }
     }
     expect(items.first.usage(heroes.first), 48.0);
@@ -52,8 +191,9 @@ void main() {
     expect(heroes.first.averageDamage, 34672);
     expect(orderHeroes(heroes, HeroOrder.matches).first.hero, heroes.last.hero);
     expect(guides.single.id, 2772);
+    expect(guides.single.favorites, 621);
     final exact = (await api.builds(2, search: '#2772').open().last).value;
-    expect(exact.single.hero, 1);
+    expect(exact.entries.single.hero, 1);
     final query = feeds.requests.last.queryParameters;
     expect(query['build_id'], '2772');
     expect(query.containsKey('hero_id'), isFalse);
@@ -87,11 +227,11 @@ void main() {
     );
     final candidates = [
       build(5, null),
-      build(4, period.since.subtract(const Duration(seconds: 1))),
-      build(3, period.since),
+      build(4, reference.subtract(const Duration(seconds: 1))),
+      build(3, reference),
       build(2, DateTime.utc(2026, 1, 1)),
-      build(1, period.since),
-      build(1, period.since),
+      build(1, reference),
+      build(1, reference),
     ];
     final shop = ItemCatalog([
       const ItemEntry(
@@ -105,16 +245,14 @@ void main() {
         inShop: true,
       ),
     ]);
-    List<int> order(BuildOrder sort) => recentGuides(
+    List<int> order(BuildOrder sort) => communityGuides(
       candidates,
-      period,
       sort,
       catalog: shop,
     ).map((r) => r.id).toList();
     expect(
-      recentGuides(
+      communityGuides(
         candidates,
-        period,
         BuildOrder.newest,
         catalog: shop,
         exactId: 4,
@@ -122,6 +260,7 @@ void main() {
       4,
     );
     expect(order(BuildOrder.newest).first, 2);
-    expect(order(BuildOrder.favorites), [3, 2, 1]);
+    expect(order(BuildOrder.favorites), [5, 4, 3, 2, 1]);
+    expect(order(BuildOrder.newest).last, 5);
   });
 }

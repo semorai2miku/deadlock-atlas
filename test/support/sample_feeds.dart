@@ -544,7 +544,8 @@ class SampleFeeds implements DocumentClient {
         }
         return [
           {
-            'num_weekly_favorites': 621,
+            'num_favorites': 621,
+            'num_weekly_favorites': 4,
             'hero_build': {
               'hero_id': int.parse(uri.queryParameters['hero_id'] ?? '1'),
               'hero_build_id': 2772,

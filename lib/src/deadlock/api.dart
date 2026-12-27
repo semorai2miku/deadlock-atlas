@@ -277,9 +277,8 @@ final class DeadlockApi {
         'hero_ids': '$hero',
       });
 
-  Query<List<Guide>> builds(
+  Query<CommunityPage> builds(
     int hero, {
-    SampleWindow? period,
     bool newest = false,
     String search = '',
     int start = 0,
@@ -296,13 +295,12 @@ final class DeadlockApi {
           'build_id': '$id'
         else ...{
           'hero_id': '$hero',
-          'sort_by': newest ? 'updated_at' : 'weekly_favorites',
+          'sort_by': newest ? 'updated_at' : 'favorites',
           'sort_direction': 'desc',
-          'min_unix_timestamp': '${(period ?? SampleWindow()).timestamp}',
           if (term.isNotEmpty) 'search_name': term,
           if (start > 0) 'start': '$start',
         },
-        'limit': id == null ? '30' : '1',
+        'limit': id == null ? '${CommunityPage.size + 1}' : '1',
       },
     );
   }

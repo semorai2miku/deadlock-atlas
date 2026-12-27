@@ -592,15 +592,6 @@
       }
     }
   },
-  "sampleDays": "按 UTC 自然日统计，包含今天",
-  "recentDays": "近 {days} 天",
-  "@recentDays": {
-    "placeholders": {
-      "days": {
-        "type": "int"
-      }
-    }
-  },
   "picks": "出场次数",
   "avgDamage": "场均伤害",
   "avgSouls": "场均经济",
@@ -1067,13 +1058,12 @@
   "searchBuilds": "搜索出装",
   "clearBuildSearch": "清空出装搜索",
   "recentUpdates": "最近更新",
-  "weeklyFavorites": "本周收藏",
   "refreshBuilds": "刷新社区方案",
   "emptyCommunity": "没有符合条件的社区方案",
   "buildMissing": "找不到这个出装 ID",
   "originalBuildPrefix": "原方案 ",
-  "originalCopied": "已复制原方案 ID，个人修改需写入私人出装",
-  "idCopied": "已复制出装 ID，可在游戏的出装搜索框粘贴",
+  "originalCopied": "已复制原方案 ID",
+  "idCopied": "已复制出装 ID",
   "clipboardError": "无法访问剪贴板",
   "skillUnlocks": "技能解锁",
   "upgradeOrder": "升级顺序",
@@ -1115,7 +1105,7 @@
       }
     }
   },
-  "favoriteCount": "{value} 周收藏",
+  "favoriteCount": "{value} 收藏",
   "@favoriteCount": {
     "placeholders": {
       "value": {
@@ -1421,36 +1411,30 @@
   },
   "exportBuild": "写入游戏",
   "confirmExport": "新增私人出装？",
-  "exportInfo": "Steam 好友代码  {account}\n{hero} · {name}\n{count} 件装备\n\n仅新增私人草稿，不发布。写入前会备份原文件。个人备注保留在本机。",
+  "exportInfo": "Steam 好友代码  {account}\n{subject}",
   "@exportInfo": {
     "placeholders": {
       "account": {
         "type": "Object"
       },
-      "hero": {
+      "subject": {
         "type": "Object"
-      },
-      "name": {
-        "type": "Object"
-      },
-      "count": {
-        "type": "int"
       }
     }
   },
-  "exportSuccess": "已写入游戏，在该英雄的私人出装中查看",
+  "exportSuccess": "已写入游戏",
   "noSteamAccount": "请先在本机登录 Steam",
   "gameCacheMissing": "请先在游戏中保存一份出装，退出游戏后再试",
   "gameRunning": "请完全退出 Deadlock 后再试",
-  "gameCacheChanged": "出装文件已变化，请重新确认",
+  "gameCacheChanged": "出装文件已更改，请重新确认",
   "steamChanged": "Steam 账号已切换，请重新确认",
   "unknownCache": "无法识别当前出装文件，已取消写入",
-  "gameCacheAccess": "无法读写出装文件或保存备份，请检查文件占用和权限",
-  "duplicateBuild": "游戏中已有同名私人出装，请更换方案名称",
+  "gameCacheAccess": "无法读写出装文件或备份",
+  "duplicateBuild": "游戏中已有同名私人出装",
   "gameCacheFull": "私人出装已满，请先在游戏里整理",
   "buildTooLarge": "方案内容过长，请精简分组或说明",
-  "unknownItems": "方案包含当前商店不可用的装备，请先调整",
-  "unknownSkills": "加点记录与当前英雄不匹配，请调整加点",
+  "unknownItems": "请先移除已下架的装备",
+  "unknownSkills": "请重置或调整技能加点",
   "noBuildItems": "请至少添加一件商店装备",
   "invalidBuildName": "名称需为 1–48 个 UTF-8 字节，不能含尖括号",
   "nameRequired": "名称不能为空",
@@ -1468,7 +1452,6 @@
   },
   "resetOrder": "重置加点",
   "resetOrderQuestion": "清除当前技能解锁和升级顺序？",
-  "legacyOrder": "保留旧版加点记录。写入游戏前请重新编排或重置加点。",
   "shopCapacity": "{n} / 24",
   "@shopCapacity": {
     "placeholders": {
@@ -1476,5 +1459,6 @@
         "type": "int"
       }
     }
-  }
+  },
+  "popularBuilds": "热门出装"
 }

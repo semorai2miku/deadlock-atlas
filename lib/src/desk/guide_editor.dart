@@ -162,14 +162,15 @@ Future<void> addPrivateGuide(
     );
     final pending = await gateway.prepare(build);
     if (!context.mounted) return;
+    final hero = desk.heroName(guide.hero);
     final confirmed = await ask(
       context,
       t.confirmExport,
       t.exportInfo(
         pending.account,
-        desk.heroName(guide.hero),
-        build.name,
-        build.itemCount,
+        build.name.startsWith('$hero · ')
+            ? build.name
+            : '$hero · ${build.name}',
       ),
       t.exportBuild,
     );

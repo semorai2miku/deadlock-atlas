@@ -15,6 +15,7 @@ import 'package:luma/src/atlas/meta.dart';
 import 'package:luma/src/atlas/statistics.dart';
 import 'package:luma/src/atlas_storage/update_journal.dart';
 import 'package:luma/src/deadlock/api.dart';
+import 'package:luma/src/deadlock/community_feed.dart';
 import 'package:luma/src/deadlock/query.dart';
 import 'package:luma/src/deadlock/update_feed.dart';
 import 'package:luma/src/desk/journal_controller.dart';
@@ -282,7 +283,7 @@ void main() {
     }
   }, timeout: const Timeout(Duration(minutes: 3)));
 
-  test('英雄、装备统计和近期社区方案', () async {
+  test('英雄、装备统计和热门社区方案', () async {
     final catalog = await read(api.items());
     expect(catalog.shop, isNotEmpty);
     final heroes = await read(api.heroes());
@@ -304,7 +305,6 @@ void main() {
     debugPrint(
       '素材文档字符数 ${(await cache.read(api.items().resource))?.body.length}',
     );
-    final period = SampleWindow();
     final patches = PatchPeriod.from(await read(api.updates(chinese: false)));
     expect(patches.length, greaterThan(1));
     final patch = patches.firstWhere(
@@ -322,17 +322,36 @@ void main() {
       api.equipmentStats(tierSamples.first.hero, selected),
     );
     expect(tierItems, isNotEmpty);
-    final guides = await read(api.builds(1, period: period));
-    final ordered = recentGuides(
+    final guides = (await read(api.builds(1))).entries;
+    final ordered = communityGuides(
       guides,
-      period,
       BuildOrder.favorites,
       catalog: catalog,
     );
     expect(ordered, isNotEmpty);
+    final listing = (await CommunityFeed(
+      api,
+      catalog,
+      1,
+      BuildOrder.favorites,
+      '',
+      0,
+    ).open().last).value;
+    expect(listing.entries.length, greaterThanOrEqualTo(ordered.length));
+    expect(listing.entries.first.id, ordered.first.id);
+    debugPrint('自动补齐后 ${listing.entries.length} 套，后续偏移 ${listing.nextStart}');
     final ref = ordered.first;
-    final exact = await read(api.builds(2, search: '#${ref.id}'));
+    expect(ref.favorites, greaterThan(0));
+    debugPrint(
+      '热门社区出装 · 可用 ${ordered.length}/${guides.length} · 首项总收藏 ${ref.favorites}',
+    );
+    final exact = (await read(api.builds(2, search: '#${ref.id}'))).entries;
     expect(exact.first.id, ref.id);
+    expect(exact.first.title, ref.title);
+    expect(
+      exact.first.sections.map((e) => e.name),
+      ref.sections.map((e) => e.name),
+    );
     expect(exact.first.hero, 1);
     expect(guides, isNotEmpty);
     expect(

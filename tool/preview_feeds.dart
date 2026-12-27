@@ -48,12 +48,12 @@ class PreviewFeeds extends SampleFeeds {
       final hero = int.parse(uri.queryParameters['hero_id'] ?? '1');
       return [
         for (final (i, title) in [
-          '灵活对线 · 灵力消耗',
-          '持续输出 · 快速换弹',
-          '节奏推进 · 团队续航',
+          'Billy / Spirit & sustain',
+          'Gun Billy – Fast reload',
+          'Flex • 先锋',
         ].indexed)
           {
-            'num_weekly_favorites': 621 - i * 153,
+            'num_favorites': 621 - i * 153,
             'hero_build': {
               'hero_id': hero,
               'hero_build_id': 2772 + i,
@@ -64,13 +64,13 @@ class PreviewFeeds extends SampleFeeds {
               'details': {
                 'mod_categories': [
                   {
-                    'name': '开局',
+                    'name': 'Start',
                     'mods': [
                       for (final item in items.shop.skip(i * 6).take(6))
                         {'ability_id': item.id},
                     ],
                   },
-                  for (final (k, group) in ['核心', '备选'].indexed)
+                  for (final (k, group) in ['Core', 'Flex'].indexed)
                     {
                       'name': group,
                       'optional': k == 1,

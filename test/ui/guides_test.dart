@@ -13,7 +13,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('胜率'), findsNothing);
     expect(find.text('实战推荐'), findsNothing);
-    expect(find.text('本周收藏'), findsOneWidget);
+    expect(find.text('热门出装'), findsOneWidget);
+    expect(find.byKey(const Key('sample-days')), findsNothing);
+    expect(find.text('本周收藏'), findsNothing);
+    expect(find.text('621 收藏'), findsOneWidget);
     expect(find.text('测试方案'), findsOneWidget);
     expect(feeds.paths.where((url) => url.contains('analytics/')), isEmpty);
     final field = find.byKey(const Key('guide-search'));

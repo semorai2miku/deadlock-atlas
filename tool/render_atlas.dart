@@ -127,7 +127,7 @@ void main() {
       await mode(AppearanceMode.dark);
       desk.showBuilds(72);
       await shot('community-list');
-      await tester.tap(find.text('灵活对线 · 灵力消耗').first);
+      await tester.tap(find.byKey(const ValueKey('community-guide-2772')));
       await shot('community-detail');
       await tester.tap(find.text('保存到本机'));
       await tester.pumpAndSettle();

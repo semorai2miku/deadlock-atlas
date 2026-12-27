@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:luma/src/app/steam_draft.dart';
 import 'package:luma/src/atlas/library.dart';
 import 'package:luma/src/atlas/private_build.dart';
 import 'package:material_ui/material_ui.dart';
@@ -31,6 +32,32 @@ Future<void> _tap(WidgetTester tester, Finder target) async {
 }
 
 void main() {
+  testWidgets(
+    '移动端可复制 ID、收藏和编辑，不出现游戏写入入口',
+    (tester) async {
+      expect(SteamDraftGateway.current, isNull);
+      final desk = await openAtlas(
+        tester,
+        drafts: SteamDraftGateway.current,
+        size: const Size(420, 800),
+      );
+      desk.showBuilds(1);
+      await tester.pumpAndSettle();
+      expect(_key('copy-guide-2772'), findsOneWidget);
+      await _tap(tester, find.text('测试方案'));
+      await _tap(tester, find.text('保存到本机'));
+      await _tap(tester, find.text('编辑我的副本'));
+      expect(_key('add-items-0'), findsOneWidget);
+      expect(_key('export-guide'), findsNothing);
+      expect(find.textContaining('写入游戏'), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+    variant: TargetPlatformVariant(<TargetPlatform>{
+      TargetPlatform.android,
+      TargetPlatform.iOS,
+    }),
+  );
+
   testWidgets('新建出装、跨筛选添加装备、编辑分组和加点，保存可重新打开', (tester) async {
     final prefs = MemoryPreferences();
     final desk = await openAtlas(tester, preferences: prefs);
@@ -112,7 +139,8 @@ void main() {
     await _tap(tester, _key('export-guide'));
     expect(gateway.prepared.single.itemCount, 1);
     expect(gateway.written, isEmpty);
-    expect(find.textContaining('Steam 好友代码  99'), findsOneWidget);
+    expect(find.text('Steam 好友代码  99\n炽焱 · 自定义出装'), findsOneWidget);
+    expect(find.textContaining('仅新增'), findsNothing);
     await _tap(tester, find.text('取消'));
     expect(gateway.written, isEmpty);
     final confirm = find.descendant(

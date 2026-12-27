@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:luma/src/atlas/battle_log.dart';
 import 'package:luma/src/atlas/catalog.dart';
 import 'package:luma/src/atlas/matches.dart';
+import 'package:luma/src/atlas/statistics.dart';
 import 'package:luma/src/deadlock/catalog_codec.dart';
 import 'package:luma/src/deadlock/json_fields.dart';
 import 'package:luma/src/deadlock/leaderboard_codec.dart';
@@ -133,17 +134,16 @@ List<Json> _combatRows(Object? data, int account) {
   return output;
 }
 
-String _groupLabel(Object? source) => switch (plain(source)) {
-  '#Citadel_HeroBuilds_EarlyGame' => '前期',
-  '#Citadel_HeroBuilds_MidGame' => '中期',
-  '#Citadel_HeroBuilds_LateGame' => '后期',
-  '#Citadel_HeroBuilds_Optional' => '备选',
-  final label => label,
-};
+// These are literal names, including mixed languages, punctuation and game
+// tokens. Never send them through the HTML cleaner or the UI translations.
+String _guideName(Object? name) => name is String
+    ? name.replaceAll(RegExp(r'[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]'), '')
+    : '';
 
-List<Guide> guidesFrom(Object? data, int? selectedHero) {
+CommunityPage guidesFrom(Object? data, int? selectedHero) {
+  final builds = rows(data);
   final guides = <Guide>[];
-  for (final row in rows(data)) {
+  for (final row in builds.take(CommunityPage.size)) {
     final build = fields(row['hero_build']);
     final hero = positive(build['hero_id']);
     if (selectedHero != null && selectedHero != hero) {
@@ -160,7 +160,7 @@ List<Guide> guidesFrom(Object? data, int? selectedHero) {
       if (ids.isNotEmpty) {
         sections.add(
           GuideSection(
-            _groupLabel(section['name']),
+            _guideName(section['name']),
             ids,
             plain(section['description']),
             optional: section['optional'] == true,
@@ -189,10 +189,10 @@ List<Guide> guidesFrom(Object? data, int? selectedHero) {
       Guide(
         id: positive(build['hero_build_id']),
         hero: hero,
-        title: plain(build['name']),
+        title: _guideName(build['name']),
         note: plain(build['description']),
         updated: instant(build['last_updated_timestamp']),
-        favorites: number(row['num_weekly_favorites']) ?? 0,
+        favorites: number(row['num_favorites']) ?? 0,
         sections: sections,
         unlocks: unlocks.toList(),
         levels: [for (final step in stages) step.$1],
@@ -200,7 +200,7 @@ List<Guide> guidesFrom(Object? data, int? selectedHero) {
       ),
     );
   }
-  return guides;
+  return CommunityPage(guides, hasNext: builds.length > CommunityPage.size);
 }
 
 /// 只保留本功能要用的字段。Steam 好友、真名等从不落库。
@@ -299,7 +299,7 @@ Json _compactBuild(Json row) {
   final details = fields(guide['details']);
   final steps = fields(details['ability_order']);
   return {
-    'num_weekly_favorites': row['num_weekly_favorites'],
+    'num_favorites': row['num_favorites'],
     'hero_build': {
       ...pick(guide, [
         'hero_build_id',

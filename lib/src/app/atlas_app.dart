@@ -40,7 +40,7 @@ final atlasProvider = Provider<AtlasState>((ref) {
     ),
     local: LocalLibrary(DriftPreferences(ref.watch(databaseProvider))),
     detectAccount: detectSteamAccount,
-    drafts: SteamDraftGateway.supported ? const SteamDraftGateway() : null,
+    drafts: SteamDraftGateway.current,
     openArticle: (uri) async =>
         (GameUpdate.allowed(uri) || WikiPage.allowed(uri)) &&
         await launchUrl(uri, mode: LaunchMode.externalApplication),
