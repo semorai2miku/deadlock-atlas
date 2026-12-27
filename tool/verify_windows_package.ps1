@@ -51,6 +51,12 @@ if ($properties.ALLUSERS -ne '1' -or $folders.ATLAS -ne 'ProgramFiles64Folder' -
     $properties.ProductVersion -ne $semver -or $properties.ARPNOREMOVE -or $properties.ARPSYSTEMCOMPONENT -ne '1') {
     throw 'Invalid machine installation or uninstall registration.'
 }
+$config = Read-InstallerColumns "SELECT ``Name``,``Value`` FROM ``Registry`` WHERE ``Key``='Software\dev.semorai\Deadlock Atlas'"
+if ($properties.ATLASLANG -ne 'zh' -or 'ATLASLANG' -notin ($properties.SecureCustomProperties -split ';') -or
+    $config.Language -ne '[ATLASLANG]' -or $config.InstallDir -ne '[ATLAS]' -or
+    $registry.ApplicationLanguage -ne '2' -or !$wrapper.GetType('SetupLanguage')) {
+    throw 'Missing setup language selector or installation-scoped language property.'
+}
 # Both Settings and Control Panel must offer a single visible launcher that
 # opens the retain-data choice. Check the MSI file references, not just names.
 $appKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\dev.semorai.DeadlockAtlas'
