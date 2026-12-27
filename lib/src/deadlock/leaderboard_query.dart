@@ -69,8 +69,9 @@ final class LadderQuery implements QuerySource<LadderPage> {
       } on ResourceFailure catch (error) {
         if (!error.isTemporary ||
             partial == null ||
-            partial.value.entries.isEmpty)
+            partial.value.entries.isEmpty) {
           rethrow;
+        }
         yield Snapshot(partial.value, partial.checkedAt, failure: error);
       }
       return;

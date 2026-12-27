@@ -34,8 +34,9 @@ class _Gateway extends SampleFeeds {
   @override
   Object sample(Uri uri) {
     if (uri.path.endsWith('/scoreboards/players') &&
-        uri.queryParameters['limit'] == '1001')
+        uri.queryParameters['limit'] == '1001') {
       throw error;
+    }
     return super.sample(uri);
   }
 }
