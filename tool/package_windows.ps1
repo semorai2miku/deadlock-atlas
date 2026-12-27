@@ -15,6 +15,10 @@ $exe = Get-Item -LiteralPath (Join-Path $release 'DeadlockAtlas.exe')
 $version = $exe.VersionInfo
 $numeric = '{0}.{1}.{2}.{3}' -f $version.FileMajorPart, $version.FileMinorPart,
     $version.FileBuildPart, $version.FilePrivatePart
+$declared = & (Join-Path $PSScriptRoot 'release_version.ps1')
+if ([version]$numeric -ne $declared) {
+    throw "Flutter Release $numeric does not match pubspec.yaml ($declared). Rebuild before packaging."
+}
 
 if (!$RuntimeDir) {
     $vswhere = Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Microsoft Visual Studio\Installer\vswhere.exe'
@@ -34,7 +38,8 @@ function Assert-PackageFile([string] $Path) {
 Assert-PackageFile (Join-Path $project 'windows\runner\resources\app_icon.ico')
 foreach ($file in 'DeadlockAtlas.exe', 'flutter_windows.dll', 'dartjni.dll', 'sqlite3.dll',
     'url_launcher_windows_plugin.dll',
-    'data\app.so', 'data\icudtl.dat', 'data\flutter_assets\AssetManifest.bin') {
+    'data\app.so', 'data\icudtl.dat', 'data\flutter_assets\AssetManifest.bin',
+    'data\flutter_assets\assets\wiki\atlas.sqlite') {
     Assert-PackageFile (Join-Path $release $file)
 }
 foreach ($file in 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll') {
@@ -45,6 +50,14 @@ foreach ($file in 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll') {
 $private = Get-ChildItem -LiteralPath (Join-Path $release 'data') -File -Recurse -Force |
     Where-Object { $_.Name -match '^\.env($|\.)|^key\.properties$|\.(pfx|p12|p8|key|pem|jks|keystore|mobileprovision|provisionprofile)$' }
 if ($private) { throw 'Remove private configuration or signing files from Flutter assets before packaging.' }
+
+$guide = Join-Path $release 'data\flutter_assets\assets\wiki\atlas.sqlite'
+$databases = @(Get-ChildItem -LiteralPath (Join-Path $release 'data') -File -Recurse -Force |
+    Where-Object { $_.Name -match '\.(sqlite3?|db)(-wal|-shm|-journal)?$' })
+if ($databases.Count -ne 1 -or $databases[0].FullName -ne $guide -or
+    (Get-FileHash -LiteralPath $guide).Hash -ne (Get-FileHash -LiteralPath (Join-Path $project 'assets\wiki\atlas.sqlite')).Hash) {
+    throw 'The only database in the release must be the current offline guide.'
+}
 
 Write-Output "Windows x64 package inputs ready: $($version.ProductName) $($version.ProductVersion) ($numeric)"
 if ($CheckOnly) { return }

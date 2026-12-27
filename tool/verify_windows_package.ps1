@@ -84,6 +84,10 @@ if ($apps.Count -ne 1) { throw 'Expected exactly one app in the MSI.' }
 $installed = $apps[0].DirectoryName
 [IO.Compression.ZipFile]::ExtractToDirectory($zip, (Join-Path $stage.FullName 'zip'))
 $portable = Join-Path $stage.FullName 'zip\Deadlock Atlas'
+$guide = Join-Path $portable 'data\flutter_assets\assets\wiki\atlas.sqlite'
+if ((Get-FileHash -LiteralPath $guide).Hash -ne (Get-FileHash -LiteralPath (Join-Path $project 'assets\wiki\atlas.sqlite')).Hash) {
+    throw 'The packaged offline catalog differs from its reviewed copy.'
+}
 # An omitted DLL can be missing from both installers and still pass a diff.
 foreach ($dll in Get-ChildItem -LiteralPath $release -File -Filter '*.dll') {
     if (-not (Test-Path -LiteralPath (Join-Path $portable $dll.Name) -PathType Leaf)) {

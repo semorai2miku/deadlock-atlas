@@ -5,7 +5,8 @@ param([string] $Output = (Join-Path $PSScriptRoot '..\..\build\wiki'))
 $ErrorActionPreference = 'Stop'
 $directory = (New-Item -ItemType Directory -Path $Output -Force).FullName
 $endpoint = 'https://deadlock.wiki/api.php?action=query&format=json&formatversion=2&prop=revisions&rvprop=ids%7Ctimestamp%7Ccontent&rvslots=main&redirects=1&maxlag=5&titles='
-$agent = 'DeadlockAtlas/0.8.0 (noncommercial Chinese offline reference; github.com/semorai2miku)'
+$version = & (Join-Path $PSScriptRoot '..\release_version.ps1')
+$agent = "DeadlockAtlas/$($version.ToString(3)) (noncommercial Chinese offline reference; github.com/semorai2miku)"
 $articles = [ordered]@{}
 function Get-WikiPages([string[]] $Titles) {
     $url = $endpoint + [Uri]::EscapeDataString(($Titles -join '|'))
